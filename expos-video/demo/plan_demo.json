@@ -1,0 +1,120 @@
+{
+ "total": 30.181,
+ "accent": "hsl(18 82% 64%)",
+ "plans": [
+  {
+   "type": "accroche",
+   "media": "oeuvres/monet.jpg",
+   "loupe": {
+    "x": 0.46,
+    "y": 0.42,
+    "zoom": 2.6
+   },
+   "debut": 0,
+   "fin": 1.903,
+   "duree": 1.903,
+   "mur": "hsl(35 30% 20%)",
+   "accent": "hsl(45 70% 66%)"
+  },
+  {
+   "type": "titre",
+   "media": "oeuvres/lhermitte.jpg",
+   "ancre": "et tout ça",
+   "debut": 1.903,
+   "fin": 5.303,
+   "duree": 3.4,
+   "mur": "hsl(35 30% 20%)",
+   "accent": "hsl(45 70% 66%)"
+  },
+  {
+   "type": "oeuvre",
+   "ancre": "Regardez",
+   "media": "oeuvres/monet.jpg",
+   "artiste": "Claude Monet",
+   "titre": "Soleil couchant sur la Seine à Lavacourt, effet d'hiver",
+   "annee": "1880",
+   "mention": "Petit Palais",
+   "loupe": {
+    "x": 0.46,
+    "y": 0.42,
+    "zoom": 2.4
+   },
+   "mur": "hsl(200 32% 19%)",
+   "accent": "hsl(18 82% 64%)",
+   "debut": 5.303,
+   "fin": 11.066,
+   "duree": 5.763
+  },
+  {
+   "type": "oeuvre",
+   "ancre": "Chez Courbet",
+   "media": "oeuvres/courbet.jpg",
+   "artiste": "Gustave Courbet",
+   "titre": "Les Demoiselles des bords de la Seine (été)",
+   "annee": "1857",
+   "mention": "Petit Palais",
+   "loupe": {
+    "x": 0.64,
+    "y": 0.43,
+    "zoom": 2.2
+   },
+   "mur": "hsl(150 26% 17%)",
+   "accent": "hsl(4 68% 63%)",
+   "debut": 11.066,
+   "fin": 16.893,
+   "duree": 5.827
+  },
+  {
+   "type": "oeuvre",
+   "ancre": "Cézanne, lui",
+   "media": "oeuvres/cezanne.jpg",
+   "artiste": "Paul Cézanne",
+   "titre": "Portrait d'Ambroise Vollard",
+   "annee": "1899",
+   "mention": "Petit Palais",
+   "loupe": {
+    "x": 0.45,
+    "y": 0.2,
+    "zoom": 2.4
+   },
+   "mur": "hsl(222 30% 20%)",
+   "accent": "hsl(38 78% 64%)",
+   "debut": 16.893,
+   "fin": 20.117,
+   "duree": 3.224
+  },
+  {
+   "type": "oeuvre",
+   "ancre": "Et Lhermitte",
+   "media": "oeuvres/lhermitte.jpg",
+   "artiste": "Léon Lhermitte",
+   "titre": "Les Halles",
+   "annee": "1895",
+   "mention": "Petit Palais",
+   "loupe": {
+    "x": 0.4,
+    "y": 0.52,
+    "zoom": 2
+   },
+   "mur": "hsl(352 36% 19%)",
+   "accent": "hsl(24 82% 62%)",
+   "debut": 20.117,
+   "fin": 23.17,
+   "duree": 3.053
+  },
+  {
+   "type": "infos",
+   "ancre": "Les collections",
+   "debut": 23.17,
+   "fin": 25.519,
+   "duree": 2.349
+  },
+  {
+   "type": "fin",
+   "ancre": "Allez-y",
+   "debut": 25.519,
+   "fin": 30.181,
+   "duree": 4.662
+  }
+ ]
+}

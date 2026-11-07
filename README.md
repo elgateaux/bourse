@@ -19,3 +19,5 @@ Standard des prochaines recherches : le [cahier des charges de l'enquête longue
 Article de référence de ce standard : [« Cinq valeurs pour battre le Nasdaq 100 »](prompts/article-de-reference_enquete-longue_2026-10-01.pdf) (titre de journal fictif, 31 pages, 01/10/2026). Il sert de modèle pour la forme et la méthode. Ses chiffres viennent d'un autre univers (159 valeurs) et d'autres hypothèses que le modèle du dépôt, et les dossiers `research/` qu'il cite n'y figurent pas.
 
 Ces analyses sont quantitatives et datées ; elles ne constituent pas un conseil en investissement.
+
+Autre projet du dépôt, sans lien avec la bourse : [vidéos d'expos, style « Cartel »](expos-video/README.md), un skill HyperFrames et des prompts pour présenter des expositions en vidéo verticale.

@@ -1,0 +1,115 @@
+{
+  "titre": "Les collections du Petit Palais",
+  "surtitre": "Musée gratuit · Paris 8e",
+  "lieu": "Petit Palais",
+  "adresse": "avenue Winston-Churchill, Paris 8e",
+  "metro": "Champs-Élysées – Clemenceau",
+  "dates": "toute l'année",
+  "horaires": "Toute l'année, sauf le lundi",
+  "prix": "Entrée libre",
+  "accroche": "Monet, Courbet, Cézanne… gratuits.",
+  "motsCles": [
+    "gratuitement",
+    "Monet",
+    "Courbet",
+    "Cézanne",
+    "scandale",
+    "Halles",
+    "gratuites"
+  ],
+  "voix": "voix.wav",
+  "musique": "musique.wav",
+  "volumeMusique": 0.5,
+  "fin": "Enregistre-la pour ta prochaine balade.",
+  "signature": "@ton.compte",
+  "credits": "Œuvres : Petit Palais, Musée des Beaux-Arts de la Ville de Paris, Paris Musées, domaine public (CC0). Voix de synthèse pour cette démonstration.",
+  "plans": [
+    {
+      "type": "accroche",
+      "media": "oeuvres/monet.jpg",
+      "loupe": {
+        "x": 0.46,
+        "y": 0.42,
+        "zoom": 2.6
+      }
+    },
+    {
+      "type": "titre",
+      "media": "oeuvres/lhermitte.jpg",
+      "ancre": "et tout ça"
+    },
+    {
+      "type": "oeuvre",
+      "ancre": "Regardez",
+      "media": "oeuvres/monet.jpg",
+      "artiste": "Claude Monet",
+      "titre": "Soleil couchant sur la Seine à Lavacourt, effet d'hiver",
+      "annee": "1880",
+      "mention": "Petit Palais",
+      "loupe": {
+        "x": 0.46,
+        "y": 0.42,
+        "zoom": 2.4
+      },
+      "mur": "hsl(200 32% 19%)",
+      "accent": "hsl(18 82% 64%)"
+    },
+    {
+      "type": "oeuvre",
+      "ancre": "Chez Courbet",
+      "media": "oeuvres/courbet.jpg",
+      "artiste": "Gustave Courbet",
+      "titre": "Les Demoiselles des bords de la Seine (été)",
+      "annee": "1857",
+      "mention": "Petit Palais",
+      "loupe": {
+        "x": 0.64,
+        "y": 0.43,
+        "zoom": 2.2
+      },
+      "mur": "hsl(150 26% 17%)",
+      "accent": "hsl(4 68% 63%)"
+    },
+    {
+      "type": "oeuvre",
+      "ancre": "Cézanne, lui",
+      "media": "oeuvres/cezanne.jpg",
+      "artiste": "Paul Cézanne",
+      "titre": "Portrait d'Ambroise Vollard",
+      "annee": "1899",
+      "mention": "Petit Palais",
+      "loupe": {
+        "x": 0.45,
+        "y": 0.2,
+        "zoom": 2.4
+      },
+      "mur": "hsl(222 30% 20%)",
+      "accent": "hsl(38 78% 64%)"
+    },
+    {
+      "type": "oeuvre",
+      "ancre": "Et Lhermitte",
+      "media": "oeuvres/lhermitte.jpg",
+      "artiste": "Léon Lhermitte",
+      "titre": "Les Halles",
+      "annee": "1895",
+      "mention": "Petit Palais",
+      "loupe": {
+        "x": 0.4,
+        "y": 0.52,
+        "zoom": 2.0
+      },
+      "mur": "hsl(352 36% 19%)",
+      "accent": "hsl(24 82% 62%)"
+    },
+    {
+      "type": "infos",
+      "ancre": "Les collections"
+    },
+    {
+      "type": "fin",
+      "ancre": "Allez-y"
+    }
+  ],
+  "accent": "hsl(18 82% 64%)"
+}

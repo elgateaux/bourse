@@ -1,0 +1,83 @@
+/* Style « Cartel » : vidéo d'expo verticale 1080 x 1920. Voir references/direction-artistique.md. */
+:root {
+  --papier: #F3EEE4;     /* ivoire de cartel */
+  --encre: #1C1A17;      /* noir chaud */
+  --nuit: #121013;       /* fond de fin */
+  --gris: #8E8579;
+  --accent: /*ACCENT*/;  /* prélevé dans la première œuvre par construire.mjs */
+  --serif: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --sans: "Instrument Sans", "Inter", sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--encre); }
+body { font-family: var(--sans); color: var(--papier); -webkit-font-smoothing: antialiased; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--encre); }
+.clip { position: absolute; inset: 0; }
+.plan { overflow: hidden; }
+
+/* murs et médias */
+.mur { position: absolute; inset: 0; }
+.mur.papier { background: var(--papier); }
+.plein, .fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fond { object-fit: cover; will-change: transform; }
+.voile-haut { position: absolute; inset: 0 0 auto 0; height: 760px;
+  background: linear-gradient(180deg, rgba(14, 12, 10, 0.78), rgba(14, 12, 10, 0)); }
+.scene-oeuvre { position: absolute; inset: 0; will-change: transform; }
+.cadre { position: absolute; left: 50%; transform: translateX(-50%); overflow: hidden; background: #000; }
+.cadre .oeuvre { width: 100%; height: 100%; display: block; will-change: transform; }
+.cadre.ombre { box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.65), 0 8px 22px rgba(0, 0, 0, 0.35);
+  outline: 14px solid rgba(243, 238, 228, 0.92); }   /* passe-partout fin */
+
+/* accroche */
+.accroche-texte { position: absolute; top: 250px; left: 90px; right: 150px; font-family: var(--serif);
+  font-style: italic; font-weight: 500; font-size: 92px; line-height: 1.02; letter-spacing: -0.01em;
+  color: var(--papier); text-shadow: 0 2px 30px rgba(0, 0, 0, 0.35); }
+
+/* titre */
+.bloc-titre { position: absolute; left: 90px; right: 130px; top: 930px; }
+.surtitre { font-family: var(--sans); font-size: 26px; font-weight: 600; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--accent); }
+.surtitre.sombre { position: absolute; top: 300px; left: 90px; color: var(--encre); }
+.bloc-titre h1 { font-family: var(--serif); font-weight: 600; font-size: 104px; line-height: 0.98;
+  letter-spacing: -0.015em; margin: 18px 0 20px; color: var(--papier); }
+.lieu { font-size: 32px; color: rgba(243, 238, 228, 0.82); }
+.pastille { display: inline-block; margin-top: 26px; padding: 14px 30px; border-radius: 999px;
+  background: var(--accent); color: var(--encre); font-weight: 700; font-size: 30px; letter-spacing: 0.04em; }
+
+/* cartel d'œuvre */
+.cartel { position: absolute; left: 70px; bottom: 600px; max-width: 760px; padding: 26px 32px 28px;
+  background: var(--papier); color: var(--encre); border-left: 6px solid var(--accent); }
+.artiste { font-size: 24px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+.titre-oeuvre { font-family: var(--serif); font-style: italic; font-size: 40px; line-height: 1.1; margin-top: 8px; }
+.titre-oeuvre span { font-style: normal; }
+.mention { font-size: 21px; color: #5E574E; margin-top: 10px; letter-spacing: 0.02em; }
+
+/* infos pratiques */
+.infos { position: absolute; left: 90px; right: 130px; top: 400px; display: flex; flex-direction: column; gap: 44px; }
+.info { position: relative; display: flex; flex-direction: column; gap: 10px; padding-bottom: 30px; --filet: 1; }
+.info::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--filet) * 100%);
+  background: var(--encre); opacity: 0.25; }
+.info .k { font-size: 24px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gris); }
+.info .v { font-family: var(--serif); font-size: 62px; font-weight: 600; line-height: 1.05; color: var(--encre); }
+.info:last-child .v { color: var(--encre); background: linear-gradient(transparent 62%, var(--accent) 62%); align-self: flex-start; }
+
+/* fin */
+.fin-appel { position: absolute; left: 90px; right: 130px; top: 640px; font-family: var(--serif); font-style: italic;
+  font-size: 96px; line-height: 1.02; color: var(--papier); }
+.signature { position: absolute; left: 90px; top: 1080px; font-size: 34px; font-weight: 600; letter-spacing: 0.08em; color: var(--accent); }
+.credits { position: absolute; left: 90px; right: 130px; bottom: 420px; font-size: 20px; line-height: 1.45; color: rgba(243, 238, 228, 0.55); }
+
+/* sous-titres : zone sûre au-dessus des boutons des réseaux */
+.sous-titre { display: flex; align-items: flex-start; justify-content: center; padding: 0 140px 0 90px; top: 1380px; bottom: auto; height: 220px; }
+.sous-titre.bas { top: 1480px; }
+.sous-titre p { font-family: var(--sans); font-weight: 600; font-size: 58px; line-height: 1.12; text-align: center;
+  color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 0, 0, 0.45); }
+.sous-titre.papier p { color: var(--encre); text-shadow: none; }
+.mot { opacity: 0.38; }
+.mot.cle { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 1.14em; color: var(--accent); }
+
+/* habillage */
+#volet { position: absolute; inset: 0; background: var(--accent); }  /* placé hors champ par GSAP */
+.grain { position: absolute; inset: -50%; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+#fil { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--accent); transform-origin: left center; opacity: 0.9; }
