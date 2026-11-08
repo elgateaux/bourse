@@ -86,6 +86,25 @@ npx hyperframes render -o renders/<expo>.mp4 --fps 30
 Regarde le début (les 3 premières secondes décident de tout) et la fin. Livre le MP4 avec une
 proposition de légende de publication (prompt `04-legende-publication.md`).
 
+## Variante sans voix (motion design pur)
+
+Quand l'autrice ne veut pas parler, la vidéo raconte avec du texte animé, calé sur la musique.
+Pars de `exemple/expo-sans-voix.json` (le Louvre, 43 s) et ne crée pas de `transcript.json`.
+
+- **Minutage en mesures** : `"tempo": 72` et, par plan, `"mesures": 1` à `2.5` (une mesure =
+  3,33 s à 72 battements par minute). Les coupes tombent sur les temps forts de la musique ;
+  génère la musique au même tempo (`musique.mjs` est à 72).
+- **Une anecdote par œuvre**, en `textes` : 1 ou 2 groupes de 2 ou 3 lignes courtes, chacun avec
+  son instant `t` (secondes depuis le début du plan). `*mot*` met un mot en italique couleur
+  accent ; `[[1911|1913|0|]]` fait défiler un nombre (de, à, décimales, suffixe).
+- **Les blocs de mouvement** (voir `direction-artistique.md`) : `echelle` (cotes + silhouette
+  humaine ou feuille A4, pour les tailles étonnantes), `vide` (l'œuvre quitte le mur puis revient :
+  vol, prêt, restauration), `plein` (sculpture ou photo de salle en plein cadre, lente remontée),
+  `titreLettres` (titre qui monte lettre à lettre entre deux filets).
+- **Chaque anecdote se vérifie** sur la notice du musée (pour le Louvre, le JSON de
+  `collections.louvre.fr/ark:/53355/<id>.json` donne dimensions, dates, historique). Aucune
+  anecdote de mémoire.
+
 ## Règles qui ne se discutent pas
 
 - **L'œuvre d'abord.** Jamais de filtre, de glitch, de déformation ou de recadrage qui trahit une

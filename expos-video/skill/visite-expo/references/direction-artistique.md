@@ -63,6 +63,22 @@ Durées et courbes sont celles de `construire.mjs` ; elles se règlent là, pas 
 6. **Les mots qui s'allument.** Sous-titres de 2 à 4 mots ; chaque mot passe de 38 % à 100 %
    d'opacité quand il est prononcé ; les mots-clés sont en Cormorant italique, couleur accent.
 
+## Les blocs du mode sans voix
+
+Sans voix, le texte et les formes portent le récit. Toujours au service d'une anecdote vraie.
+
+7. **Le texte cinétique.** Chaque ligne monte derrière un masque (`yPercent` 115 → 0, 0,8 s,
+   `power4.out`, décalage 0,09 s), puis sort par le haut quand le groupe suivant arrive.
+   Cormorant 74 px ; 104 px pour l'accroche (`"grand": true`).
+8. **Le compteur.** Une date ou une mesure défile jusqu'à sa valeur (1,4 s, `power2.out`) :
+   « 1911 → 1913 », « 0 → 7,16 m ».
+9. **L'échelle.** L'œuvre est dessinée à l'échelle, ses cotes se tracent (`scaleX`/`scaleY`,
+   1 s, `expo.inOut`) et une silhouette de 1,70 m ou une feuille A4 en pointillés donne la
+   mesure. Pour les très grandes et les très petites œuvres.
+10. **Le cadre vide.** L'œuvre quitte le mur vers le haut (0,9 s, `power3.in`) et laisse son
+    contour en pointillés et ses deux clous ; elle revient en 1,1 s (`expo.out`).
+11. **Le titre lettre à lettre**, entre deux filets couleur accent qui se tracent.
+
 ## Rythme
 
 - Un plan par phrase de la voix. Un plan d'œuvre dure 3 à 6 secondes ; au-delà de 6 s, découpe

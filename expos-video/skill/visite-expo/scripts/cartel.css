@@ -23,7 +23,7 @@ body { font-family: var(--sans); color: var(--papier); -webkit-font-smoothing: a
 .voile-haut { position: absolute; inset: 0 0 auto 0; height: 760px;
   background: linear-gradient(180deg, rgba(14, 12, 10, 0.78), rgba(14, 12, 10, 0)); }
 .scene-oeuvre { position: absolute; inset: 0; will-change: transform; }
-.cadre { position: absolute; left: 50%; transform: translateX(-50%); overflow: hidden; background: #000; }
+.cadre { position: absolute; overflow: hidden; background: #000; }  /* left posé en px par construire.mjs */
 .cadre .oeuvre { width: 100%; height: 100%; display: block; will-change: transform; }
 .cadre.ombre { box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.65), 0 8px 22px rgba(0, 0, 0, 0.35);
   outline: 14px solid rgba(243, 238, 228, 0.92); }   /* passe-partout fin */
@@ -81,3 +81,51 @@ body { font-family: var(--sans); color: var(--papier); -webkit-font-smoothing: a
 .grain { position: absolute; inset: -50%; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 #fil { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--accent); transform-origin: left center; opacity: 0.9; }
+
+/* ------------------------------------------------------------ mode sans voix : motion design */
+/* texte cinétique : chaque ligne monte derrière un masque */
+.cinetique { position: absolute; left: 90px; right: 130px; }
+.cinetique.haut { top: 250px; }
+.cinetique.bas { top: 1290px; }
+.plan .cartel.haut ~ .cinetique.bas { top: 1300px; }
+.groupe { position: absolute; left: 0; right: 0; top: 0; }
+.ligne { display: block; overflow: hidden; padding-bottom: 0.08em; }
+.ligne .in { display: inline-block; font-family: var(--serif); font-weight: 500; font-size: 74px; line-height: 1.04;
+  letter-spacing: -0.01em; color: var(--papier); will-change: transform; }
+.groupe.grand .in { font-size: 104px; line-height: 0.98; font-weight: 600; }
+.cinetique em { font-style: italic; color: var(--accent); }
+.compteur { font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.cinetique.haut .in { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); }
+.voile-bas { position: absolute; inset: auto 0 0 0; height: 900px;
+  background: linear-gradient(0deg, rgba(14, 12, 10, 0.88) 30%, rgba(14, 12, 10, 0)); }
+.cartel.haut { top: 1090px; bottom: auto; }  /* plein cadre : cartel au-dessus du texte, hors du sujet */
+
+/* titre lettre à lettre, encadré de deux filets */
+.bloc-titre.seul { top: 700px; }
+.bloc-titre h1 .mot-titre { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.06em; }
+.bloc-titre h1 .lettre { display: inline-block; }
+.bloc-titre.seul h1 { font-size: 168px; line-height: 0.92; }
+.filet-or { height: 2px; background: var(--accent); transform-origin: left center; }
+.filet-or.haut { margin-bottom: 44px; }
+.filet-or.bas { margin-top: 40px; width: 62%; }
+
+/* cadre vide : l'œuvre a quitté le mur */
+.trace { position: absolute; border: 3px dashed rgba(243, 238, 228, 0.55); }
+.trace i { position: absolute; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: var(--papier); opacity: 0.8; }
+.trace i:first-child { left: 22%; } .trace i:last-child { right: 22%; }
+
+/* échelle : cotes, silhouette humaine, feuille A4 */
+.cote { position: absolute; border-color: var(--accent); }
+.cote.h { height: 18px; border-left: 2px solid; border-right: 2px solid; transform-origin: left center; }
+.cote.h::after { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--accent); }
+.cote.h > span { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); }
+.cote.v { width: 18px; border-top: 2px solid; border-bottom: 2px solid; transform-origin: center bottom; }
+.cote.v::after { content: ""; position: absolute; top: 0; bottom: 0; left: 8px; width: 2px; background: var(--accent); }
+.cote.v > span { position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; white-space: nowrap; }
+.cote > span { font-family: var(--sans); font-size: 30px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); white-space: nowrap; }
+.personne { position: absolute; fill: var(--papier); opacity: 0.92; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); z-index: 2; }
+.legende-ref { position: absolute; font-size: 24px; font-weight: 600; color: var(--papier); z-index: 2; }
+.a4 { position: absolute; border: 3px dashed rgba(243, 238, 228, 0.7); }
+.a4 span { position: absolute; top: 14px; left: 16px; font-size: 26px; font-weight: 600; letter-spacing: 0.08em; color: var(--papier); }
+.scene-oeuvre { z-index: 1; }
+.cote .compteur { font-family: var(--sans); }

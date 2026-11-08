@@ -26,6 +26,11 @@ connaître leurs expos.
 - **Images récupérées en ligne** : n'utiliser que des images du musée sous licence ouverte. Les
   collections de **Paris Musées** (Petit Palais, Carnavalet, musée d'Art moderne de Paris…)
   publient les œuvres du domaine public en **CC0** sur parismuseescollections.paris.fr.
+- **Photos du site du Louvre** (collections.louvre.fr) : d'après ses conditions d'utilisation
+  (lues le 08/11/2026), elles sont gratuites seulement pour un usage privé, pédagogique ou
+  scientifique, avec crédit et lien vers la notice. **Une publication sur les réseaux sociaux
+  demande une licence payante** auprès de l'agence photo du GrandPalaisRmn. Pour publier, utiliser
+  ses propres photos prises dans le musée (œuvres du domaine public, sans flash).
 - **Visiteurs** : flouter ou éviter tout visage reconnaissable sans accord.
 
 ## Musique
