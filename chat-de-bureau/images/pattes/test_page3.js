@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto('http://localhost:8791/index.html');
+  await p.waitForTimeout(2500);
+  const vis = () => p.evaluate(() => [...document.querySelectorAll('.carte')].filter(c => !c.hidden && !c.closest('section').hidden).map(c => c.dataset.num || 'ref-' + c.dataset.ref));
+  console.log('visibles (défaut)', (await vis()).length, (await vis()).slice(0, 8).join(' '));
+  console.log('sections', await p.evaluate(() => [...document.querySelectorAll('section')].filter(s => !s.hidden).map(s => s.dataset.tenue).join(' ')));
+  await p.screenshot({ path: 'shot3-1.png' });
+  await p.evaluate(() => document.querySelector('section[data-tenue=naturel]').scrollIntoView()); await p.waitForTimeout(1200);
+  await p.screenshot({ path: 'shot3-2.png' });
+  await p.click('button[data-k="serie"][data-v="deja"]'); await p.waitForTimeout(300);
+  console.log('visibles (anciennes)', (await vis()).length);
+  await p.click('button[data-k="serie"][data-v="toutes"]'); await p.waitForTimeout(300);
+  console.log('visibles (toutes)', (await vis()).length);
+  await p.click('button[data-k="serie"][data-v="trois"]');
+  await p.click('[data-g="137"]'); console.log('resume:', await p.textContent('#resume'));
+  const m = await b.newPage({ viewport: { width: 390, height: 844 } });
+  m.on('pageerror', e => errs.push('mobile ' + e.message));
+  await m.goto('http://localhost:8791/index.html'); await m.waitForTimeout(1500);
+  console.log('scrollWidth mobile', await m.evaluate(() => document.documentElement.scrollWidth));
+  console.log('erreurs', errs);
+  await b.close();
+})();

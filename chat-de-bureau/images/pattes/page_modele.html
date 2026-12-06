@@ -9,7 +9,7 @@
 <style>
 /* VOICE: un atelier d'animateur, précis et calme : on regarde des pattes bouger et on coche.
    IDEA: chaque essai est un petit coin de bureau Windows, avec la barre des tâches sur laquelle le chat marche.
-   PICTURE: la grille des 49 chats qui marchent, en haut de page, sous un titre modeste.
+   PICTURE: la planche du requin en modèle, puis les vraies marches de chaque tenue, en haut de page, sous un titre modeste.
    COLOUR and TYPE: fond de table lumineuse, chocolat du chat sacré pour l'encre, bleu de ses yeux en accent ; Pixelify Sans + Nunito Sans.
    LAYOUT: barre de réglages collante, une section par tenue, sélection collante en bas avec bouton Copier. */
 :root{color-scheme:light dark;
@@ -64,7 +64,7 @@ textarea{position:absolute;left:-9999px}
 </header>
 <div class="barre"><div class="band">
   <div class="grp" id="f-tenue"><span>Tenue</span></div>
-  <div class="grp"><span>Série</span><button data-k="serie" data-v="toutes">Toutes</button><button data-k="serie" data-v="neuf">Nouvelles</button></div>
+  <div class="grp"><span>Série</span><button data-k="serie" data-v="trois">Vraies marches</button><button data-k="serie" data-v="deja">Anciennes (1 à 136)</button><button data-k="serie" data-v="toutes">Toutes</button></div>
   <div class="grp"><span>Mouvement</span><button data-k="mode" data-v="traverse">Il traverse</button><button data-k="mode" data-v="place">Sur place</button></div>
   <div class="grp"><span>Taille</span><button data-k="taille" data-v="bureau">Comme sur le bureau</button><button data-k="taille" data-v="grand">En grand</button></div>
   <div class="grp"><span>Vitesse</span><button data-k="vit" data-v="1">Normale</button><button data-k="vit" data-v="0.25">Ralentie ×4</button></div>
@@ -81,35 +81,41 @@ textarea{position:absolute;left:-9999px}
 {
 const C = __DATA__;
 const NOMS = __NOMS__;
+const REF = __REF__;
 const ECH = {bureau: .58, grand: 1};
-const S = {tenue: 'toutes', serie: 'toutes', mode: 'traverse', taille: 'bureau', vit: '1'};
+const S = {tenue: 'toutes', serie: 'trois', mode: 'traverse', taille: 'bureau', vit: '1'};
 let sel = new Set();
 try { sel = new Set(JSON.parse(localStorage.getItem('pattes-choix-v1') || '[]')); } catch (e) {}
 const garder = () => { try { localStorage.setItem('pattes-choix-v1', JSON.stringify([...sel])); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fr = (x, d = 1) => x.toFixed(d).replace('.', ',');
-const tenues = [...new Set(C.map(c => c.tenue))];
+const tenues = [...new Set(C.map(c => c.tenue))].sort((a, b) => !!REF[b] - !!REF[a]);
 document.getElementById('f-tenue').insertAdjacentHTML('beforeend',
   ['toutes', ...tenues].map(t => `<button data-k="tenue" data-v="${t}">${t === 'toutes' ? 'Toutes' : esc(NOMS[t])}</button>`).join(''));
-const carteRef = t => {
-  const c0 = C.find(c => c.tenue === t);
-  return `<article class="carte ref" data-ref="${t}"><div class="scene"><div class="chat"></div></div>
+const carteRef = t => REF[t]
+  ? `<article class="carte ref" data-ref="${t}"><div class="scene"><div class="chat"></div></div>
+  <div class="corps"><div class="ligne"><span class="num">—</span><span class="nom">Le modèle : votre planche</span></div>
+  <div class="meta">${REF[t].n} dessins · ${fr(REF[t].ms / 1000)} s par cycle</div>
+  <p class="txt">${esc(REF[t].txt)}</p></div></article>`
+  : `<article class="carte ref" data-ref="${t}"><div class="scene"><div class="chat"></div></div>
   <div class="corps"><div class="ligne"><span class="num">—</span><span class="nom">Aujourd'hui</span></div>
   <p class="txt">L'appli actuelle : un seul dessin qui sautille. Pour comparer.</p></div></article>`;
-};
-const carte = c => `<article class="carte${sel.has(c.num) ? ' garde' : ''}" data-num="${c.num}" data-serie="${c.num > 49 ? 'neuf' : 'deja'}"><div class="scene"><div class="attente">chargement…</div><div class="chat"></div></div>
-  <div class="corps"><div class="ligne"><span class="num">${c.num}</span><span class="nom">${esc(c.nom)}</span>${c.num > 49 ? '<span class="neuf">nouveau</span>' : ''}</div>
-  <div class="meta">${c.n} images · ${fr(c.ms / 1000)} s par cycle${c.place ? ' · sur place' : ''}</div>
+const ordre = (a, b) => ((b.serie === 3) - (a.serie === 3)) || a.num - b.num;
+const carte = c => `<article class="carte${sel.has(c.num) ? ' garde' : ''}" data-num="${c.num}" data-serie="${c.serie === 3 ? 'trois' : 'deja'}"><div class="scene"><div class="attente">chargement…</div><div class="chat"></div></div>
+  <div class="corps"><div class="ligne"><span class="num">${c.num}</span><span class="nom">${esc(c.nom)}</span>${c.serie === 3 ? '<span class="neuf">nouveau</span>' : ''}</div>
+  <div class="meta">${c.n} images · ${fr(c.ms / 1000)} s par cycle${c.place ? ' · sur place' : ''}${c.serie === 3 ? ' · jambes entières' : ''}</div>
   <p class="txt">${esc(c.txt)}</p>
   <button class="garder" aria-pressed="${sel.has(c.num)}" data-g="${c.num}">${sel.has(c.num) ? 'Gardée' : 'Je garde'}</button></div></article>`;
 document.getElementById('liste').innerHTML = tenues.map(t => `<section data-tenue="${t}"><div class="tete"><h2>${esc(NOMS[t])}</h2>
-  <p>${C.find(c => c.tenue === t).methode === 'jambe' ? 'La jambe entière pivote sous le corps.' : 'Le coussinet sort de la manchette et avance ou recule.'}</p></div>
-  <div class="grille">${carteRef(t)}${C.filter(c => c.tenue === t).map(carte).join('')}</div></section>`).join('');
+  <p>${REF[t] ? 'Votre planche dessinée à la main : la référence pour les vraies marches.' : C.some(c => c.tenue === t && c.serie === 3) ? 'Vraies marches : chaque jambe entière bouge, d’une pose à l’autre. Anciennes séries : seul le bas des pattes bouge.' : 'Le coussinet sort de la manchette et avance ou recule.'}</p></div>
+  <div class="grille">${carteRef(t)}${C.filter(c => c.tenue === t).sort(ordre).map(carte).join('')}</div></section>`).join('');
 // animation
 const items = [...document.querySelectorAll('.carte')].map(el => {
-  const num = +el.dataset.num || 0, c = C.find(x => x.num === num) || C.find(x => x.tenue === el.dataset.ref);
+  const num = +el.dataset.num || 0;
+  let c = C.find(x => x.num === num) || C.find(x => x.tenue === el.dataset.ref);
   const it = {el, c, ref: !num, chat: el.querySelector('.chat'), scene: el.querySelector('.scene'), x: Math.random() * 200, ph: Math.random(), vis: false, w: 300, pret: false};
-  const src = it.ref ? `img/${c.tenue}-marche.png` : c.img;
+  const src = it.ref ? (REF[c.tenue] ? REF[c.tenue].img : `img/${c.tenue}-marche.png`) : c.img;
+  if (it.ref && REF[c.tenue]) it.c = c = Object.assign({}, c, REF[c.tenue]);
   it.charge = () => { if (it.im) return; const im = it.im = new Image(); im.onload = () => { it.pret = true; it.chat.style.backgroundImage = `url("${src}")`; el.querySelector('.attente')?.remove(); }; im.src = src; };
   return it;
 });
@@ -122,10 +128,11 @@ function mise() {
   const L = document.getElementById('liste');
   L.style.setProperty('--h', Math.round(hMax * k + 36 + 26) + 'px');
   L.style.setProperty('--min', S.taille === 'grand' ? '420px' : '300px');
-  items.forEach(it => { const c = it.c, n = it.ref ? 1 : c.n;
+  items.forEach(it => { const c = it.c, n = it.ref && !REF[c.tenue] ? 1 : c.n;
     Object.assign(it.chat.style, {width: c.w * k + 'px', height: c.h * k + 'px', backgroundSize: `${c.w * k * n}px ${c.h * k}px`}); });
-  document.querySelectorAll('section').forEach(s => s.hidden = S.tenue !== 'toutes' && s.dataset.tenue !== S.tenue);
   document.querySelectorAll('.carte[data-serie]').forEach(c => c.hidden = S.serie !== 'toutes' && c.dataset.serie !== S.serie);
+  document.querySelectorAll('section').forEach(s => s.hidden = (S.tenue !== 'toutes' && s.dataset.tenue !== S.tenue)
+    || (!REF[s.dataset.tenue] && !s.querySelector('.carte[data-serie]:not([hidden])')));
   document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
 }
 let t0 = 0;
@@ -137,12 +144,13 @@ function boucle(now) {
     if (!it.vis || !it.pret) continue;
     const c = it.c, W = c.w * k;
     let f = 0, bob = 0;
-    if (it.ref) { f = 0; bob = Math.floor(now * v / 180) % 2 ? 4 * k : 0; }
+    if (it.ref && REF[c.tenue]) { it.ph = (it.ph + dt * v / c.ms) % 1; f = Math.floor(it.ph * c.n) % c.n; bob = f % 2 ? 2 * k : 0; }
+    else if (it.ref) { f = 0; bob = Math.floor(now * v / 180) % 2 ? 4 * k : 0; }
     else {
       it.ph = (it.ph + dt * v / c.ms) % 1; f = Math.floor(it.ph * c.n) % c.n;
       bob = -(c.dy ? c.dy[f] : 0) * k;
     }
-    if (S.mode === 'traverse' && !lent.matches && !c.place) { it.x += 110 * k * v * dt / 1000; if (it.x > it.w) it.x = -W; }
+    if (S.mode === 'traverse' && !lent.matches && !c.place) { it.x += (c.vitesse || 110) * k * v * dt / 1000; if (it.x > it.w) it.x = -W; }
     else it.x = (it.w - W) / 2;
     it.chat.style.backgroundPosition = `${-f * W}px 0`;
     it.chat.style.transform = `translate(${it.x.toFixed(1)}px, ${(-bob).toFixed(1)}px)`;
