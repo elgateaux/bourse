@@ -26,23 +26,24 @@ PATTE = [  # astronaute, grenouille, dino, ourson : le coussinet sort de la manc
     ('Amble', 'amble', 8, 700, dict(ampl=5, haut_px=3), 'Les deux pattes d’un même côté ensemble (démarche chaloupée).'),
     ('Trottinement', 'diagonale', 8, 420, dict(ampl=4, haut_px=4), 'Petits pas rapides, pattes bien levées.'),
 ]
-os.makedirs(f'{OUT}/img', exist_ok=True)
-man = []; num = 0; t0 = time.time()
-for tenue in ['naturel', 'astronaute', 'grenouille', 'fantome', 'dino', 'ours', 'sorcier']:
-    im = Image.open(f'{IMG}/{tenue}-marche.png').convert('RGBA')
-    W, H = im.size
-    im.save(f'{OUT}/img/{tenue}-marche.png')
-    liste = JAMBE if c4.METHODE[tenue] == 'jambe' else PATTE
-    for k, (nom, dem, n, ms, kw, txt) in enumerate(liste):
-        num += 1
-        fr, _, _ = c4.cycle(im, tenue, n=n, demarche=dem, **kw)
-        bande = Image.new('RGBA', (W * n, H))
-        for i, f in enumerate(fr): bande.paste(f, (i * W, 0))
-        fic = f'c{num:02d}-{tenue}.png'
-        bande.save(f'{OUT}/img/{fic}', optimize=True)
-        man.append({'num': num, 'tenue': tenue, 'tenueNom': NOMS[tenue], 'nom': nom, 'demarche': dem, 'n': n,
-                    'ms': ms, 'txt': txt, 'img': f'img/{fic}', 'w': W, 'h': H,
-                    'methode': c4.METHODE[tenue], 'reglages': kw})
-        print(num, tenue, nom, n, f'{os.path.getsize(f"{OUT}/img/{fic}") // 1024} Ko', flush=True)
-json.dump(man, open(f'{OUT}/candidats.json', 'w'), ensure_ascii=False, indent=1)
-print('fin', round(time.time() - t0), 's')
+if __name__ == '__main__':
+    os.makedirs(f'{OUT}/img', exist_ok=True)
+    man = []; num = 0; t0 = time.time()
+    for tenue in ['naturel', 'astronaute', 'grenouille', 'fantome', 'dino', 'ours', 'sorcier']:
+        im = Image.open(f'{IMG}/{tenue}-marche.png').convert('RGBA')
+        W, H = im.size
+        im.save(f'{OUT}/img/{tenue}-marche.png')
+        liste = JAMBE if c4.METHODE[tenue] == 'jambe' else PATTE
+        for k, (nom, dem, n, ms, kw, txt) in enumerate(liste):
+            num += 1
+            fr, _, _ = c4.cycle(im, tenue, n=n, demarche=dem, **kw)
+            bande = Image.new('RGBA', (W * n, H))
+            for i, f in enumerate(fr): bande.paste(f, (i * W, 0))
+            fic = f'c{num:02d}-{tenue}.png'
+            bande.save(f'{OUT}/img/{fic}', optimize=True)
+            man.append({'num': num, 'tenue': tenue, 'tenueNom': NOMS[tenue], 'nom': nom, 'demarche': dem, 'n': n,
+                        'ms': ms, 'txt': txt, 'img': f'img/{fic}', 'w': W, 'h': H,
+                        'methode': c4.METHODE[tenue], 'reglages': kw})
+            print(num, tenue, nom, n, f'{os.path.getsize(f"{OUT}/img/{fic}") // 1024} Ko', flush=True)
+    json.dump(man, open(f'{OUT}/candidats.json', 'w'), ensure_ascii=False, indent=1)
+    print('fin', round(time.time() - t0), 's')

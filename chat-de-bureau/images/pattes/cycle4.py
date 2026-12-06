@@ -96,7 +96,7 @@ def separer_pattes(im, ps, hauteur=30, marge=4, prolonge=7):
     mx = f[..., :3].max(-1); mn = f[..., :3].min(-1)
     sat = (mx - mn) / np.maximum(mx, 1)
     alpha = A[..., 3]
-    clair = (alpha > 200) & (lum > 130) & (sat < .38)
+    clair = (alpha > 200) & (lum > 130) & (sat < .38) & (f[..., 0] >= f[..., 2] - 4)   # coussinet : clair, peu saturé, chaud
     sombre = (alpha > 0) & (lum < 110)
     pattes_px = np.zeros((H, W), bool)
     regions = []
@@ -201,6 +201,8 @@ DEMARCHES = {
     'diagonale': {'NH': 0, 'FF': 0, 'NF': .5, 'FH': .5},      # trot : pattes en diagonale ensemble
     'amble':     {'NH': 0, 'NF': 0, 'FH': .5, 'FF': .5},      # les deux pattes d'un même côté ensemble
     'marche':    {'NH': 0, 'NF': .75, 'FH': .5, 'FF': .25},   # vraie marche du chat : 4 temps, arrière puis avant du même côté
+    'bond':      {'NH': 0, 'FH': 0, 'NF': .5, 'FF': .5},      # galop en bonds : les deux arrière, puis les deux avant
+    'ensemble':  {'NH': 0, 'FH': 0, 'NF': 0, 'FF': 0},        # les quatre ensemble (sauts, piétinement)
 }
 DESSIN = {'NH': -1, 'FF': -1, 'NF': +1, 'FH': +1}             # position des pattes sur votre dessin
 

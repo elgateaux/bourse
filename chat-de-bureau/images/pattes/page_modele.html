@@ -45,6 +45,8 @@ section{margin-top:26px}.tete{display:flex;flex-wrap:wrap;gap:4px 14px;align-ite
 .txt{font-size:14px;color:var(--mute);margin:0;flex:1}
 .garder{align-self:flex-start;margin-top:4px}
 .ref .num{color:var(--mute);font-size:20px}
+.neuf{font-size:12px;font-weight:800;color:var(--acc);background:var(--accbg);border-radius:999px;padding:2px 8px;align-self:center}
+.carte[hidden]{display:none}
 .choix{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12)}
 .choix .band{padding-block:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 #resume{flex:1 1 320px;font-size:15px}#resume b{font:700 20px/1 "Pixelify Sans",system-ui,sans-serif;color:var(--acc)}
@@ -62,6 +64,7 @@ textarea{position:absolute;left:-9999px}
 </header>
 <div class="barre"><div class="band">
   <div class="grp" id="f-tenue"><span>Tenue</span></div>
+  <div class="grp"><span>Série</span><button data-k="serie" data-v="toutes">Toutes</button><button data-k="serie" data-v="neuf">Nouvelles</button></div>
   <div class="grp"><span>Mouvement</span><button data-k="mode" data-v="traverse">Il traverse</button><button data-k="mode" data-v="place">Sur place</button></div>
   <div class="grp"><span>Taille</span><button data-k="taille" data-v="bureau">Comme sur le bureau</button><button data-k="taille" data-v="grand">En grand</button></div>
   <div class="grp"><span>Vitesse</span><button data-k="vit" data-v="1">Normale</button><button data-k="vit" data-v="0.25">Ralentie ×4</button></div>
@@ -79,7 +82,7 @@ textarea{position:absolute;left:-9999px}
 const C = __DATA__;
 const NOMS = __NOMS__;
 const ECH = {bureau: .58, grand: 1};
-const S = {tenue: 'toutes', mode: 'traverse', taille: 'bureau', vit: '1'};
+const S = {tenue: 'toutes', serie: 'toutes', mode: 'traverse', taille: 'bureau', vit: '1'};
 let sel = new Set();
 try { sel = new Set(JSON.parse(localStorage.getItem('pattes-choix-v1') || '[]')); } catch (e) {}
 const garder = () => { try { localStorage.setItem('pattes-choix-v1', JSON.stringify([...sel])); } catch (e) {} };
@@ -94,9 +97,9 @@ const carteRef = t => {
   <div class="corps"><div class="ligne"><span class="num">—</span><span class="nom">Aujourd'hui</span></div>
   <p class="txt">L'appli actuelle : un seul dessin qui sautille. Pour comparer.</p></div></article>`;
 };
-const carte = c => `<article class="carte${sel.has(c.num) ? ' garde' : ''}" data-num="${c.num}"><div class="scene"><div class="attente">chargement…</div><div class="chat"></div></div>
-  <div class="corps"><div class="ligne"><span class="num">${c.num}</span><span class="nom">${esc(c.nom)}</span></div>
-  <div class="meta">${c.n} images · ${fr(c.ms / 1000)} s par foulée</div>
+const carte = c => `<article class="carte${sel.has(c.num) ? ' garde' : ''}" data-num="${c.num}" data-serie="${c.num > 49 ? 'neuf' : 'deja'}"><div class="scene"><div class="attente">chargement…</div><div class="chat"></div></div>
+  <div class="corps"><div class="ligne"><span class="num">${c.num}</span><span class="nom">${esc(c.nom)}</span>${c.num > 49 ? '<span class="neuf">nouveau</span>' : ''}</div>
+  <div class="meta">${c.n} images · ${fr(c.ms / 1000)} s par cycle${c.place ? ' · sur place' : ''}</div>
   <p class="txt">${esc(c.txt)}</p>
   <button class="garder" aria-pressed="${sel.has(c.num)}" data-g="${c.num}">${sel.has(c.num) ? 'Gardée' : 'Je garde'}</button></div></article>`;
 document.getElementById('liste').innerHTML = tenues.map(t => `<section data-tenue="${t}"><div class="tete"><h2>${esc(NOMS[t])}</h2>
@@ -107,12 +110,12 @@ const items = [...document.querySelectorAll('.carte')].map(el => {
   const num = +el.dataset.num || 0, c = C.find(x => x.num === num) || C.find(x => x.tenue === el.dataset.ref);
   const it = {el, c, ref: !num, chat: el.querySelector('.chat'), scene: el.querySelector('.scene'), x: Math.random() * 200, ph: Math.random(), vis: false, w: 300, pret: false};
   const src = it.ref ? `img/${c.tenue}-marche.png` : c.img;
-  const im = new Image(); im.onload = () => { it.pret = true; it.chat.style.backgroundImage = `url("${src}")`; el.querySelector('.attente')?.remove(); }; im.src = src;
+  it.charge = () => { if (it.im) return; const im = it.im = new Image(); im.onload = () => { it.pret = true; it.chat.style.backgroundImage = `url("${src}")`; el.querySelector('.attente')?.remove(); }; im.src = src; };
   return it;
 });
 const ro = new ResizeObserver(es => es.forEach(e => { const it = items.find(i => i.scene === e.target); if (it) it.w = e.contentRect.width; }));
 items.forEach(it => ro.observe(it.scene));
-const io = new IntersectionObserver(es => es.forEach(e => { const it = items.find(i => i.el === e.target); if (it) it.vis = e.isIntersecting; }), {rootMargin: '100px'});
+const io = new IntersectionObserver(es => es.forEach(e => { const it = items.find(i => i.el === e.target); if (it) { it.vis = e.isIntersecting; if (it.vis) it.charge(); } }), {rootMargin: '300px'});
 items.forEach(it => io.observe(it.el));
 function mise() {
   const k = ECH[S.taille], hMax = Math.max(...C.map(c => c.h));
@@ -122,6 +125,7 @@ function mise() {
   items.forEach(it => { const c = it.c, n = it.ref ? 1 : c.n;
     Object.assign(it.chat.style, {width: c.w * k + 'px', height: c.h * k + 'px', backgroundSize: `${c.w * k * n}px ${c.h * k}px`}); });
   document.querySelectorAll('section').forEach(s => s.hidden = S.tenue !== 'toutes' && s.dataset.tenue !== S.tenue);
+  document.querySelectorAll('.carte[data-serie]').forEach(c => c.hidden = S.serie !== 'toutes' && c.dataset.serie !== S.serie);
   document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
 }
 let t0 = 0;
@@ -136,10 +140,9 @@ function boucle(now) {
     if (it.ref) { f = 0; bob = Math.floor(now * v / 180) % 2 ? 4 * k : 0; }
     else {
       it.ph = (it.ph + dt * v / c.ms) % 1; f = Math.floor(it.ph * c.n) % c.n;
-      const p = f / c.n;
-      bob = c.demarche === 'marche' ? Math.round(Math.abs(Math.sin(4 * Math.PI * p))) * k : Math.round(2 * Math.abs(Math.sin(2 * Math.PI * p))) * k;
+      bob = -(c.dy ? c.dy[f] : 0) * k;
     }
-    if (S.mode === 'traverse' && !lent.matches) { it.x += 110 * k * v * dt / 1000; if (it.x > it.w) it.x = -W; }
+    if (S.mode === 'traverse' && !lent.matches && !c.place) { it.x += 110 * k * v * dt / 1000; if (it.x > it.w) it.x = -W; }
     else it.x = (it.w - W) / 2;
     it.chat.style.backgroundPosition = `${-f * W}px 0`;
     it.chat.style.transform = `translate(${it.x.toFixed(1)}px, ${(-bob).toFixed(1)}px)`;
