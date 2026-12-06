@@ -1,0 +1,17 @@
+{
+  "name": "chat-de-bureau-construction",
+  "private": true,
+  "description": "Outils de construction de l'application Windows (npm install, puis npm run construire).",
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
+    "preparer": "python3 preparer.py",
+    "construire": "python3 preparer.py && node construire.mjs",
+    "portable": "python3 preparer.py && node construire.mjs --portable"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1",
+    "pe-library": "2.0.3",
+    "resedit": "3.1.1"
+  }
+}

@@ -1,0 +1,9 @@
+# produits par la construction ou les tests : ne pas versionner
+windows/node_modules/
+windows/dist/
+windows/livrables/
+windows/app/page/
+tests/captures/
+tests/test-userdata/
+images/sortie/
+__pycache__/

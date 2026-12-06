@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat de bureau</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "menu-bar", "shortcuts"]}</script>
+<script>try{if(JSON.parse(localStorage.getItem('chat-bureau')||'{}').mode==='bureau')document.documentElement.classList.add('attente')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy for one person's desktop, playful but tidy
+   IDEA a desktop pet: in the app it is only the cat, on a transparent window above the taskbar
+   PICTURE in the browser, a corner of a desktop with wallpaper and taskbar where the cat already lives and reacts
+   COLOUR saffron band, walnut wardrobe, tomato accent, white cards; lamp-lit at night
+   TYPE Pixelify Sans for titles and bubbles, Nunito for text
+   LAYOUT header with install, live preview, wardrobe; then reactions, transitions, install steps; stacked on a phone */
+:root{color-scheme:light dark;--mur:light-dark(#f0b43c,#5a4521);--fond:light-dark(#fffaf0,#1c150f);--encre:light-dark(#2b1a0c,#fbecc9);--encre2:light-dark(#5b3c1c,#e2c99a);--bois:light-dark(#4a2c18,#22150b);--bois2:light-dark(#61391f,#352111);--carte:light-dark(#ffffff,#2a2017);--trait:light-dark(#ecdcc0,#4a3a28);--creme:#f7ead2;--tomate:#d9472f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--tomate);outline-offset:2px}
+html.attente body{visibility:hidden}
+.tete{background:var(--mur);padding:18px max(4vw,16px) 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 28px;align-items:center}
+h1{margin:0;font:700 clamp(32px,4.4vw,48px)/1.05 'Pixelify Sans',monospace;letter-spacing:-.01em}
+.lede{margin:6px 0 0;max-width:62ch;font-size:17px}
+#installer{justify-self:end;text-align:right;max-width:36ch;font-size:15px;color:var(--encre2)}
+#installer p{margin:0}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--tomate);color:#fff;font-weight:800;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec{background:transparent;color:var(--encre);border:2px solid currentColor}
+.config{background:var(--bois);color:var(--creme);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.config p{margin:0;flex:1 1 320px}
+.config .btn.sec{color:var(--creme)}
+.band{background:var(--mur);padding:14px max(4vw,16px) 0}
+#apercu{position:relative;height:clamp(300px,50vh,440px);border-radius:14px 14px 0 0;overflow:hidden;background:linear-gradient(#9fd3f0,#f6dcb0)}
+.fond{position:absolute;inset:0;width:100%;height:100%}
+.soleil{position:absolute;right:16%;top:12%;width:clamp(56px,8vw,92px);aspect-ratio:1;border-radius:50%;background:#fff4cf;opacity:.9}
+.conseil{position:absolute;left:14px;top:12px;margin:0;max-width:min(48ch,72%);padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.9);color:#2b1a0c;font-size:14px;font-weight:700;z-index:1}
+#scene{position:absolute;left:0;right:0;top:0;bottom:44px;overflow:hidden;z-index:2}
+.barre{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(28,22,18,.92);display:flex;align-items:center;justify-content:center;gap:10px;z-index:3}
+.barre span{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.22)}
+.barre span:first-child{background:#f0b43c}
+#heure{position:absolute;right:16px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#chat{position:absolute;left:0;bottom:0;width:0;height:0;z-index:5}
+#mv,#fx,#br{position:absolute;left:0;bottom:0;width:0;height:0;transform-origin:0 0}
+#chat img{position:absolute;left:0;bottom:0;max-width:none;transform:translateX(-50%);user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab}
+.souffle{animation:souffle 3.4s ease-in-out infinite}
+.dodo{animation:souffle 2.6s ease-in-out infinite}
+.lick{animation:lick .5s ease-in-out infinite alternate}
+.wave{animation:wave .45s ease-in-out infinite alternate}
+@keyframes souffle{50%{transform:scale(1.012,1.028)}}
+@keyframes lick{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+@keyframes wave{to{transform:rotate(2.5deg) translateY(-2px)}}
+#peek{position:absolute;bottom:0;left:50%;transform:translate(-50%,105%);transition:transform .55s cubic-bezier(.3,1.4,.6,1);z-index:6;cursor:pointer;-webkit-user-drag:none}
+#peek.on{transform:translate(-50%,8%)}
+#peek.mi{transform:translate(-50%,62%)}
+.z,.coeur,.pous,.pf,.rond,.bulle{position:absolute;pointer-events:none;z-index:7}
+.z{font:700 20px 'Pixelify Sans',monospace;color:#fff;-webkit-text-stroke:1.5px #2b1a0c;animation:flotte 2.6s ease-out forwards}
+.coeur{width:16px;height:14px;background:#e2483a;clip-path:polygon(20% 0,40% 0,50% 14%,60% 0,80% 0,100% 20%,100% 45%,50% 100%,0 45%,0 20%);animation:flotte 1.8s ease-out forwards}
+@keyframes flotte{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(26px,-80px) scale(1.25)}}
+.pous{width:16px;height:10px;border-radius:50%;background:rgba(245,236,222,.95);animation:pous .5s ease-out forwards}
+@keyframes pous{from{transform:translate(-50%,0) scale(.4)}to{transform:translate(calc(-50% + var(--dx)),-6px) scale(1.4);opacity:0}}
+.pf{width:26px;height:26px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:pouf .85s cubic-bezier(.15,.85,.35,1) forwards}
+.rond{width:140px;height:140px;border:5px solid #fff;border-radius:50%;animation:rond .6s ease-out forwards}
+@keyframes pouf{from{transform:translate(-50%,50%) scale(.3)}60%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(50% + var(--dy))) scale(1.1) rotate(90deg);opacity:0}}
+@keyframes rond{from{transform:translate(-50%,50%) scale(.2)}to{transform:translate(-50%,50%) scale(1.3);opacity:0}}
+.bulle{transform:translateX(-50%);padding:5px 10px 4px;border:2px solid #2b1a0c;border-radius:10px;background:#fff;color:#2b1a0c;font:700 15px/1.2 'Pixelify Sans',monospace;white-space:nowrap;animation:bulle .25s ease-out}
+.bulle::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;background:#fff;border:solid #2b1a0c;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+@keyframes bulle{from{opacity:0;transform:translate(-50%,6px) scale(.8)}}
+#pap{position:absolute;width:28px;height:22px;z-index:7;display:none;pointer-events:none}
+#pap.on{display:block;animation:vole 5s ease-in-out infinite}
+#pap i{position:absolute;top:2px;width:13px;height:17px;background:#4f8fe0;border:2px solid #23477a;border-radius:60% 40% 50% 50%;animation:bat .2s ease-in-out infinite alternate}
+#pap i:first-child{left:0;transform-origin:right center}
+#pap i:last-child{right:0;transform-origin:left center;border-radius:40% 60% 50% 50%}
+#pap b{position:absolute;left:13px;top:3px;width:3px;height:16px;background:#2b1a0c;border-radius:2px}
+@keyframes bat{to{transform:scaleX(.2)}}
+@keyframes vole{0%,100%{transform:translate(-34px,0)}25%{transform:translate(8px,-26px)}50%{transform:translate(42px,-4px)}75%{transform:translate(2px,16px)}}
+#menu{position:absolute;z-index:9;min-width:220px;padding:6px;border-radius:10px;background:#fff;color:#2b1a0c;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#menu button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:none;color:#2b1a0c;text-align:left;font-weight:700;cursor:pointer}
+#menu button:hover,#menu button:focus-visible{background:#f7ead2}
+#menu button:disabled{opacity:.45;cursor:default}
+#menu p{margin:6px 12px 4px;font-size:13px;color:#6b5135}
+.garde{background:var(--bois);color:var(--creme);padding:12px max(4vw,16px) 16px}
+#cap{margin:0 0 10px;font-weight:800;min-height:1.5em}
+#tenues{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#tenues button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:66px;padding:6px 4px 5px;border:2px solid transparent;border-radius:10px;background:var(--bois2);color:var(--creme);font-size:14px;font-weight:700;cursor:pointer}
+#tenues button:hover{border-color:rgba(247,234,210,.45)}
+#tenues button[aria-pressed=true]{background:var(--creme);color:#2b1a0c;border-color:var(--tomate);box-shadow:0 0 0 2px var(--tomate)}
+#tenues img{height:34px;width:auto;max-width:100%;object-fit:contain}
+.bloc{padding:clamp(28px,4vw,52px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h2{margin:0 0 6px;font:700 clamp(26px,3vw,34px)/1.1 'Pixelify Sans',monospace}
+.bloc>p{margin:0 0 18px;max-width:70ch;color:var(--encre2)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;border-bottom:1px solid var(--trait);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--encre2)}
+td:first-child{font-weight:800;width:30%}
+td:last-child{width:1%;white-space:nowrap;text-align:right}
+td .btn{min-height:40px;padding:0 14px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.carte{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--trait);border-radius:12px;background:var(--carte)}
+.carte h3{margin:0;font-size:17px}
+.neuf{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--tomate);color:#fff;font-size:11px;font-weight:800;vertical-align:2px;text-transform:uppercase;letter-spacing:.04em}
+.carte p{margin:0;font-size:15px;color:var(--encre2);flex:1}
+.paire{display:flex;align-items:flex-end;gap:10px;height:60px}
+.paire img{height:56px;width:auto;object-fit:contain}
+.paire .flip{transform:scaleX(-1)}
+.paire span{align-self:center;font-weight:800;color:var(--tomate)}
+.carte .btn{align-self:flex-start;min-height:40px}
+.etapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:e}
+.etapes li{padding:16px;border-radius:12px;background:var(--carte);border:1px solid var(--trait);counter-increment:e}
+.etapes li::before{content:"Étape " counter(e);display:block;font:700 18px 'Pixelify Sans',monospace;color:var(--tomate);margin-bottom:4px}
+.note{margin:16px 0 0;max-width:80ch;color:var(--encre2);font-size:15px}
+kbd{padding:1px 6px;border:1px solid var(--trait);border-bottom-width:2px;border-radius:5px;font:700 14px Nunito,sans-serif;white-space:nowrap}
+html.bureau,html.bureau body{background:transparent!important;overflow:hidden}
+html.bureau .vitrine{display:none!important}
+html.bureau .band{padding:0;background:none}
+html.bureau #apercu{position:fixed;inset:0;height:auto;border-radius:0;background:none}
+html.bureau .fond,html.bureau .soleil,html.bureau .barre,html.bureau .conseil{display:none}
+html.bureau #scene{bottom:0}
+@media (max-width:760px){#tenues{grid-template-columns:repeat(4,minmax(0,1fr))}.etapes{grid-template-columns:minmax(0,1fr)}.tete{grid-template-columns:minmax(0,1fr)}#installer{justify-self:start;text-align:left}}
+@media (max-width:600px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--trait)}td{border:0;padding:2px 0;width:auto!important;text-align:left!important}.conseil{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous{display:none}}
+</style>
+</head>
+<body>
+<header class="tete vitrine">
+  <div>
+    <h1>Chat de bureau</h1>
+    <p class="lede">Un chat en pixel art qui vit dans le coin de votre écran Windows, juste au-dessus de la barre des tâches, et qui réagit à votre souris. Essayez-le ci-dessous.</p>
+  </div>
+  <div id="installer"><p>Vérification de l'installation…</p></div>
+</header>
+<div id="config" class="config vitrine" hidden>
+  <p id="configTxt">Le chat va s'installer dans le coin de votre écran. Windows vous demandera d'autoriser la fenêtre flottante, l'icône près de l'horloge et le raccourci <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd>.</p>
+  <button id="activer" class="btn" type="button">Installer le chat sur le bureau</button>
+</div>
+<section class="band">
+  <div id="apercu" aria-label="Aperçu : un coin de bureau avec le chat">
+    <svg class="fond" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 250Q200 170 420 230T1000 200V400H0z" fill="#8fc7b6"/><path d="M0 300Q260 240 520 290T1000 270V400H0z" fill="#5fa596"/></svg><div class="soleil" aria-hidden="true"></div>
+    <p class="conseil">Approchez la souris, caressez-le en va-et-vient, cliquez, double-cliquez, faites un clic droit ou glissez-le.</p>
+    <div id="scene">
+      <div id="chat"><div id="mv"><div id="fx"><div id="br"><img id="l1" alt="Le chat" draggable="false"><img id="l2" alt="" draggable="false"></div></div></div></div>
+      <img id="peek" alt="Le chat qui joue à cache-cache" draggable="false">
+      <div id="pap" aria-hidden="true"><i></i><b></b><i></i></div>
+      <div id="menu" role="menu" hidden></div>
+    </div>
+    <div class="barre" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><time id="heure"></time></div>
+  </div>
+</section>
+<nav class="garde vitrine" aria-label="Garde-robe">
+  <p id="cap">Chargement des images…</p>
+  <div id="tenues"></div>
+</nav>
+<section class="bloc vitrine" aria-labelledby="t-reac">
+  <h2 id="t-reac">Ce qui le fait réagir</h2>
+  <p>Seul, il se promène, s'assoit, fait le pain, sa toilette, regarde votre écran de dos, suit un papillon, fait la sieste et joue à cache-cache. Vos gestes l'interrompent. Il ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran.</p>
+  <table>
+    <thead><tr><th>Votre geste</th><th>Sa réaction</th><th></th></tr></thead>
+    <tbody id="reactions"></tbody>
+  </table>
+</section>
+<section class="bloc vitrine" aria-labelledby="t-trans">
+  <h2 id="t-trans">Les transitions entre les images</h2>
+  <p>Vos dessins sont des images fixes. Pour passer de l'une à l'autre sans saut brusque, chaque changement de pose joue une petite animation choisie selon les deux poses. Pour chaque tenue, des images intermédiaires ont aussi été tirées de vos dessins : les yeux mi-clos, fermés et écarquillés. Touchez « Voir » pour rejouer une animation dans l'aperçu.</p>
+  <div class="grille" id="transitions"></div>
+</section>
+<section class="bloc vitrine" aria-labelledby="t-inst">
+  <h2 id="t-inst">L'installer sur Windows</h2>
+  <ol class="etapes">
+    <li>Ouvrez cette page dans l'application Claude pour Windows, puis touchez « Installer l'application » en haut de la page, ou « Installer comme application » dans le menu de l'artifact.</li>
+    <li>Au premier lancement, touchez « Installer le chat sur le bureau » et acceptez les trois autorisations : fenêtre flottante, icône près de l'horloge, raccourci <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd>.</li>
+    <li>La fenêtre devient transparente et le chat s'installe dans le coin droit, sur la barre des tâches. Les clics passent au travers, sauf sur lui. Clic droit sur le chat ou sur son icône près de l'horloge pour la tenue, la taille et la place.</li>
+  </ol>
+  <p class="note">L'application s'installe depuis l'application Claude pour Windows, avec un compte connecté. Pour la fermer : icône près de l'horloge, puis « Exit ». Pour revenir à cette page de réglages : « Réglages et aperçu » dans le même menu. Après une mise à jour de la page, Windows redemande l'autorisation de la fenêtre flottante.</p>
+</section>
+<script>
+{
+const $ = s => document.querySelector(s);
+const html = document.documentElement;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NOMS = { naturel: 'Naturel', astronaute: 'Astronaute', grenouille: 'Grenouille', fantome: 'Fantôme', requin: 'Requin', dino: 'Dino', ours: 'Ourson', sorcier: 'Sorcier' };
+const IDS = Object.keys(NOMS);
+const NAT = ['assis', 'tete', 'marche', 'etire', 'coucou', 'dos', 'boule', 'pain', 'ventre', 'allonge', 'toilette', 'cache'];
+const BASE = ['assis', 'marche', 'pain', 'dort'];
+const posesDe = id => id === 'naturel' ? NAT : BASE;
+/* Images intermédiaires dérivées de vos dessins : yeux mi-clos, fermés et écarquillés. */
+const EXTRA = ['assis-mi', 'assis-ferme', 'pain-mi', 'pain-ferme', 'assis-surpris'];
+/* Cycles de marche en plusieurs temps (marche, marche2, marche3, marche4), tenue par tenue.
+   Les autres tenues marchent avec une seule image, en sautillant. */
+const CYCLE = { requin: 4 };
+const pasDe = id => Array.from({ length: (CYCLE[id] || 1) - 1 }, (_, i) => `marche${i + 2}`);
+const EXTRA_NAT = ['cache-mi', 'cache-ferme'];
+const OUVRE = new Set(['assis', 'pain']);
+const COUCHE = new Set(['pain', 'boule', 'allonge', 'dort', 'ventre']);
+const SOMMEIL = new Set(['boule', 'allonge', 'dort']);
+const FACE_G = new Set(['boule', 'allonge', 'ventre', 'etire', 'dort', 'toilette', 'tete']);
+const TAILLES = { petit: .42, moyen: .58, grand: .78 };
+const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 };
+
+const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
+const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, mode: 'fenetre' }, lire());
+if (!NOMS[R.tenue]) R.tenue = 'naturel';
+let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
+const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} };
+
+const IM = {}, PROM = {};
+function charge(id) {
+  if (!PROM[id]) PROM[id] = Promise.all([...posesDe(id), ...EXTRA, ...pasDe(id), ...(id === 'naturel' ? EXTRA_NAT : [])].map(p => { const im = new Image(); im.src = `img/${id}-${p}.png`; IM[`${id}-${p}`] = im; return im.decode().catch(() => {}); }));
+  return PROM[id];
+}
+const imgDe = p => IM[`${porte}-${p}`];
+
+const scene = $('#scene'), chat = $('#chat'), mv = $('#mv'), fx = $('#fx'), br = $('#br'), L = [$('#l1'), $('#l2')], peek = $('#peek'), pap = $('#pap'), cap = $('#cap'), menuEl = $('#menu');
+let D = null, bureau = false, demarre = false, trayOk = false, ign = '', B = { x: 0, y: 0, width: 0, height: 0 };
+let vis = 0, pose = null, x = 0, dir = -1, W = 0, H = 0, k = .58, gen = 0, tok = 0, trans = false;
+let action = '', dernier = '', cache = false, trouve = false, fxT = 0, drag = null, clicT = 0, finDrag = 0;
+let C = null, dernierMvt = performance.now(), actifDepuis = performance.now(), dernierRappel = 0, absent = false;
+let rubs = [], signe = 0, coolS = 0, coolC = 0, coolF = 0;
+let variante = '', yeuxClos = false, lent = false, seq = null, prochainCligne = 0;
+let vitPas = 1, phase = 0, tPas = 0;   // cadence du cycle de marche
+
+const rnd = ([a, b]) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const u = v => v * k / .58;
+const nat = () => porte === 'naturel';
+const nuit = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
+const clampX = v => Math.max(u(70), Math.min(W - u(70), v));
+const hauteur = () => L[vis].offsetHeight || u(200);
+const dire = t => { cap.textContent = t; };
+const anim = (el, kf, ms, easing = 'ease-out') => RM ? Promise.resolve() : el.animate(kf, { duration: ms, easing }).finished.catch(() => {});
+const S = (a, b) => ({ transform: `scale(${a},${b})` });
+
+/* ---------- Scène et images ---------- */
+function geo() {
+  const r = scene.getBoundingClientRect(), ancien = W;
+  W = r.width; H = r.height;
+  k = bureau ? (TAILLES[R.taille] || .58) : Math.max(.42, Math.min(.66, W / 1500));
+  if (ancien && pose) x = Math.max(0, Math.min(W, x * W / ancien));
+  if (pose) setImg(L[vis], pose);
+  placer();
+}
+const placer = () => { chat.style.left = x + 'px'; };
+function setImg(el, p) {
+  const im = imgDe(p);
+  if (!im) return;
+  const clos = yeuxClos && OUVRE.has(p) ? imgDe(p + '-ferme') : null, src = (clos && clos.naturalWidth ? clos : im).src;
+  if (el.getAttribute('src') !== src) el.src = src;
+  if (el === L[vis]) variante = clos && clos.naturalWidth ? 'clos' : '';
+  el.style.width = (im.naturalWidth || 200) * k + 'px';
+  const flip = p === 'marche' ? dir < 0 : FACE_G.has(p) ? dir > 0 : false;
+  el.style.transform = flip ? 'translateX(-50%) scaleX(-1)' : 'translateX(-50%)';
+  el.dataset.f = flip ? '1' : '0';
+}
+function couches() { L.forEach((el, i) => { el.style.opacity = i === vis ? 1 : 0; el.style.pointerEvents = i === vis ? 'auto' : 'none'; }); }
+function arret() { [mv, fx, ...L].forEach(e => e.getAnimations().forEach(a => a.cancel())); couches(); }
+/* Variante d'image sur la pose en cours (même taille, même cadrage) : 'pas2' à 'pas4', 'mi', 'ferme' ou '' */
+function varier(v) {
+  if (v === variante || trans || !pose) return;
+  const pas = v.startsWith('pas');
+  const nom = pas ? `marche${v.slice(3)}` : v ? `${pose}-${v}` : (yeuxClos && OUVRE.has(pose) ? `${pose}-ferme` : pose);
+  if (pas ? pose !== 'marche' : v && !OUVRE.has(pose)) return;
+  const im = imgDe(nom);
+  if (!im || !im.naturalWidth) return;
+  L[vis].src = im.src; variante = v || (nom.endsWith('-ferme') ? 'clos' : '');
+}
+const CLIGNE = [['mi', 60], ['ferme', 100], ['mi', 60]];
+const CLIGNE2 = [...CLIGNE, ['', 140], ...CLIGNE];
+function boucle(now) {
+  requestAnimationFrame(boucle);
+  if (!demarre || RM || document.hidden) return;
+  if (pose === 'marche' && !trans) {
+    const n = CYCLE[porte] || 1, dt = tPas ? Math.min(64, now - tPas) : 0;
+    tPas = now;
+    if (n > 1) {
+      /* Cycle en 4 temps : écartées, rassemblées, inversées, rassemblées. 150 ms par temps à vitesse normale,
+         plus vite quand il se presse. Le corps monte d'un cheveu quand les pattes passent sous lui. */
+      phase = (phase + dt * vitPas / 150) % n;
+      const f = Math.floor(phase), im = imgDe(`marche${f + 1}`);
+      varier(f && im && im.naturalWidth ? `pas${f + 1}` : '');
+      br.style.translate = `0 ${f % 2 ? -u(2) : 0}px`;
+    } else {
+      const f = Math.floor(now / 180) % 2;   // une seule image : petit sautillement
+      br.style.translate = `0 ${f ? -u(4) : 0}px`;
+    }
+    return;
+  }
+  tPas = 0;
+  br.style.translate = '';
+  if (!OUVRE.has(pose) || trans || lent) { seq = null; return; }
+  if (!seq && variante && variante !== (yeuxClos ? 'clos' : '')) varier('');
+  if (yeuxClos) return;
+  if (!seq && now >= prochainCligne) seq = { t0: now, pas: Math.random() < .2 ? CLIGNE2 : CLIGNE };
+  if (!seq) return;
+  let t = now - seq.t0, v = null;
+  for (const [vv, d] of seq.pas) { if (t < d) { v = vv; break; } t -= d; }
+  if (v === null) { seq = null; prochainCligne = now + rnd([2500, 6500]); v = ''; }
+  varier(v);
+}
+requestAnimationFrame(boucle);
+const cligner = pas => { seq = { t0: performance.now(), pas }; };
+/* Clignement lent : chez le chat, un signe de confiance */
+async function clignerLent(g) {
+  if (RM || !OUVRE.has(pose)) return;
+  lent = true; seq = null;
+  for (const [v, d] of [['mi', 220], ['ferme', 900], ['mi', 220]]) { varier(v); if (!await attendre(d, g)) break; }
+  lent = false; varier('');
+}
+/* S'endormir en passant par les images intermédiaires : paupières lourdes, il se couche les yeux fermés */
+async function sendormir(p, g) {
+  if (!RM && pose === 'marche') { await poser('assis'); if (g !== gen) return; if (!await attendre(350, g)) return; }
+  if (!RM && OUVRE.has(pose)) {
+    lent = true; seq = null;
+    for (const [v, d] of [['mi', 900], ['', 260], ['mi', 700], ['ferme', 520]]) { varier(v); if (!await attendre(d, g)) { lent = false; return; } }
+    lent = false; yeuxClos = true; varier('');
+    if (pose === 'assis') { await poser('pain'); if (g !== gen) return; await attendre(600, g); if (g !== gen) return; }
+  }
+  await poser(p); yeuxClos = false;
+}
+function respire() { br.className = pose === 'marche' ? 'pas' : SOMMEIL.has(pose) ? 'dodo' : 'souffle'; }
+function versTenue(p) {
+  if (posesDe(porte).includes(p)) return p;
+  if (SOMMEIL.has(p) || p === 'ventre') return nat() ? 'boule' : 'dort';
+  return 'assis';
+}
+const swap = p => setImg(L[vis], p);
+
+/* ---------- Transitions entre les images ---------- */
+function transition(de, p) {
+  if (p === 'ventre') return 'roulade';
+  if (SOMMEIL.has(p)) return 'endormir';
+  if (SOMMEIL.has(de)) return 'reveil';
+  if (p === 'marche') return 'demarrer';
+  if (de === 'marche') return 'arreter';
+  if (p === 'coucou') return 'pop';
+  const c1 = COUCHE.has(de), c2 = COUCHE.has(p);
+  if (!c1 && c2) return 'installer';
+  if (c1 && !c2) return 'lever';
+  return 'fondu';
+}
+const TR = {
+  fondu: async p => { vis = 1 - vis; setImg(L[vis], p); couches(); await Promise.all([anim(L[vis], [{ opacity: 0 }, { opacity: 1 }], 240), anim(L[1 - vis], [{ opacity: 1 }, { opacity: 0 }], 240)]); },
+  installer: async (p, t) => { await anim(fx, [S(1, 1), S(1.1, .82)], 130, 'ease-in'); if (t !== tok) return; swap(p); poussiere(); await anim(fx, [S(1.12, .86), S(.97, 1.04), S(1, 1)], 300); },
+  lever: async (p, t) => { await anim(fx, [S(1, 1), S(1.08, .88)], 120, 'ease-in'); if (t !== tok) return; swap(p); await anim(fx, [S(.92, 1.1), S(1.03, .97), S(1, 1)], 320); },
+  demarrer: async (p, t) => { const h = u(12); anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)`, offset: .45 }, { transform: 'translateY(0)' }], 280); await attenteMs(120); if (t !== tok) return; swap(p); await attenteMs(160); },
+  arreter: async (p, t) => { const s = dir > 0 ? -1 : 1; await anim(fx, [{ transform: 'skewX(0deg)' }, { transform: `skewX(${8 * s}deg)` }], 110); if (t !== tok) return; swap(p); await anim(fx, [{ transform: `skewX(${-5 * s}deg)` }, { transform: 'skewX(0deg)' }], 240); },
+  demitour: async (p, t) => { await anim(fx, [S(1, 1), S(.05, 1)], 90, 'ease-in'); if (t !== tok) return; swap(p); await anim(fx, [S(.05, 1), S(1, 1)], 110); },
+  endormir: async p => { vis = 1 - vis; setImg(L[vis], p); couches(); await Promise.all([anim(L[vis], [{ opacity: 0 }, { opacity: 1 }], 650, 'ease-in-out'), anim(L[1 - vis], [{ opacity: 1 }, { opacity: 0 }], 650, 'ease-in-out'), anim(fx, [S(1, 1), S(1.04, .94), S(1, 1)], 650, 'ease-in-out')]); },
+  reveil: async (p, t) => {
+    // 1) encore couché : il passe en « pain », les yeux toujours fermés
+    yeuxClos = true; vis = 1 - vis; setImg(L[vis], 'pain'); yeuxClos = false; couches();
+    await Promise.all([anim(L[vis], [{ opacity: 0 }, { opacity: 1 }], 480, 'ease-in-out'), anim(L[1 - vis], [{ opacity: 1 }, { opacity: 0 }], 480, 'ease-in-out'), anim(fx, [S(1, 1), S(1.03, .97), S(1, 1)], 480)]);
+    if (t !== tok) return;
+    // 2) il ouvre les yeux : mi-clos, un clignement, grands ouverts
+    for (const [v, d] of [['mi', 420], ['ferme', 150], ['mi', 320], ['', 480]]) { const im = imgDe(v ? `pain-${v}` : 'pain'); if (im && im.naturalWidth) L[vis].src = im.src; await attenteMs(d); if (t !== tok) return; }
+    if (p === 'pain') return;
+    // 3) un frisson, puis il se lève
+    await anim(fx, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0deg)' }], 300, 'linear'); if (t !== tok) return;
+    await TR.lever(p, t);
+  },
+  roulade: async (p, t) => {
+    // 1) il se roule en boule
+    await anim(fx, [S(1, 1), S(1.12, .82)], 150, 'ease-in'); if (t !== tok) return;
+    swap(nat() ? 'boule' : 'dort');
+    const h = L[vis].offsetHeight || u(90), c = h * .5;
+    let d = (dir > 0 ? 1 : -1) * Math.PI * h * .85;
+    if (x + d < u(90) || x + d > W - u(90)) d = -d;
+    const sd = Math.sign(d), pivot = a => `translateY(${-c}px) rotate(${a}deg) translateY(${c}px)`;
+    // 2) un tour complet sur lui-même en avançant, avec un petit rebond
+    await Promise.all([
+      anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${d * .5}px,${-u(16)}px)`, offset: .5 }, { transform: `translate(${d}px,0)` }], 820, 'ease-in-out'),
+      anim(fx, [{ transform: pivot(0) }, { transform: pivot(360 * sd) }], 820, 'ease-in-out')
+    ]);
+    x += d; placer();
+    if (t !== tok) return;
+    // 3) il s'étale sur le dos dans un petit nuage
+    swap(p); poussiere();
+    await anim(fx, [S(1.18, .8), S(.95, 1.05), S(1, 1)], 320);
+  },
+  pop: async p => { swap(p); await anim(fx, [S(.86, .86), S(1.1, 1.1), S(.97, .97), S(1, 1)], 380); },
+  tenue: async (p, t) => { pouf(); await anim(fx, [S(1, 1), S(.55, .55)], 150, 'ease-in'); if (t !== tok) return; swap(p); await anim(fx, [S(.55, .55), S(1.14, 1.14), S(1, 1)], 320); },
+  sursaut: async (p, t) => {
+    // 1) les yeux s'écarquillent, il se crispe
+    const sur = imgDe('assis-surpris'); swap('assis'); if (sur && sur.naturalWidth) L[vis].src = sur.src;
+    bulle('!');
+    await anim(fx, [S(1, 1), S(1.1, .88)], 160, 'ease-in'); if (t !== tok) return;
+    // 2) il bondit, pattes écartées
+    swap('marche'); const h = u(62), s = dir > 0 ? 1 : -1;
+    await Promise.all([
+      anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)`, offset: .45 }, { transform: 'translateY(0)' }], 540, 'cubic-bezier(.3,.7,.4,1)'),
+      anim(fx, [S(1.1, .88), { transform: `scale(.9,1.12) rotate(${-10 * s}deg)`, offset: .3 }, { transform: `rotate(${8 * s}deg)`, offset: .75 }, S(1, 1)], 540)
+    ]);
+    if (t !== tok) return;
+    // 3) il retombe tapi au sol, puis se relève
+    swap('pain'); poussiere();
+    await anim(fx, [S(1.22, .78), S(.96, 1.04), S(1, 1)], 280); await attenteMs(420); if (t !== tok) return;
+    await TR.lever(p, t);
+  },
+  atterrir: async (p, t) => {
+    // à l'impact il se tasse en « pain » dans un nuage de poussière, puis se relève
+    swap('pain'); poussiere();
+    await anim(fx, [S(1.28, .72), S(.94, 1.06), S(1, 1)], 340); await attenteMs(380); if (t !== tok) return;
+    if (p !== 'pain') await TR.lever(p, t);
+  }
+};
+const attenteMs = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+async function poser(p, how) {
+  p = versTenue(p);
+  const de = pose, t = ++tok;
+  arret();
+  if (de === null || RM || how === 'net') { setImg(L[vis], p); pose = p; trans = false; respire(); return; }
+  if (de === p && !how) { setImg(L[vis], p); return; }
+  pose = p; trans = true; br.className = '';
+  const tr = how || transition(de, p);
+  await TR[tr](p, t, de);
+  if (t === tok) { trans = false; respire(); }
+}
+
+/* ---------- Effets ---------- */
+function coller(cls, gauche, bas, styles = {}) {
+  const e = document.createElement('span');
+  e.className = cls; e.style.left = gauche + 'px'; e.style.bottom = bas + 'px';
+  for (const [a, b] of Object.entries(styles)) e.style.setProperty(a, b);
+  scene.appendChild(e);
+  setTimeout(() => e.remove(), 2800);
+  return e;
+}
+const face = () => (L[vis].dataset.f === '1' ? 1 : -1);
+function zzz() { const e = coller('z', x + face() * L[vis].offsetWidth * .3, hauteur() * .7); e.textContent = 'z'; e.style.fontSize = 15 + Math.random() * 10 + 'px'; }
+function coeurs(n) { for (let i = 0; i < n; i++) coller('coeur', x + (Math.random() - .5) * L[vis].offsetWidth * .6, hauteur() * .75, { 'animation-delay': i * 140 + 'ms' }); }
+function poussiere() { [-1, 1].forEach(s => coller('pous', x + s * L[vis].offsetWidth * .3, 0, { '--dx': s * 22 + 'px' })); }
+function pouf() {
+  if (RM) return;
+  const cy = hauteur() / 2;
+  coller('rond', x, cy);
+  const couleurs = ['#fff', '#d9472f', '#4f8fe0', '#ffd34d'];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = u(110 + Math.random() * 50); coller('pf', x, cy, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % 4] }); }
+}
+function bulle(t, ms = 1700) {
+  const e = document.createElement('div');
+  e.className = 'bulle'; e.textContent = t;
+  e.style.left = Math.max(70, Math.min(W - 70, x)) + 'px';
+  e.style.bottom = Math.min(H - 34, hauteur() + u(14)) + 'px';
+  scene.appendChild(e);
+  setTimeout(() => e.remove(), ms);
+}
+function effet(f) {
+  if (f === 'zzz') { zzz(); fxT = setInterval(() => { if (!document.hidden) zzz(); }, 1200); }
+  if (f === 'lick') br.className = 'lick';
+  if (f === 'wave') br.className = 'wave';
+  if (f === 'pap') { pap.style.left = x + face() * L[vis].offsetWidth * .4 + 'px'; pap.style.bottom = hauteur() + u(16) + 'px'; pap.classList.add('on'); }
+}
+function finEffets() {
+  clearInterval(fxT); fxT = 0;
+  pap.classList.remove('on');
+  peek.classList.remove('on');
+  if (!cache && !drag) mv.style.transform = '';
+  if (pose && !trans) respire();
+}
+
+/* ---------- Comportement autonome ---------- */
+const ACTS = [
+  { id: 'assis', w: 4, ou: 'any', pose: 'assis', d: [4, 8], txt: "Il s'assoit et regarde autour de lui." },
+  { id: 'pain', w: 3, ou: 'home', pose: 'pain', d: [6, 12], txt: 'Il fait le pain dans son coin.' },
+  { id: 'dort', w: 2, ou: 'home', d: [14, 28], fx: 'zzz' },
+  { id: 'tour', w: 2, ou: 'loin', pose: 'assis', d: [2, 4], txt: "Petit tour terminé, il s'assoit." },
+  { id: 'toilette', w: 2, nat: 1, ou: 'here', pose: 'toilette', d: [4, 6], fx: 'lick', txt: 'Il fait sa toilette.' },
+  { id: 'ventre', w: 1, nat: 1, ou: 'here', pose: 'ventre', d: [4, 6], txt: 'Il se roule sur le dos.' },
+  { id: 'papillon', w: 1, nat: 1, ou: 'any', pose: 'tete', d: [4, 6], fx: 'pap', txt: 'Il suit un papillon des yeux.' },
+  { id: 'ecran', w: 2, nat: 1, ou: 'here', pose: 'dos', d: [5, 9], txt: 'Il regarde votre écran.' },
+  { id: 'coucou', w: 1, nat: 1, ou: 'here', pose: 'coucou', d: [2.5, 3.5], fx: 'wave', txt: 'Il vous fait coucou.' },
+  { id: 'cache', w: 1, nat: 1, ou: 'here' }
+];
+const MARCHE = { any: 'Il se promène.', home: 'Il retourne dans son coin.', loin: 'Il part faire un tour.' };
+const homeX = () => bureau && R.zone === 'gauche' ? u(110) : W - u(bureau && R.zone === 'bas' ? 180 : 110);
+function cible(ou) {
+  if (ou === 'here') return x;
+  if (ou === 'home') return clampX(homeX() + (Math.random() - .5) * u(60));
+  let t, n = 0;
+  do { t = W * (.1 + Math.random() * .8); } while (Math.abs(t - x) < (ou === 'loin' ? W * .3 : u(90)) && n++ < 10);
+  return clampX(t);
+}
+function choisir() {
+  const actif = performance.now() - dernierMvt < 20000;
+  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif));
+  const poids = a => a.w * (a.id === 'dort' && nuit() ? 3 : 1);
+  let t = pool.reduce((s, a) => s + poids(a), 0) * Math.random();
+  for (const a of pool) if ((t -= poids(a)) < 0) return a;
+  return pool[0];
+}
+function attendre(ms, g, stop) {
+  return new Promise(res => {
+    const fin = performance.now() + ms;
+    const tic = () => { if (g !== gen) return res(false); if (performance.now() >= fin || (stop && stop())) return res(true); requestAnimationFrame(tic); };
+    requestAnimationFrame(tic);
+  });
+}
+async function marcher(tx, g, vit = 1) {
+  const nd = tx > x ? 1 : -1, tourne = pose === 'marche' && nd !== dir;
+  dir = nd; vitPas = vit;
+  await poser('marche', tourne ? 'demitour' : undefined);
+  if (g !== gen) return false;
+  if (RM) { x = tx; placer(); return true; }
+  return new Promise(res => {
+    let t0 = performance.now();
+    const pas = now => {
+      if (g !== gen) return res(false);
+      const dt = Math.min(64, now - t0), v = 110 * k * vit * dt / 1000;
+      t0 = now;
+      if (Math.abs(tx - x) <= v) { x = tx; placer(); return res(true); }
+      x += dir * v; placer();
+      requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+  });
+}
+async function agir(a, g) {
+  dernier = a.id; action = 'marche';
+  if (a.id === 'cache') return cacheCache(g);
+  const tx = cible(a.ou);
+  if (Math.abs(tx - x) > u(24)) { dire(MARCHE[a.ou] || MARCHE.any); if (!await marcher(tx, g)) return; }
+  let p = a.pose, txt = a.txt;
+  if (a.id === 'dort') { p = nat() ? pick(['boule', 'allonge']) : 'dort'; txt = p === 'allonge' ? "Il s'endort de tout son long." : p === 'boule' ? 'Il dort en boule.' : 'Il fait la sieste.'; }
+  if (a.id === 'dort') await sendormir(p, g); else await poser(p);
+  if (g !== gen) return;
+  action = a.id === 'tour' ? 'assis' : a.id;
+  dire(txt); effet(a.fx);
+  const ok = await attendre(rnd(a.d) * 1000 * (a.id === 'dort' && nuit() ? 2 : 1), g);
+  finEffets();
+  if (ok && a.id === 'dort' && nat()) { await poser('etire'); dire("Il s'étire après la sieste."); await attendre(2200, g); }
+}
+function reagir(premier) {
+  gen++; yeuxClos = false; lent = false; seq = null; habillage = false;
+  const g = gen;
+  finEffets();
+  (async () => {
+    if (premier) await premier(g);
+    while (g === gen && !cache) { if (R.tenue !== porte) await habiller(g); else await agir(choisir(), g); await attendre(30, g); }
+  })();
+}
+
+/* ---------- Cache-cache, masquer ---------- */
+const sousBarre = () => Math.max(hauteur(), u(260)) + u(30);   // assez bas pour cacher n'importe quelle pose
+/* Il se tasse, bondit pattes écartées et plonge derrière la barre des tâches */
+async function plongeon() {
+  trans = true; br.className = '';
+  await anim(fx, [S(1, 1), S(1.12, .84)], 150, 'ease-in');
+  setImg(L[vis], 'marche');
+  const up = u(46), bas = sousBarre(), s = dir > 0 ? 1 : -1;
+  await Promise.all([
+    anim(mv, [{ transform: 'translateY(0)', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-up}px)`, offset: .38, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: `translateY(${bas}px)` }], 600),
+    anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-10 * s}deg)`, offset: .38 }, { transform: `rotate(${30 * s}deg)` }], 600)
+  ]);
+  mv.style.transform = `translateY(${bas}px)`;
+  poussiere(); trans = false;
+}
+/* Il jaillit de derrière la barre, pattes écartées, et atterrit */
+async function bondir(p) {
+  trans = true; br.className = ''; setImg(L[vis], 'marche');
+  const bas = sousBarre(), up = u(60), s = dir > 0 ? 1 : -1;
+  mv.style.transform = '';
+  await Promise.all([
+    anim(mv, [{ transform: `translateY(${bas}px)`, easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-up}px)`, offset: .55, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'translateY(0)' }], 680),
+    anim(fx, [{ transform: `rotate(${-14 * s}deg)` }, { transform: `rotate(${6 * s}deg)`, offset: .55 }, { transform: 'rotate(0deg)' }], 680)
+  ]);
+  poussiere(); pose = versTenue(p); setImg(L[vis], pose);
+  await anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
+  trans = false; respire();
+}
+/* Costume : le chat lui-même, enfoncé derrière la barre ; seule la partie haute dépasse */
+function enfoncer(y, ms = 480) {
+  const de = mv.style.transform || 'translateY(0)';
+  mv.style.transform = `translateY(${y}px)`;
+  return anim(mv, [{ transform: de }, { transform: `translateY(${y}px)` }], ms, 'cubic-bezier(.3,1.35,.6,1)');
+}
+function clignePeek() {
+  if (!nat()) return cligner(CLIGNE);
+  [['naturel-cache-mi', 0], ['naturel-cache-ferme', 60], ['naturel-cache-mi', 160], ['naturel-cache', 220]].forEach(([n, ms]) => setTimeout(() => { const im = IM[n]; if (im && im.naturalWidth && peek.classList.contains('on')) peek.src = im.src; }, ms));
+}
+/* Il sort d'abord les oreilles, puis les yeux ; s'il le peut, il replonge quand le pointeur approche */
+async function epier(px, g, fuite) {
+  if (nat()) {
+    const im = IM['naturel-cache']; peek.src = im.src; peek.style.width = im.naturalWidth * k + 'px'; peek.style.left = px + 'px';
+    peek.classList.remove('on'); peek.classList.add('mi');
+  } else {
+    x = px; placer(); dir = C && C.x > x ? 1 : -1; await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`;
+    enfoncer(hauteur() * .8);
+  }
+  dire('Il sort les oreilles…');
+  if (!await attendre(850, g)) return 'stop';
+  if (nat()) { peek.classList.remove('mi'); peek.classList.add('on'); } else enfoncer(hauteur() * .5);
+  dire('Coucou ! Touchez-le pour le trouver.');
+  const t0 = performance.now(); let cl = t0 + rnd([900, 1500]);
+  while (performance.now() - t0 < 5200) {
+    if (!await attendre(50, g)) return 'stop';
+    if (trouve) return 'trouve';
+    const now = performance.now();
+    if (fuite && C && now - t0 > 600 && Math.abs(C.x - px) < u(130) && C.y > H - u(200)) return 'fuite';
+    if (now > cl) { clignePeek(); cl = now + rnd([1600, 2800]); }
+  }
+  return 'fin';
+}
+async function replonger() {
+  if (nat()) peek.classList.remove('on', 'mi'); else enfoncer(sousBarre(), 260);
+  await attenteMs(420);
+}
+async function cacheCache(g) {
+  action = 'cache';
+  await poser('assis'); if (g !== gen) return;
+  dire('Il vous propose une partie de cache-cache.');
+  if (nat()) { await poser('coucou'); if (g !== gen) return; effet('wave'); }
+  bulle('On joue à cache-cache ?', 1900);
+  if (!await attendre(2000, g)) return;
+  finEffets(); await poser('assis'); if (g !== gen) return;
+  dire('Il plonge derrière la barre des tâches…');
+  await plongeon(); if (g !== gen) return;
+  if (!await attendre(1300, g)) return;
+  trouve = false;
+  let px = x, res = 'fin';
+  for (let tour = 0; tour < 3; tour++) {
+    let n = clampX(W * (.12 + Math.random() * .76));
+    if (Math.abs(n - px) < u(170)) n = clampX(n + (n > W / 2 ? -1 : 1) * u(240));
+    px = n;
+    res = await epier(px, g, tour === 0);
+    if (res === 'stop') return;
+    if (res === 'trouve' || tour === 2) break;
+    dire(res === 'fuite' ? 'Vous approchez : il replonge !' : 'Il change de cachette…');
+    await replonger(); if (!await attendre(res === 'fuite' ? 650 : 900, g)) return;
+  }
+  // il jaillit de sa cachette
+  if (nat()) peek.classList.remove('on', 'mi');
+  x = px; placer(); dir = C && C.x > x ? 1 : -1;
+  if (nat()) { await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`; }
+  await bondir('assis'); if (g !== gen) return;
+  if (res === 'trouve') { coeurs(3); bulle('Trouvé !'); dire("Vous l'avez trouvé."); }
+  else { bulle('Me revoilà !'); dire('Personne ne le trouve : il ressort tout seul.'); }
+  await attendre(1600, g);
+}
+async function masquer() {
+  if (cache) return;
+  cache = true; gen++; finEffets(); fermerMenu();
+  dire('Il est caché derrière la barre des tâches.');
+  await poser('assis'); await plongeon();
+  setIgnore('tout'); majTray(); majReactions();
+}
+function montrer() {
+  if (!cache) return;
+  cache = false; setIgnore('forward');
+  reagir(async g => {
+    if (porte !== R.tenue) { await charge(R.tenue); if (g !== gen) return; porte = R.tenue; }   // caché, il a pu se changer
+    await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`;
+    await bondir('assis'); if (g !== gen) return;
+    if (nat()) { await poser('coucou'); effet('wave'); }
+    bulle('Coucou !'); dire('Le revoilà.'); await attendre(2200, g);
+  });
+  majTray(); majReactions();
+}
+const basculer = () => (cache ? montrer() : masquer());
+
+/* ---------- Réactions ---------- */
+async function sursaut(g) {
+  action = 'reaction'; dire('Oh ! Il a sursauté.');
+  const s = C && C.x > x ? -1 : 1; dir = s;
+  await poser('assis', 'sursaut'); if (g !== gen) return;
+  await marcher(clampX(x + s * u(220)), g, 2.4); if (g !== gen) return;
+  await poser('assis'); action = 'assis'; await attendre(1800, g);
+}
+async function caresse(g) {
+  action = 'caresse';
+  await poser(nat() && Math.random() < .55 ? 'ventre' : 'pain'); if (g !== gen) return;
+  coeurs(5); bulle('Ronron…', 2200); dire('Il ronronne sous vos caresses.');
+  if (pose === 'pain') { await attendre(500, g); clignerLent(g); }
+  await attendre(4000, g);
+}
+async function suivre(tx, g) {
+  action = 'suit'; dire('Il vous suit.');
+  if (!await marcher(clampX(tx), g, 1.8)) return;
+  dir = C && C.x > x ? 1 : -1;
+  await poser(nat() ? 'tete' : 'assis'); if (g !== gen) return;
+  action = 'assis'; await attendre(2600, g);
+}
+async function sieste(g, duree = 45 * 60e3) {
+  action = 'dort'; dire('Vous êtes parti ? Il fait la sieste en vous attendant.');
+  const tx = clampX(homeX());
+  if (Math.abs(tx - x) > u(24) && !await marcher(tx, g)) return;
+  await sendormir(nat() ? 'boule' : 'dort', g); if (g !== gen) return;
+  effet('zzz'); await attendre(duree, g); finEffets();
+}
+async function retour(g) {
+  action = 'reaction';
+  await poser('assis'); if (g !== gen) return;
+  if (nat()) { await poser('etire'); await attendre(1400, g); if (g !== gen) return; await poser('coucou'); effet('wave'); }
+  bulle('Re-bonjour !', 2000); dire('Vous revoilà : il vous attendait.');
+  await attendre(2400, g); finEffets();
+}
+async function rappel(g) {
+  action = 'reaction';
+  if (nat()) await poser('etire'); else await poser('assis', 'pop');
+  if (g !== gen) return;
+  bulle("Une pause ? Je m'étire !", 5000); dire("Une heure d'activité : il vous propose une pause.");
+  await attendre(5200, g);
+}
+function clic() {
+  reagir(async g => {
+    action = 'reaction';
+    if (SOMMEIL.has(pose)) { await poser('assis'); if (g !== gen) return; bulle('Hein ?'); dire("Vous l'avez réveillé."); }
+    else { anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-u(16)}px)`, offset: .45 }, { transform: 'translateY(0)' }], 330); coeurs(1); bulle(pick(['Miaou !', 'Mrrp ?', 'Prrr…'])); dire('Il miaule.'); }
+    await attendre(1800, g);
+  });
+}
+async function tenue(id) {
+  if (!NOMS[id]) return;
+  R.tenue = id; sauver(); majTenues(); majTray(); majReactions();
+  charge(id);
+  // caché : il ressortira dans sa nouvelle tenue ; déjà en route : il prendra le dernier choix
+  if (cache || habillage || drag || !demarre || id === porte) return;
+  reagir(habiller);
+}
+/* Il quitte l'écran par le côté, se change hors de vue, puis revient habillé autrement */
+async function habiller(g) {
+  habillage = true; action = 'tenue';
+  const cote = bureau && R.zone === 'droite' ? 1 : bureau && R.zone === 'gauche' ? -1 : x > W / 2 ? 1 : -1;
+  if (pose !== 'marche') {
+    await poser('assis'); if (g !== gen) return;
+    bulle(pick(['Je vais me changer !', 'Je reviens !', 'Une seconde…']), 1500); dire('Il part se changer.');
+    if (!await attendre(900, g)) return;
+  }
+  if (!await marcher(cote > 0 ? W + u(200) : -u(200), g, 1.7)) return;
+  // hors de l'écran : il enfile la tenue choisie (la dernière, si on a changé d'avis entre-temps)
+  await charge(R.tenue); if (g !== gen) return;
+  if (!await attendre(800, g)) return;
+  porte = R.tenue; setImg(L[vis], pose);
+  dir = -cote;
+  if (!await marcher(clampX(cote > 0 ? W - u(210) : u(210)), g, 1.4)) return;
+  habillage = false;
+  await poser('assis', 'arreter'); if (g !== gen) return;
+  if (nat()) { await poser('coucou'); effet('wave'); }
+  bulle(nat() ? 'Me revoilà !' : 'Tadaa !'); coeurs(2); dire(`Nouvelle tenue : ${NOMS[porte].toLowerCase()}.`);
+  await attendre(1900, g); finEffets();
+}
+const tenueSuivante = () => tenue(IDS[(IDS.indexOf(R.tenue) + 1) % IDS.length]);
+
+/* ---------- Pointeur ---------- */
+const ALPHA = new Map();
+function alphaDe(im) {
+  if (ALPHA.has(im.src)) return ALPHA.get(im.src);
+  let a = null;
+  try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); a = g.getImageData(0, 0, c.width, c.height).data; } catch (e) { a = null; }
+  ALPHA.set(im.src, a);
+  return a;
+}
+function touche(cx, cy) {
+  const sr = scene.getBoundingClientRect();
+  const test = (el, f) => {
+    if (!el.getAttribute('src') || !el.naturalWidth) return false;
+    const r = el.getBoundingClientRect(), lx = cx + sr.left - r.left, ly = cy + sr.top - r.top;
+    if (lx < 0 || ly < 0 || lx >= r.width || ly >= r.height) return false;
+    const a = alphaDe(el);
+    if (!a) return true;
+    let px = Math.floor(lx / r.width * el.naturalWidth);
+    const py = Math.floor(ly / r.height * el.naturalHeight);
+    if (f) px = el.naturalWidth - 1 - px;
+    return a[(py * el.naturalWidth + px) * 4 + 3] > 40;
+  };
+  return test(L[vis], L[vis].dataset.f === '1') || (peek.classList.contains('on') && test(peek, false));
+}
+function dans(el, cx, cy) { const r = el.getBoundingClientRect(), sr = scene.getBoundingClientRect(); return cx + sr.left >= r.left && cx + sr.left <= r.right && cy + sr.top >= r.top && cy + sr.top <= r.bottom; }
+function setIgnore(m) {
+  if (!bureau || m === ign) return;
+  ign = m;
+  D.window.setIgnoreMouseEvents(m !== 'non', m === 'forward' ? { forward: true } : undefined).catch(() => {});
+}
+function activite(now = performance.now()) {
+  if (now - dernierMvt > 5 * 60e3) actifDepuis = now;
+  dernierMvt = now;
+  if (absent) { absent = false; reagir(retour); }
+}
+function curseur(cx, cy) {
+  const now = performance.now();
+  if (cx == null) { C = null; if (!cache && !drag) setIgnore('forward'); return; }
+  const prev = C;
+  C = { x: cx, y: cy, t: now };
+  const sur = !cache && (touche(cx, cy) || (!menuEl.hidden && dans(menuEl, cx, cy)));
+  if (!cache) setIgnore(sur || drag ? 'non' : 'forward');
+  if (!prev || !demarre) return;
+  const dx = cx - prev.x, d = Math.hypot(dx, cy - prev.y), v = d / Math.max(8, now - prev.t) * 1000;
+  if (d > 1.5) activite(now);
+  if (cache || drag || absent || action === 'demo' || action === 'cache' || habillage) return;
+  const dc = Math.hypot(cx - x, cy - (H - hauteur() / 2));
+  if (v > 2600 && dc < u(200) && now > coolS && !SOMMEIL.has(pose)) { coolS = now + 15000; return reagir(sursaut); }
+  if (sur && Math.abs(dx) > 2) {
+    const s = Math.sign(dx);
+    if (signe && s !== signe) rubs.push(now);
+    signe = s; rubs = rubs.filter(t => now - t < 1600);
+    if (rubs.length >= 4 && now > coolC) { coolC = now + 7000; rubs = []; return reagir(caresse); }
+  }
+  if (!sur && cy > H - hauteur() - u(60) && cy < H + u(30) && Math.abs(cx - x) > u(80) && v > 60 && now > coolF && !['dort', 'cache', 'caresse', 'reaction'].includes(action) && !SOMMEIL.has(pose)) { coolF = now + 1200; return reagir(g => suivre(cx, g)); }
+  if (action === 'assis' && nat() && !trans) {
+    const proche = Math.abs(cx - x) < u(240) && cy < H - hauteur() * .55 && cy > -u(420) && v < 900;
+    if (proche) dir = cx > x ? 1 : -1;
+    const voulu = proche ? 'tete' : 'assis';
+    if (voulu !== pose || (proche && (L[vis].dataset.f === '1') !== (dir > 0))) { poser(voulu); dire(proche ? 'Il vous suit des yeux.' : "Il s'assoit et regarde autour de lui."); }
+  }
+}
+
+/* ---------- Gestes sur le chat ---------- */
+chat.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  drag = { x0: e.clientX, y0: e.clientY, actif: false, vx: 0, px: e.clientX, t: performance.now(), lift: 0 };
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.actif && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
+    drag.actif = true; gen++; finEffets(); fermerMenu(); action = 'porte';
+    poser('assis', 'net'); trans = true; setImg(L[vis], 'marche'); br.className = '';
+    dire('Vous le portez.'); setIgnore('non');
+  }
+  if (!drag.actif) return;
+  const sr = scene.getBoundingClientRect(), now = performance.now(), h = hauteur();
+  drag.vx = .7 * drag.vx + .3 * (e.clientX - drag.px) / Math.max(8, now - drag.t) * 1000;
+  drag.px = e.clientX; drag.t = now;
+  x = Math.max(u(40), Math.min(W - u(40), e.clientX - sr.left)); placer();
+  drag.lift = Math.max(u(18), Math.min(H - h - 6, sr.bottom - e.clientY - h * .85));
+  mv.style.transform = `translateY(${-drag.lift}px)`;
+  fx.style.transformOrigin = `0 ${-h * .9}px`;
+  fx.style.transform = `rotate(${Math.max(-20, Math.min(20, -drag.vx / 60))}deg)`;
+});
+window.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (!d.actif) return;
+  finDrag = performance.now();
+  fx.style.transform = ''; fx.style.transformOrigin = '';
+  reagir(async g => { action = 'reaction'; await chute(d.lift); if (g !== gen) return; bulle('Hop !'); dire('Il atterrit en douceur.'); await attendre(1500, g); });
+});
+async function chute(h) {
+  mv.style.transform = ''; trans = true; setImg(L[vis], 'marche');   // il tombe pattes écartées
+  await anim(mv, [{ transform: `translateY(${-h}px)` }, { transform: 'translateY(0)' }], 160 + Math.sqrt(h) * 22, 'cubic-bezier(.55,0,1,.45)');
+  await poser('assis', 'atterrir');
+}
+chat.addEventListener('click', e => {
+  if (performance.now() - finDrag < 300) return;
+  if (action === 'cache') { trouve = true; return; }
+  clearTimeout(clicT);
+  if (e.detail >= 2) return tenueSuivante();
+  clicT = setTimeout(clic, 250);
+});
+chat.addEventListener('contextmenu', e => { e.preventDefault(); menuContextuel(e); });
+peek.addEventListener('click', () => { trouve = true; });
+
+/* ---------- Menus ---------- */
+function modele() {
+  return [
+    { label: 'Tenue', submenu: IDS.map(id => ({ label: NOMS[id], type: 'radio', checked: R.tenue === id, click: () => tenue(id) })) },
+    { label: 'Taille', submenu: [['petit', 'Petit'], ['moyen', 'Moyen'], ['grand', 'Grand']].map(([v, l]) => ({ label: l, type: 'radio', checked: R.taille === v, click: () => taille(v) })) },
+    { label: 'Place', submenu: [['droite', 'Coin droit'], ['gauche', 'Coin gauche'], ['bas', "Tout le bas de l'écran"]].map(([v, l]) => ({ label: l, type: 'radio', checked: R.zone === v, click: () => zone(v) })) },
+    { type: 'separator' },
+    { label: 'Faire la sieste', click: () => reagir(g => agir(ACTS[2], g)) },
+    { label: 'Jouer à cache-cache', enabled: nat(), click: () => reagir(cacheCache) },
+    { label: 'Rappel de pause toutes les heures', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); majTray(); } },
+    { type: 'separator' },
+    { label: cache ? 'Afficher le chat (Alt+Maj+C)' : 'Masquer le chat (Alt+Maj+C)', click: basculer },
+    { label: 'Réglages et aperçu', click: quitterBureau }
+  ];
+}
+function menuContextuel(e) {
+  if (bureau) { D.Menu.popup(modele()).catch(() => menuHTML(e)); return; }
+  menuHTML(e);
+}
+function menuHTML(e) {
+  const items = [
+    ['Tenue suivante', tenueSuivante, true],
+    ['Faire la sieste', () => reagir(g => agir(ACTS[2], g)), true],
+    ['Jouer à cache-cache', () => reagir(cacheCache), nat()],
+    ['Masquer le chat', masquer, true]
+  ];
+  menuEl.innerHTML = (bureau ? '<p>Tous les réglages : icône près de l\'horloge.</p>' : '<p>Sur le bureau : tenue, taille, place et rappel de pause.</p>') + items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}"${it[2] ? '' : ' disabled'}>${it[0]}</button>`).join('');
+  menuEl.hidden = false;
+  const sr = scene.getBoundingClientRect();
+  menuEl.style.left = Math.max(8, Math.min(sr.width - menuEl.offsetWidth - 8, e.clientX - sr.left)) + 'px';
+  menuEl.style.top = Math.max(8, Math.min(sr.height - menuEl.offsetHeight - 8, e.clientY - sr.top - menuEl.offsetHeight)) + 'px';
+  menuEl.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; fermerMenu(); items[+b.dataset.i][1](); };
+  menuEl.querySelector('button:not([disabled])')?.focus();
+}
+function fermerMenu() { menuEl.hidden = true; }
+document.addEventListener('pointerdown', e => { if (!menuEl.hidden && !menuEl.contains(e.target)) fermerMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerMenu(); });
+
+/* ---------- Vitrine : garde-robe, réactions, transitions ---------- */
+function majTenues() {
+  $('#tenues').innerHTML = IDS.map(id => `<button type="button" data-id="${id}" aria-pressed="${R.tenue === id}"><img src="img/${id}-pain.png" alt="">${NOMS[id]}</button>`).join('');
+}
+$('#tenues').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tenue(b.dataset.id); });
+const REACTIONS = [
+  ['Pointeur au-dessus de lui', 'Il lève la tête et vous suit des yeux (au naturel).', null],
+  ['Va-et-vient du pointeur sur lui', 'Il ronronne, fait le pain ou se roule sur le dos, avec des cœurs, et vous fait un clignement lent (signe de confiance chez le chat).', () => reagir(caresse)],
+  ['Clic', 'Petit bond, « Miaou ! » et un cœur. S\'il dort, il se réveille.', clic],
+  ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
+  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, rappel de pause.', null],
+  ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
+  ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
+  ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],
+  ['Pointeur immobile 3 minutes (40 s ici)', 'Il retourne dans son coin et s\'endort. À votre retour : étirement, coucou, « Re-bonjour ! ».', () => reagir(async g => { await sieste(g, 5000); if (g === gen) await retour(g); })],
+  ['Une heure d\'activité sans pause', 'Il s\'étire et vous propose une pause (désactivable).', () => reagir(rappel)],
+  ['Raccourci Alt+Maj+C', 'Il plonge derrière la barre des tâches, ou en ressort.', () => basculer()],
+  ['La nuit, de 22 h à 6 h', 'Il fait plus souvent la sieste, et deux fois plus longtemps.', null]
+];
+function majReactions() {
+  $('#reactions').innerHTML = REACTIONS.map((r, i) => `<tr><td data-l="Votre geste">${r[0]}</td><td data-l="Sa réaction">${r[1]}</td><td>${r[2] ? `<button class="btn sec" type="button" data-r="${i}">${i === 10 && cache ? 'Le faire revenir' : 'Essayer'}</button>` : ''}</td></tr>`).join('');
+}
+$('#reactions').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (cache && +b.dataset.r !== 10) montrer(); else REACTIONS[+b.dataset.r][2](); });
+const DEMOS = [
+  { id: 'fondu', nom: 'Fondu enchaîné', de: 'assis', a: 'tete', txt: 'Les deux images se superposent pendant 240 ms. Pour deux poses proches.' },
+  { id: 'installer', nom: "S'installer", de: 'assis', a: 'pain', txt: "Il se tasse, l'image change au point bas, puis rebondit dans un petit nuage de poussière." },
+  { id: 'lever', nom: 'Se lever', de: 'pain', a: 'assis', txt: "Il prend appui en s'écrasant, s'étire vers le haut, puis se stabilise." },
+  { id: 'demarrer', nom: 'Démarrer', de: 'assis', a: 'marche', txt: "Un petit saut : l'image de marche apparaît au sommet, puis le pas se balance." },
+  { id: 'arreter', nom: "S'arrêter", de: 'marche', a: 'assis', txt: "Il freine en se penchant vers l'avant, puis se redresse." },
+  { id: 'demitour', nom: 'Demi-tour', de: 'marche', a: 'marche', txt: "L'image s'aplatit puis se déploie dans l'autre sens, comme une pirouette." },
+  { id: 'endormir', nom: "S'endormir", de: 'pain', a: 'boule', txt: 'Fondu lent de 650 ms et léger affaissement, puis les « z » montent.' },
+  { id: 'reveil', nom: 'Se réveiller', de: 'boule', a: 'assis', txt: "Encore couché, il ouvre d'abord les yeux : mi-clos, un clignement, grands ouverts. Puis un frisson, et il se lève." },
+  { id: 'roulade', nom: 'Roulade', de: 'boule', a: 'ventre', txt: 'Il se roule en boule, fait un tour complet sur lui-même en avançant, puis retombe sur le dos dans un petit nuage.', nat: 1 },
+  { id: 'pop', nom: 'Coucou élastique', de: 'assis', a: 'coucou', txt: "L'image surgit avec un rebond élastique." },
+  { id: 'tenue', nom: 'Changement de tenue', de: 'assis', a: 'assis', txt: "Il sort de l'écran en marchant, se change hors de vue et revient dans sa nouvelle tenue. Il ne se change jamais sous vos yeux." },
+  { id: 'sursaut', nom: 'Sursaut', de: 'assis', a: 'assis-surpris', txt: 'Les yeux s\'écarquillent, il bondit pattes écartées, retombe tapi au sol, puis se relève.' },
+  { id: 'atterrir', nom: 'Atterrissage', de: 'marche', a: 'pain', txt: "Il tombe pattes écartées, se tasse à l'impact dans un nuage de poussière, puis se relève." },
+  { id: 'cache', nom: 'Cache-cache', de: 'assis', a: 'cache', txt: "Il vous invite, plonge derrière la barre des tâches, sort les oreilles puis les yeux, replonge si vous approchez, et jaillit quand vous le trouvez." },
+  { id: 'cligne', nom: 'Clignement', de: 'assis', a: 'assis-ferme', txt: 'Nouvelles images : yeux mi-clos puis fermés, en 220 ms, toutes les 3 à 6 secondes. Parfois deux fois de suite.', neuf: 1 },
+  { id: 'somnole', nom: 'Somnoler', de: 'assis-mi', a: 'boule', txt: "Les paupières tombent deux fois, il se couche les yeux fermés, puis s'endort.", neuf: 1 },
+  { id: 'pas4', nom: 'Marche en 4 temps', de: 'requin-marche', a: 'requin-marche3', txt: "Vos nouvelles images du requin : pattes écartées, rassemblées, inversées, rassemblées. S'il porte une autre tenue, il sort d'abord se changer en requin.", tenue: 'requin', neuf: 1 }
+];
+$('#transitions').innerHTML = DEMOS.map(d => {
+  const a = d.id === 'tenue' ? 'astronaute-assis' : d.tenue ? d.a : `naturel-${d.a}`, de = d.tenue ? d.de : `naturel-${d.de}`;
+  return `<article class="carte"><div class="paire"><img src="img/${de}.png" alt=""><span aria-hidden="true">→</span><img src="img/${a}.png" alt=""${d.id === 'demitour' ? ' class="flip"' : ''}></div><h3>${d.nom}${d.neuf ? ' <span class="neuf">nouveau</span>' : ''}</h3><p>${d.txt}</p><button class="btn sec" type="button" data-d="${d.id}">Voir</button></article>`;
+}).join('');
+$('#transitions').addEventListener('click', e => { const b = e.target.closest('button'); if (b) demo(b.dataset.d); });
+async function demo(id) {
+  const d = DEMOS.find(e => e.id === id);
+  if (!d) return;
+  $('#apercu').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  if (cache) { cache = false; mv.style.transform = ''; majReactions(); }
+  if (id === 'tenue') return tenueSuivante();
+  const veut = d.nat ? 'naturel' : d.tenue;
+  if (veut && R.tenue !== veut) { R.tenue = veut; sauver(); majTenues(); majTray(); charge(veut); }
+  reagir(async g => {
+    if (R.tenue !== porte) { await habiller(g); if (g !== gen) return; }
+    action = 'demo'; dire(`Transition : ${d.nom}.`);
+    if (id === 'cache') { await poser('assis', 'net'); await attendre(400, g); return cacheCache(g); }
+    if (id === 'cligne') {
+      await poser('assis', 'net'); await attendre(700, g); if (g !== gen) return;
+      cligner(CLIGNE); await attendre(1300, g); if (g !== gen) return;
+      cligner(CLIGNE2); await attendre(1500, g); if (g !== gen) return;
+      await clignerLent(g);
+    } else if (id === 'somnole') {
+      await poser('assis', 'net'); await attendre(500, g); if (g !== gen) return;
+      await sendormir(nat() ? 'boule' : 'dort', g); if (g !== gen) return; effet('zzz');
+    } else
+    if (x < u(260) || x > W - u(260)) { x = W * .55; placer(); }
+    if (id === 'cligne' || id === 'somnole') {}
+    else if (id === 'pas4') {
+      await poser('assis', 'net'); await attendre(400, g); if (g !== gen) return;
+      dir = x > W / 2 ? -1 : 1;
+      if (!await marcher(clampX(x + dir * u(320)), g)) return;
+      if (!await marcher(clampX(x - dir * u(320)), g)) return;
+      await poser('assis', 'arreter');
+    } else if (id === 'demarrer' || id === 'arreter' || id === 'demitour') {
+      await poser(id === 'demarrer' ? 'assis' : 'marche', 'net'); dir = x > W / 2 ? -1 : 1; setImg(L[vis], pose);
+      await attendre(500, g);
+      if (!await marcher(clampX(x + dir * u(170)), g)) return;
+      if (id === 'demitour' && !await marcher(clampX(x - dir * u(170)), g)) return;
+      await poser('assis', id === 'demarrer' ? undefined : 'arreter');
+    } else if (id === 'atterrir') {
+      await poser('assis', 'net'); await attendre(400, g); if (g !== gen) return;
+      trans = true; await anim(fx, [S(1, 1), S(1.1, .86)], 130, 'ease-in'); setImg(L[vis], 'marche');
+      const h = u(120);
+      await anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }], 340, 'cubic-bezier(.2,.8,.4,1)');
+      mv.style.transform = `translateY(${-h}px)`;
+      await attendre(220, g); if (g !== gen) return;
+      await chute(h);
+    } else if (id === 'sursaut') {
+      await poser('assis', 'net'); await attendre(500, g); if (g !== gen) return; await poser('assis', 'sursaut');
+    } else {
+      await poser(d.de, 'net'); await attendre(700, g); if (g !== gen) return;
+      await poser(d.a, id); if (g !== gen) return;
+      if (id === 'endormir') effet('zzz');
+    }
+    if (g !== gen) return;
+    dire(`Transition : ${d.nom}. ${d.txt}`);
+    await attendre(2600, g); finEffets();
+  });
+}
+
+/* ---------- Mode bureau (application installée) ---------- */
+async function placerFenetre() {
+  if (!bureau) return;
+  let ds = [];
+  try { ds = await D.screen.getAllDisplays(); } catch (e) { return; }
+  const d = ds.find(s => s.bounds.x === 0 && s.bounds.y === 0) || ds[0];
+  if (!d) return;
+  const wa = d.workArea, kk = TAILLES[R.taille] || .58;
+  const h = Math.round(250 * kk + 130), w = R.zone === 'bas' ? wa.width : Math.min(wa.width, Math.round(Math.max(380, 900 * kk)));
+  const nb = { x: R.zone === 'gauche' ? wa.x : wa.x + wa.width - w, y: wa.y + wa.height - h, width: w, height: h };
+  if (nb.x !== B.x || nb.y !== B.y || nb.width !== B.width || nb.height !== B.height) { try { await D.window.setBounds(nb); } catch (e) {} }
+  try { B = await D.window.getBounds(); } catch (e) { B = nb; }
+}
+async function taille(v) { R.taille = v; sauver(); await placerFenetre(); geo(); majTray(); }
+async function zone(v) { R.zone = v; sauver(); await placerFenetre(); geo(); x = clampX(homeX()); placer(); majTray(); reagir(); }
+async function quitterBureau() {
+  R.mode = 'fenetre'; sauver();
+  try { await D.globalShortcut.unregisterAll(); } catch (e) {}
+  try { await D.window.setOptions({}); } catch (e) {}
+}
+let iconeTray = '';
+function icone(cote) {
+  const c = document.createElement('canvas'); c.width = c.height = cote;
+  const g = c.getContext('2d'), im = IM['naturel-cache'];
+  if (cote >= 64) {
+    g.fillStyle = '#f0b43c';
+    if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, cote, cote, cote * .22); g.fill(); g.save(); g.clip(); } else g.fillRect(0, 0, cote, cote);
+    g.fillStyle = '#4a2c18'; g.fillRect(0, cote * .8, cote, cote * .2);
+    if (g.roundRect) g.restore();
+    const w = cote * .84, h = w * im.naturalHeight / im.naturalWidth;
+    g.drawImage(im, (cote - w) / 2, cote * .84 - h, w, h);
+  } else {
+    const sx = im.naturalWidth * .18, sw = im.naturalWidth * .64, sh = im.naturalHeight;
+    const h = cote, w = h * sw / sh;
+    g.drawImage(im, sx, 0, sw, sh, (cote - w) / 2, 0, w, h);
+  }
+  return c.toDataURL('image/png');
+}
+function majTray() {
+  if (!bureau || !trayOk) return;
+  D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : 'Clic droit sur le chat pour les réglages', menu: modele() }).catch(() => { trayOk = false; });
+}
+async function entrerBureau(ps) {
+  const o = await D.window.getOptions().catch(() => null);
+  const pret = o && o.applied && o.applied.frame === false && o.applied.transparent === true && o.applied.alwaysOnTop === true;
+  if (!pret) {
+    const res = await D.window.setOptions(OPTS).catch(() => null);
+    if (!res) return modeFenetre(ps, "Windows a refusé la fenêtre transparente. Réessayez, ou rouvrez l'application.");
+    if (res.reloading) return;
+    if (res.applied === 'next_open') return modeFenetre(ps, "Presque prêt : fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
+  }
+  bureau = true;
+  html.classList.add('bureau'); html.classList.remove('attente');
+  await placerFenetre();
+  if (demarre) { geo(); x = clampX(homeX()); placer(); }
+  setIgnore('forward');
+  document.addEventListener('mousemove', e => curseur(e.clientX, e.clientY));
+  html.addEventListener('mouseleave', () => { if (!drag && menuEl.hidden) setIgnore('forward'); });
+  const sonder = async () => {
+    try { const p = await D.screen.getCursorScreenPoint(); curseur(p.x - B.x, p.y - B.y); } catch (e) {}
+    setTimeout(sonder, 90);
+  };
+  sonder();
+  setInterval(placerFenetre, 30000);
+  trayOk = ps['menu-bar'] === 'granted';
+  if (ps.shortcuts === 'granted') D.globalShortcut.register('Alt+Shift+C', basculer).catch(() => {});
+  demarrerChat();
+  majTray();
+}
+function modeFenetre(ps, msg) {
+  html.classList.remove('attente', 'bureau');
+  const cfg = $('#config'), txt = $('#configTxt'), bt = $('#activer');
+  cfg.hidden = false;
+  $('#installer').innerHTML = '<p>Vous êtes dans l\'application installée.</p>';
+  if (msg) txt.textContent = msg;
+  else if (R.mode === 'bureau') txt.textContent = 'Le chat a été mis à jour : Windows redemande l\'autorisation de la fenêtre flottante.';
+  const etat = ps.overlay;
+  if (etat === 'denied') {
+    txt.textContent = 'La fenêtre flottante est refusée : le chat ne peut pas s\'installer sur le bureau. Rouvrez les autorisations pour la permettre.';
+    bt.textContent = 'Ouvrir les autorisations';
+    bt.onclick = () => D.permissions.manage().then(() => location.reload()).catch(() => {});
+  } else if (etat === 'unavailable') {
+    txt.textContent = "La fenêtre flottante n'est pas disponible pour le moment (application en cours de connexion, ou désactivée par votre organisation). Réessayez dans un instant.";
+    bt.textContent = 'Réessayer';
+    bt.onclick = () => location.reload();
+  } else {
+    bt.textContent = R.mode === 'bureau' || msg ? 'Remettre le chat sur le bureau' : 'Installer le chat sur le bureau';
+    bt.onclick = async () => {
+      bt.disabled = true;
+      const r = await D.permissions.request(['overlay', 'menu-bar', 'shortcuts']).catch(() => null);
+      bt.disabled = false;
+      if (!r || r.overlay !== 'granted') { txt.textContent = 'Sans la fenêtre flottante, le chat reste dans cette page. Vous pouvez réessayer quand vous voulez.'; return; }
+      R.mode = 'bureau'; sauver();
+      entrerBureau(r);
+    };
+  }
+  D.window.getBounds().then(b => { if (b.width < 700) D.window.place({ anchor: 'center', width: 1040, height: 780 }).catch(() => {}); }).catch(() => {});
+  demarrerChat();
+}
+async function initApp() {
+  await charge('naturel');
+  D.app.dock.setIcon(icone(256)).catch(() => {});
+  iconeTray = icone(32);
+  const ps = await D.permissions.state().catch(() => ({}));
+  if (R.mode === 'bureau' && ps.overlay === 'granted') return entrerBureau(ps);
+  const o = await D.window.getOptions().catch(() => null);
+  if (o && o.applied && (o.applied.transparent || o.applied.frame === false || o.applied.alwaysOnTop)) { await D.window.setOptions({}).catch(() => {}); return; }
+  modeFenetre(ps);
+}
+function afficherInstall(etat) {
+  const zone = $('#installer');
+  if (etat === 'available') {
+    zone.innerHTML = '<button class="btn" type="button">Installer l\'application</button>';
+    zone.firstChild.onclick = () => D.install.request().then(r => afficherInstall(r === 'installed' ? 'encours' : etat)).catch(() => {});
+  } else if (etat === 'installed' && D.install.open) {
+    zone.innerHTML = '<button class="btn" type="button">Ouvrir l\'application</button>';
+    zone.firstChild.onclick = () => D.install.open().catch(() => {});
+  } else if (etat === 'installed' || etat === 'encours') {
+    zone.innerHTML = '<p>Application installée : ouvrez « Chat de bureau » depuis vos applications.</p>';
+  } else {
+    zone.innerHTML = '<p>Pour l\'installer, ouvrez cette page dans l\'application Claude pour Windows.</p>';
+  }
+}
+
+/* ---------- Démarrage ---------- */
+function demarrerChat() {
+  if (demarre) return;
+  geo();
+  x = clampX(homeX()); placer();
+  demarre = true;
+  poser(nat() ? 'coucou' : 'assis', 'net');
+  if (nat()) effet('wave');
+  dire(nat() ? 'Il vous fait coucou.' : `Il porte sa tenue : ${NOMS[porte].toLowerCase()}.`);
+  reagir(g => attendre(2600, g));
+  IDS.reduce((p, id) => p.then(() => charge(id)), Promise.resolve());
+}
+new ResizeObserver(() => { if (demarre) geo(); }).observe(scene);
+scene.addEventListener('pointermove', e => { if (bureau) return; const r = scene.getBoundingClientRect(); curseur(e.clientX - r.left, e.clientY - r.top); });
+scene.addEventListener('pointerleave', () => { if (!bureau) curseur(null); });
+document.addEventListener('pointermove', () => { if (!bureau) activite(); });
+setInterval(() => {
+  if (!demarre || cache || drag || action === 'demo' || habillage) return;
+  const now = performance.now();
+  if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; reagir(sieste); return; }
+  if (bureau && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); }
+}, 1000);
+const horloge = () => { $('#heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+horloge(); setInterval(horloge, 20000);
+majTenues(); majReactions();
+setTimeout(() => { if (!bureau) html.classList.remove('attente'); }, 2500);
+
+(async () => {
+  await charge(R.tenue);
+  const use = window.claude && window.claude.use;
+  if (!use) { await charge('naturel'); demarrerChat(); afficherInstall('unavailable'); return; }
+  const essai = window.claude.use('desktop').catch(() => null);
+  await charge('naturel');
+  if (!demarre && R.mode !== 'bureau') demarrerChat();
+  D = await essai;
+  if (D && D.window) return initApp();
+  html.classList.remove('attente');
+  demarrerChat();
+  afficherInstall(D && D.install ? await D.install.state().catch(() => 'unavailable') : 'unavailable');
+})();
+}
+</script>
+</body>
+</html>
