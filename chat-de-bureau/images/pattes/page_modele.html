@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choisir les marches du chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un atelier d'animateur, précis et calme : on regarde des pattes bouger et on coche.
+   IDEA: chaque essai est un petit coin de bureau Windows, avec la barre des tâches sur laquelle le chat marche.
+   PICTURE: la grille des 49 chats qui marchent, en haut de page, sous un titre modeste.
+   COLOUR and TYPE: fond de table lumineuse, chocolat du chat sacré pour l'encre, bleu de ses yeux en accent ; Pixelify Sans + Nunito Sans.
+   LAYOUT: barre de réglages collante, une section par tenue, sélection collante en bas avec bouton Copier. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ef,#14100d);--card:light-dark(#fff,#211a15);--ink:light-dark(#2a1c14,#f3ebe2);--mute:light-dark(#6f6158,#b7a99d);
+--line:light-dark(#e6ded3,#3a3029);--acc:light-dark(#2459c7,#86b2ff);--accbg:light-dark(#e6eeff,#1d2a47);
+--wall1:light-dark(#3d6fb8,#1d3560);--wall2:light-dark(#7fb7d9,#2c5874);--bar:rgba(18,20,28,.82)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 28px/1.1 "Pixelify Sans",system-ui,sans-serif;margin:0}
+.intro{max-width:68ch;margin:0;color:var(--mute)}.intro b{color:var(--ink)}
+.barre{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.barre .band{padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp>span{font-size:13px;color:var(--mute);margin-right:2px}
+button{font:600 15px/1 "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{margin-top:26px}.tete{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:12px}.tete p{margin:0;color:var(--mute);font-size:15px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min,300px)),1fr));gap:14px}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.carte.garde{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.scene{position:relative;height:var(--h,170px);background:linear-gradient(160deg,var(--wall1),var(--wall2));overflow:hidden}
+.scene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--tb,26px);background:var(--bar);box-shadow:0 -1px 0 rgba(255,255,255,.14)}
+.chat{position:absolute;left:0;bottom:var(--tb,26px);background-repeat:no-repeat;will-change:transform,background-position;z-index:1}
+.attente{position:absolute;inset:0 0 var(--tb,26px);display:grid;place-items:center;color:#fff;font-size:13px;opacity:.8}
+.corps{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ligne{display:flex;gap:10px;align-items:baseline}
+.num{font:700 30px/1 "Pixelify Sans",system-ui,sans-serif;color:var(--acc);min-width:1.3em}
+.nom{font-weight:800;font-size:17px;line-height:1.2}
+.meta{font-size:13px;color:var(--mute);white-space:nowrap}
+.txt{font-size:14px;color:var(--mute);margin:0;flex:1}
+.garder{align-self:flex-start;margin-top:4px}
+.ref .num{color:var(--mute);font-size:20px}
+.choix{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12)}
+.choix .band{padding-block:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#resume{flex:1 1 320px;font-size:15px}#resume b{font:700 20px/1 "Pixelify Sans",system-ui,sans-serif;color:var(--acc)}
+#copie{background:var(--acc);border-color:var(--acc);color:#fff}
+#msg{font-size:13px;color:var(--mute);min-height:1em}
+textarea{position:absolute;left:-9999px}
+@media(max-width:600px){.barre{position:static}.grp>span{width:100%}}
+@media(prefers-reduced-motion:reduce){.chat{will-change:auto}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Choisir les marches du chat</h1>
+  <p class="intro">__INTRO__</p>
+</header>
+<div class="barre"><div class="band">
+  <div class="grp" id="f-tenue"><span>Tenue</span></div>
+  <div class="grp"><span>Mouvement</span><button data-k="mode" data-v="traverse">Il traverse</button><button data-k="mode" data-v="place">Sur place</button></div>
+  <div class="grp"><span>Taille</span><button data-k="taille" data-v="bureau">Comme sur le bureau</button><button data-k="taille" data-v="grand">En grand</button></div>
+  <div class="grp"><span>Vitesse</span><button data-k="vit" data-v="1">Normale</button><button data-k="vit" data-v="0.25">Ralentie ×4</button></div>
+</div></div>
+<main class="band" id="liste"><p id="charge">Chargement des images…</p></main>
+<div class="choix"><div class="band">
+  <div id="resume"></div>
+  <button id="copie">Copier ma sélection</button>
+  <button id="vider">Tout décocher</button>
+  <div id="msg" aria-live="polite"></div>
+</div></div>
+<textarea id="tampon" aria-hidden="true" tabindex="-1"></textarea>
+<script>
+{
+const C = __DATA__;
+const NOMS = __NOMS__;
+const ECH = {bureau: .58, grand: 1};
+const S = {tenue: 'toutes', mode: 'traverse', taille: 'bureau', vit: '1'};
+let sel = new Set();
+try { sel = new Set(JSON.parse(localStorage.getItem('pattes-choix-v1') || '[]')); } catch (e) {}
+const garder = () => { try { localStorage.setItem('pattes-choix-v1', JSON.stringify([...sel])); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr = (x, d = 1) => x.toFixed(d).replace('.', ',');
+const tenues = [...new Set(C.map(c => c.tenue))];
+document.getElementById('f-tenue').insertAdjacentHTML('beforeend',
+  ['toutes', ...tenues].map(t => `<button data-k="tenue" data-v="${t}">${t === 'toutes' ? 'Toutes' : esc(NOMS[t])}</button>`).join(''));
+const carteRef = t => {
+  const c0 = C.find(c => c.tenue === t);
+  return `<article class="carte ref" data-ref="${t}"><div class="scene"><div class="chat"></div></div>
+  <div class="corps"><div class="ligne"><span class="num">—</span><span class="nom">Aujourd'hui</span></div>
+  <p class="txt">L'appli actuelle : un seul dessin qui sautille. Pour comparer.</p></div></article>`;
+};
+const carte = c => `<article class="carte${sel.has(c.num) ? ' garde' : ''}" data-num="${c.num}"><div class="scene"><div class="attente">chargement…</div><div class="chat"></div></div>
+  <div class="corps"><div class="ligne"><span class="num">${c.num}</span><span class="nom">${esc(c.nom)}</span></div>
+  <div class="meta">${c.n} images · ${fr(c.ms / 1000)} s par foulée</div>
+  <p class="txt">${esc(c.txt)}</p>
+  <button class="garder" aria-pressed="${sel.has(c.num)}" data-g="${c.num}">${sel.has(c.num) ? 'Gardée' : 'Je garde'}</button></div></article>`;
+document.getElementById('liste').innerHTML = tenues.map(t => `<section data-tenue="${t}"><div class="tete"><h2>${esc(NOMS[t])}</h2>
+  <p>${C.find(c => c.tenue === t).methode === 'jambe' ? 'La jambe entière pivote sous le corps.' : 'Le coussinet sort de la manchette et avance ou recule.'}</p></div>
+  <div class="grille">${carteRef(t)}${C.filter(c => c.tenue === t).map(carte).join('')}</div></section>`).join('');
+// animation
+const items = [...document.querySelectorAll('.carte')].map(el => {
+  const num = +el.dataset.num || 0, c = C.find(x => x.num === num) || C.find(x => x.tenue === el.dataset.ref);
+  const it = {el, c, ref: !num, chat: el.querySelector('.chat'), scene: el.querySelector('.scene'), x: Math.random() * 200, ph: Math.random(), vis: false, w: 300, pret: false};
+  const src = it.ref ? `img/${c.tenue}-marche.png` : c.img;
+  const im = new Image(); im.onload = () => { it.pret = true; it.chat.style.backgroundImage = `url("${src}")`; el.querySelector('.attente')?.remove(); }; im.src = src;
+  return it;
+});
+const ro = new ResizeObserver(es => es.forEach(e => { const it = items.find(i => i.scene === e.target); if (it) it.w = e.contentRect.width; }));
+items.forEach(it => ro.observe(it.scene));
+const io = new IntersectionObserver(es => es.forEach(e => { const it = items.find(i => i.el === e.target); if (it) it.vis = e.isIntersecting; }), {rootMargin: '100px'});
+items.forEach(it => io.observe(it.el));
+function mise() {
+  const k = ECH[S.taille], hMax = Math.max(...C.map(c => c.h));
+  const L = document.getElementById('liste');
+  L.style.setProperty('--h', Math.round(hMax * k + 36 + 26) + 'px');
+  L.style.setProperty('--min', S.taille === 'grand' ? '420px' : '300px');
+  items.forEach(it => { const c = it.c, n = it.ref ? 1 : c.n;
+    Object.assign(it.chat.style, {width: c.w * k + 'px', height: c.h * k + 'px', backgroundSize: `${c.w * k * n}px ${c.h * k}px`}); });
+  document.querySelectorAll('section').forEach(s => s.hidden = S.tenue !== 'toutes' && s.dataset.tenue !== S.tenue);
+  document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+}
+let t0 = 0;
+const lent = matchMedia('(prefers-reduced-motion: reduce)');
+function boucle(now) {
+  const dt = t0 ? Math.min(64, now - t0) : 0; t0 = now;
+  const k = ECH[S.taille], v = +S.vit;
+  for (const it of items) {
+    if (!it.vis || !it.pret) continue;
+    const c = it.c, W = c.w * k;
+    let f = 0, bob = 0;
+    if (it.ref) { f = 0; bob = Math.floor(now * v / 180) % 2 ? 4 * k : 0; }
+    else {
+      it.ph = (it.ph + dt * v / c.ms) % 1; f = Math.floor(it.ph * c.n) % c.n;
+      const p = f / c.n;
+      bob = c.demarche === 'marche' ? Math.round(Math.abs(Math.sin(4 * Math.PI * p))) * k : Math.round(2 * Math.abs(Math.sin(2 * Math.PI * p))) * k;
+    }
+    if (S.mode === 'traverse' && !lent.matches) { it.x += 110 * k * v * dt / 1000; if (it.x > it.w) it.x = -W; }
+    else it.x = (it.w - W) / 2;
+    it.chat.style.backgroundPosition = `${-f * W}px 0`;
+    it.chat.style.transform = `translate(${it.x.toFixed(1)}px, ${(-bob).toFixed(1)}px)`;
+  }
+  requestAnimationFrame(boucle);
+}
+// sélection
+function resume() {
+  const l = [...sel].sort((a, b) => a - b), r = document.getElementById('resume');
+  r.innerHTML = l.length ? `<b>${l.length}</b> marche${l.length > 1 ? 's' : ''} gardée${l.length > 1 ? 's' : ''} : ${l.map(n => { const c = C.find(x => x.num === n); return `${n} (${esc(NOMS[c.tenue])}, ${esc(c.nom.toLowerCase())})`; }).join(', ')}`
+    : 'Aucune marche cochée pour l’instant. Cochez « Je garde » sous celles qui vous plaisent.';
+}
+const texte = () => { const l = [...sel].sort((a, b) => a - b);
+  return l.length ? 'Je valide les marches : ' + l.join(', ') + '\n' + l.map(n => { const c = C.find(x => x.num === n); return `${n} — ${NOMS[c.tenue]} — ${c.nom}`; }).join('\n') : 'Je ne valide aucune marche.'; };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; mise(); if (b.dataset.k === 'tenue') document.getElementById('liste').scrollIntoView({block: 'start'}); return; }
+  if (b.dataset.g) { const n = +b.dataset.g, on = !sel.has(n); on ? sel.add(n) : sel.delete(n);
+    b.setAttribute('aria-pressed', on); b.textContent = on ? 'Gardée' : 'Je garde'; b.closest('.carte').classList.toggle('garde', on); garder(); resume(); return; }
+  const msg = document.getElementById('msg');
+  if (b.id === 'copie') {
+    const t = texte();
+    try { await navigator.clipboard.writeText(t); msg.textContent = 'Copié. Collez-le dans la conversation avec Claude.'; }
+    catch (err) { const ta = document.getElementById('tampon'); ta.value = t; ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+      msg.textContent = ok ? 'Copié. Collez-le dans la conversation avec Claude.' : 'Copie refusée par le navigateur : écrivez-moi simplement les numéros.'; }
+  }
+  if (b.id === 'vider') { sel.clear(); garder(); document.querySelectorAll('[data-g]').forEach(x => { x.setAttribute('aria-pressed', false); x.textContent = 'Je garde'; x.closest('.carte').classList.remove('garde'); }); resume(); msg.textContent = ''; }
+});
+document.getElementById('charge')?.remove();
+mise(); resume(); requestAnimationFrame(boucle);
+}
+</script>
+</body>
+</html>

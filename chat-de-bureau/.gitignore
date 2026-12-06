@@ -7,3 +7,6 @@ tests/captures/
 tests/test-userdata/
 images/sortie/
 __pycache__/
+images/pattes/validation
+images/pattes/__pycache__
+__pycache__
