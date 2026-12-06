@@ -6,7 +6,8 @@ const { chromium } = require('playwright');
   await pg.goto('http://127.0.0.1:8766/index.html'); await pg.waitForTimeout(3500);
   const shot = n => pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/${n}.png` });
   const src = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') + ' w=' + e.style.width : '?'; });
-  // 1. au naturel : il part se changer en requin, revient en marchant en 4 temps
+  // 1. il part se changer en requin, revient, puis marche en 4 temps avec sa planche
+  await pg.click('#tenues button[data-id="requin"]'); await pg.waitForTimeout(500);
   await pg.click('#transitions button[data-d="pas4"]');
   const vus = new Map(); const t0 = Date.now();
   while (Date.now() - t0 < 16000) { const s = await src(); vus.set(s, (vus.get(s) || 0) + 1); await pg.waitForTimeout(40); }
@@ -18,12 +19,12 @@ const { chromium } = require('playwright');
   const seqv = []; const t1 = Date.now();
   while (Date.now() - t1 < 1200) { const s = (await src()).match(/marche\d?/); seqv.push(s ? s[0] : '-'); await pg.waitForTimeout(30); }
   console.log(seqv.filter((v, i) => v !== seqv[i - 1]).join(' → '));
-  // 3. les autres tenues marchent en 8 images (vraie marche)
+  // 3. les autres tenues marchent aussi en 4 temps, avec leurs propres images
   await pg.waitForTimeout(4000); await pg.click('#tenues button[data-id="dino"]'); await pg.waitForTimeout(9000);
   await pg.click('#transitions button[data-d="demarrer"]'); await pg.waitForTimeout(900);
   const pasDino = new Set(); const t2 = Date.now();
-  while (Date.now() - t2 < 1500) { const s = (await src()).match(/dino-(pas\d|marche)/); if (s) pasDino.add(s[1]); await pg.waitForTimeout(25); }
-  console.log('dino, images de marche vues :', [...pasDino].sort().join(' '), pasDino.size >= 6 ? 'OK' : 'ÉCHEC');
+  while (Date.now() - t2 < 1500) { const s = (await src()).match(/dino-(4t\d|marche\d?)/); if (s) pasDino.add(s[1]); await pg.waitForTimeout(25); }
+  console.log('dino, images de marche vues :', [...pasDino].sort().join(' '), ['4t1', '4t2', '4t3', '4t4'].every(p => pasDino.has(p)) ? 'OK' : 'ÉCHEC');
   await pg.waitForTimeout(3000);
   // 4. nouvelles scènes : chacune démarre, montre ses objets et range tout si on l'interrompt
   await pg.click('#tenues button[data-id="naturel"]'); const t3 = Date.now();

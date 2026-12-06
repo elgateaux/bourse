@@ -1,37 +1,98 @@
 {
- "naturel": {
-  "n": 8,
-  "ms": 800,
-  "v": 52
+ "huit_images": {
+  "variante": "Marche",
+  "images": [
+   "pas1",
+   "pas2",
+   "pas3",
+   "pas4",
+   "pas5",
+   "pas6",
+   "pas7",
+   "pas8"
+  ],
+  "tenues": {
+   "naturel": {
+    "n": 8,
+    "ms": 800,
+    "v": 52
+   },
+   "astronaute": {
+    "n": 8,
+    "ms": 753,
+    "v": 45
+   },
+   "grenouille": {
+    "n": 8,
+    "ms": 681,
+    "v": 45
+   },
+   "fantome": {
+    "n": 8,
+    "ms": 430,
+    "v": 45
+   },
+   "dino": {
+    "n": 8,
+    "ms": 538,
+    "v": 45
+   },
+   "ours": {
+    "n": 8,
+    "ms": 609,
+    "v": 45
+   },
+   "sorcier": {
+    "n": 8,
+    "ms": 645,
+    "v": 45
+   }
+  }
  },
- "astronaute": {
-  "n": 8,
-  "ms": 753,
-  "v": 45
- },
- "grenouille": {
-  "n": 8,
-  "ms": 681,
-  "v": 45
- },
- "fantome": {
-  "n": 8,
-  "ms": 430,
-  "v": 45
- },
- "dino": {
-  "n": 8,
-  "ms": 538,
-  "v": 45
- },
- "ours": {
-  "n": 8,
-  "ms": 609,
-  "v": 45
- },
- "sorcier": {
-  "n": 8,
-  "ms": 645,
-  "v": 45
+ "quatre_temps": {
+  "variante": "Pas à pas, 4 dessins",
+  "images": [
+   "4t1",
+   "4t2",
+   "4t3",
+   "4t4"
+  ],
+  "tenues": {
+   "naturel": {
+    "n": 4,
+    "ms": 600,
+    "v": 87
+   },
+   "astronaute": {
+    "n": 4,
+    "ms": 600,
+    "v": 70
+   },
+   "grenouille": {
+    "n": 4,
+    "ms": 600,
+    "v": 63
+   },
+   "fantome": {
+    "n": 4,
+    "ms": 533,
+    "v": 45
+   },
+   "dino": {
+    "n": 4,
+    "ms": 600,
+    "v": 50
+   },
+   "ours": {
+    "n": 4,
+    "ms": 600,
+    "v": 57
+   },
+   "sorcier": {
+    "n": 4,
+    "ms": 600,
+    "v": 60
+   }
+  }
  }
 }

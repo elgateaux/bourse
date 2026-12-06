@@ -194,14 +194,16 @@ const BASE = ['assis', 'marche', 'pain', 'dort'];
 const posesDe = id => id === 'naturel' ? NAT : BASE;
 /* Images intermédiaires dérivées de vos dessins : yeux mi-clos, fermés et écarquillés. */
 const EXTRA = ['assis-mi', 'assis-ferme', 'pain-mi', 'pain-ferme', 'assis-surpris'];
-/* Cycles de marche. Le requin : votre planche de 4 dessins. Les autres tenues : la vraie marche tirée de leur dessin
-   (8 images, chaque jambe entière bouge ; validée le 6 décembre 2026). ms : durée d'un cycle ; v : vitesse en px du
-   dessin par seconde, calculée pour que les pattes posées ne glissent pas (images/pattes/marches.json). */
-const P8 = Array.from({ length: 8 }, (_, i) => `pas${i + 1}`);
+/* Cycles de marche : toutes les tenues marchent en 4 temps (pattes écartées, rassemblées, écartées dans l'autre sens,
+   rassemblées), et le corps monte d'un cheveu quand les pattes passent sous lui. Le requin : votre planche de
+   4 dessins. Les autres tenues : les mêmes 4 temps, tirés de leur dessin (chaque jambe entière bouge ; choisis le
+   6 décembre 2026, images/pattes/exporter_marches.py). ms : durée d'un cycle ; v : vitesse en px du dessin par
+   seconde, calculée pour que les pattes posées ne glissent pas (images/pattes/marches.json). */
+const T4 = ['4t1', '4t2', '4t3', '4t4'];
 const CYCLE = {
   requin: { im: ['marche', 'marche2', 'marche3', 'marche4'], ms: 600, v: 110, bob: 2 },
-  naturel: { im: P8, ms: 800, v: 52 }, astronaute: { im: P8, ms: 753, v: 45 }, grenouille: { im: P8, ms: 681, v: 45 },
-  fantome: { im: P8, ms: 430, v: 45 }, dino: { im: P8, ms: 538, v: 45 }, ours: { im: P8, ms: 609, v: 45 }, sorcier: { im: P8, ms: 645, v: 45 }
+  naturel: { im: T4, ms: 600, v: 87, bob: 2 }, astronaute: { im: T4, ms: 600, v: 70, bob: 2 }, grenouille: { im: T4, ms: 600, v: 63, bob: 2 },
+  fantome: { im: T4, ms: 533, v: 45, bob: 2 }, dino: { im: T4, ms: 600, v: 50, bob: 2 }, ours: { im: T4, ms: 600, v: 57, bob: 2 }, sorcier: { im: T4, ms: 600, v: 60, bob: 2 }
 };
 const pasDe = id => (CYCLE[id] ? CYCLE[id].im.filter(p => p !== 'marche') : []);
 /* Bouche de chaque tenue sur ses images de marche (px du dessin) : il y porte son jouet. */
@@ -304,8 +306,8 @@ function boucle(now) {
     const cy = CYCLE[porte], dt = tPas ? Math.min(64, now - tPas) : 0;
     tPas = now;
     if (cy) {
-      /* Une image après l'autre, plus vite quand il se presse. Requin : écartées, rassemblées, inversées, rassemblées,
-         et le corps monte d'un cheveu quand les pattes passent sous lui. Les autres : 8 images, le corps reste stable. */
+      /* Une image après l'autre, plus vite quand il se presse : écartées, rassemblées, inversées, rassemblées,
+         et le corps monte d'un cheveu quand les pattes passent sous lui. */
       phase = (phase + dt * vitPas / cy.ms) % 1;
       const f = Math.floor(phase * cy.im.length) % cy.im.length, im = imgDe(cy.im[f]);
       if (im && im.naturalWidth && L[vis].src !== im.src) { L[vis].src = im.src; variante = cy.im[f] === 'marche' ? '' : 'pas'; }
@@ -821,7 +823,7 @@ async function pelote(g) {
   // trois coups de patte : il s'approche, la pelote file, il la suit
   for (let i = 0; i < 3; i++) {
     const tx = clampX(bx - cote * u(62));
-    if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.9)) return;
+    if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.5)) return;
     dir = cote; forceFlip = cote > 0;
     await poser('coucou'); if (g !== gen) return;
     dire('Coup de patte !');
@@ -840,7 +842,7 @@ async function pelote(g) {
   }
   // il se met sur le dos et jongle avec
   const tx = clampX(bx - cote * u(30));
-  if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.6)) return;
+  if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.3)) return;
   dir = -cote; await poser('ventre', 'installer'); if (g !== gen) return;
   const im = imgDe('ventre'), f = L[vis].dataset.f === '1';
   const px = x + (f ? -1 : 1) * im.naturalWidth * k * .14, pb = (im.naturalHeight - 14) * k;
@@ -1023,11 +1025,11 @@ async function rappel(g) {
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
   bulle('Attends, je reviens !', 1600); dire("Une heure d'activité sans pause : il part chercher quelque chose.");
   if (!await attendre(1200, g)) return;
-  if (!await marcher(cote > 0 ? W + u(110) : -u(110), g, 2.6)) return;
+  if (!await marcher(cote > 0 ? W + u(110) : -u(110), g, 2)) return;
   if (!await attendre(1200, g)) return;
   bouche.hidden = false; dir = -cote; majBouche();
   dire('Il revient avec son jouet dans la gueule.');
-  if (!await marcher(clampX(cote > 0 ? W - u(200) : u(200)), g, 2)) return;
+  if (!await marcher(clampX(cote > 0 ? W - u(200) : u(200)), g, 1.6)) return;
   // il lâche le jouet devant lui
   const r = bouche.getBoundingClientRect(), sr = scene.getBoundingClientRect(), jx = r.left + r.width / 2 - sr.left, jb = Math.max(0, sr.bottom - r.bottom);
   bouche.hidden = true;
@@ -1136,14 +1138,14 @@ async function habiller(g) {
     bulle(pick(['Je vais me changer !', 'Je reviens !', 'Une seconde…']), 1500); dire('Il part se changer.');
     if (!await attendre(900, g)) return;
   }
-  // il trottine : la vraie marche, à pas de chat, est lente pour traverser l'écran
-  if (!await marcher(cote > 0 ? W + u(130) : -u(130), g, 3)) return;
+  // il se presse pour aller se changer
+  if (!await marcher(cote > 0 ? W + u(130) : -u(130), g, 2.2)) return;
   // hors de l'écran : il enfile la tenue choisie (la dernière, si on a changé d'avis entre-temps)
   await charge(R.tenue); if (g !== gen) return;
   if (!await attendre(800, g)) return;
   porte = R.tenue; setImg(L[vis], pose);
   dir = -cote;
-  if (!await marcher(clampX(cote > 0 ? W - u(210) : u(210)), g, 2.2)) return;
+  if (!await marcher(clampX(cote > 0 ? W - u(210) : u(210)), g, 1.7)) return;
   habillage = false;
   await poser('assis', 'arreter'); if (g !== gen) return;
   if (nat()) { await poser('coucou'); effet('wave'); }
@@ -1364,8 +1366,7 @@ const DEMOS = [
   { id: 'cache', nom: 'Cache-cache', de: 'assis', a: 'cache', txt: "Il vous invite, plonge derrière la barre des tâches, sort les oreilles puis les yeux, replonge si vous approchez, et jaillit quand vous le trouvez." },
   { id: 'cligne', nom: 'Clignement', de: 'assis', a: 'assis-ferme', txt: 'Nouvelles images : yeux mi-clos puis fermés, en 220 ms, toutes les 3 à 6 secondes. Parfois deux fois de suite.' },
   { id: 'somnole', nom: 'Somnoler', de: 'assis-mi', a: 'boule', txt: "Les paupières tombent deux fois, il se couche les yeux fermés, puis s'endort." },
-  { id: 'pas4', nom: 'Marche en 4 temps', de: 'requin-marche', a: 'requin-marche3', txt: "Vos nouvelles images du requin : pattes écartées, rassemblées, inversées, rassemblées. S'il porte une autre tenue, il sort d'abord se changer en requin.", tenue: 'requin' },
-  { id: 'pas8', nom: 'Vraie marche', de: 'naturel-pas1', a: 'naturel-pas5', txt: "Une patte après l'autre, en 8 images : la jambe posée recule sous le corps pendant que l'autre se lève et passe devant. Les pattes ne glissent pas sur le sol. Toutes les tenues marchent ainsi, sauf le requin.", tenue: 'naturel', neuf: 1 }
+  { id: 'pas4', nom: 'Marche en 4 temps', de: '4t1', a: '4t3', txt: "Toutes les tenues marchent comme sur la planche du requin : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. Chaque jambe entière bouge, et le corps monte un peu quand les pattes passent sous lui. Il marche dans la tenue qu'il porte.", neuf: 1 }
 ];
 $('#transitions').innerHTML = DEMOS.map(d => {
   const a = d.id === 'tenue' ? 'astronaute-assis' : d.tenue ? d.a : `naturel-${d.a}`, de = d.tenue ? d.de : `naturel-${d.de}`;
@@ -1395,7 +1396,7 @@ async function demo(id) {
     } else
     if (x < u(260) || x > W - u(260)) { x = W * .55; placer(); }
     if (id === 'cligne' || id === 'somnole') {}
-    else if (id === 'pas4' || id === 'pas8') {
+    else if (id === 'pas4') {
       await poser('assis', 'net'); await attendre(400, g); if (g !== gen) return;
       dir = x > W / 2 ? -1 : 1;
       if (!await marcher(clampX(x + dir * u(320)), g)) return;

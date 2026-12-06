@@ -3,11 +3,11 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.1.0 du 6 décembre 2026 (la 1.0.0 date du même jour). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.1.1 du 6 décembre 2026 (la 1.0.0 et la 1.1.0 datent du même jour ; la 1.1.1 passe toutes les tenues à la marche en 4 temps). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 
 ## Nouveautés de la version 1.1
 
-- **Vraie marche.** Les 7 tenues autres que le requin marchent en 8 images : chaque jambe entière bouge, la jambe posée recule sous le corps pendant que l'autre passe devant. La vitesse est calculée pour que les pattes posées ne glissent pas (`images/pattes/marches.json`). Pour traverser l'écran (se changer, aller chercher son jouet), il trottine : le même cycle, joué plus vite.
+- **Marche en 4 temps pour toutes les tenues**, comme la planche du requin : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. Le corps monte un peu quand les pattes passent sous lui. Le requin garde ses 4 dessins ; les 7 autres tenues ont les leurs, tirés de leur dessin `marche`, où chaque jambe entière bouge. Cycle de 600 ms ; la vitesse est calculée pour que les pattes posées ne glissent pas (`images/pattes/marches.json`). Pour traverser l'écran (se changer, aller chercher son jouet), il presse le pas. La marche en 8 images, essayée avant, est gardée dans `images/pattes/vraie-marche-8/`.
 - **Pelote de laine** (au naturel, de temps en temps). Elle roule vers lui ; trois coups de patte, puis il jongle avec, sur le dos.
 - **Carton** (au naturel, de temps en temps). Il tombe du ciel ; le chat saute dedans et ne laisse dépasser que les oreilles et les yeux. Il se fait tout petit si le pointeur approche, ronronne si on touche le carton, puis ressort d'un bond.
 - **Visiteurs très rares** : au moins 40 minutes d'écart, 3 heures en moyenne, seulement quand il est tranquille.
@@ -22,7 +22,7 @@ Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la b
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 150 images. |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 122 images. |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -40,7 +40,7 @@ Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`. Le chat naturel 
 | `surpris.py` | `assis-surpris` : yeux écarquillés. |
 | `marche4.py` | Découpe une planche de 4 temps de marche, la met à l'échelle de votre dessin, aligne la tête et les pieds, et écrit `marche` à `marche4`. |
 | `recolore.py` | Ramène le bleu d'un costume généré sur celui de vos dessins, sans toucher aux yeux. |
-| `pattes/exporter_marches.py` | La vraie marche validée (série 3, « Marche », 8 images) : écrit `<tenue>-pas1.png` à `pas8.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Voir `pattes/README.md`. |
+| `pattes/exporter_marches.py` | La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
 | `accessoires/accessoires.py` | Dessine la pelote, le carton (deux calques : le chat passe entre les deux), le jouet, l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
 
 `clignement.py` et `surpris.py` écrivent dans `images/sortie/`. On relit les images, puis on les copie dans `page/img/`.
@@ -56,7 +56,9 @@ Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`. Le chat naturel 
    ```
    `recolore.py` ne sert que si les couleurs du costume ont dérivé ; il ne traite que le bleu (requin). Pour une autre couleur, adapter la fonction `bleu()`.
 3. Comparer les images de `images/sortie/` avec les autres poses de la tenue (même chat, même costume, même taille de tête), puis les copier dans `page/img/`.
-4. Dans `page/index.html`, remplacer l'entrée de la tenue dans `const CYCLE` par `{ im: ['marche', 'marche2', 'marche3', 'marche4'], ms: 600, v: 110 }`, comme pour le requin (`ms` : durée d'un cycle ; `v` : vitesse en px du dessin par seconde).
+4. Dans `page/index.html`, remplacer l'entrée de la tenue dans `const CYCLE` par `{ im: ['marche', 'marche2', 'marche3', 'marche4'], ms: 600, v: 110, bob: 2 }`, comme pour le requin (`ms` : durée d'un cycle ; `v` : vitesse en px du dessin par seconde ; `bob` : de combien le corps monte sur les images 2 et 4).
+
+Toutes les tenues ont déjà une marche en 4 temps, calculée par `images/pattes/exporter_marches.py`. Une planche ChatGPT ne sert que si l'on préfère des dessins faits à la main, comme pour le requin.
 
 Prompt ChatGPT (remplacer le passage entre crochets ; pour le chat naturel, le supprimer) :
 
@@ -103,7 +105,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
 
 ## Tests
 
-- **Page dans le navigateur.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-page.js` (Playwright). Le test vérifie la marche en 4 temps du requin, la marche en 8 images du dino, les scènes pelote, carton, oiseau, souris et jouet, le rangement des objets quand on les interrompt, et le cœur du triple-clic. Captures dans `tests/captures/`.
+- **Page dans le navigateur.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-page.js` (Playwright). Le test vérifie la marche en 4 temps du requin (sa planche), celle du dino (ses 4 images), les scènes pelote, carton, oiseau, souris et jouet, le rangement des objets quand on les interrompt, et le cœur du triple-clic. Captures dans `tests/captures/`.
 - **Application Electron, sous Linux.** Lancer `xvfb-run -a node tests/test-electron.js` après `npm install` dans `windows/`. Le test vérifie :
   - la fenêtre transparente en bas à droite, toujours au premier plan ;
   - les polices ;

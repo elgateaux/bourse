@@ -16,7 +16,7 @@ Ces scripts fabriquent des cycles d'animation pour les tenues qui n'ont qu'un de
 | `squelette.py` | Série 3, les vraies marches : chaque jambe entière bouge (voir plus bas). |
 | `serie3.py` | Ajoute la série 3 à `candidats.json` : 5 marches par tenue (n° 137 à 171). |
 | `qa3.py` | Planche de contrôle : `python3 qa3.py validation 137,139 qa3.png`. |
-| `exporter_marches.py` | Exporte la marche validée pour l'application : la variante « Marche » de la série 3 (8 images, 800 ms, appui 62 %) pour les 7 tenues, dans `page/img/<tenue>-pas1.png` à `pas8.png`, et `marches.json`. Si la vitesse qui évite le glissement tombe sous 45 px du dessin par seconde, le cycle est raccourci d'autant. |
+| `exporter_marches.py` | Exporte la marche de l'application : la variante « Pas à pas, 4 dessins » de la série 3 (démarche `diagonale`, 600 ms, appui 50 %) pour les 7 tenues, dans `page/img/<tenue>-4t1.png` à `4t4.png`, et `marches.json`. Avec `--huit` : la « Marche » en 8 images, dans `vraie-marche-8/`. Si la vitesse qui évite le glissement tombe sous 45 px du dessin par seconde, le cycle est raccourci d'autant (fantôme : 533 ms). |
 
 Deux méthodes, selon le dessin :
 - **« jambe »** (chat naturel, fantôme, sorcier). La jambe en fourrure pivote comme un pendule. Le haut reste attaché au corps et le coussinet tourne moins que la jambe. Chaque pixel est projeté sur une grille 4×, puis moyenné.
@@ -47,6 +47,6 @@ python3 qa2.py naturel requin   # planches qa2-<tenue>.png
 cd validation && python3 -m http.server 8791
 ```
 
-Validation : le 6 décembre 2026, la vraie marche (série 3) a été choisie pour toutes les tenues sauf le requin, qui garde sa planche en 4 temps. `python3 exporter_marches.py` l'écrit dans `page/img/`.
+Validation, le 6 décembre 2026 : la série 3 a d'abord été intégrée en 8 images (« Marche »), puis remplacée à votre demande par la marche en 4 temps pour toutes les tenues (« Pas à pas, 4 dessins », comme la planche du requin, que le requin garde). `python3 exporter_marches.py` écrit les 4 temps dans `page/img/` ; les 8 images restent dans `vraie-marche-8/`.
 
 Page de choix publiée le 6 décembre 2026, mise à jour le même jour avec la série 2 (136 animations), puis avec la série 3 (35 vraies marches, 171 animations en tout) : https://claude.ai/artifact/JZR3SEh3JYYQBoCrqAdKwr (privée).
