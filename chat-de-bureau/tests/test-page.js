@@ -18,9 +18,32 @@ const { chromium } = require('playwright');
   const seqv = []; const t1 = Date.now();
   while (Date.now() - t1 < 1200) { const s = (await src()).match(/marche\d?/); seqv.push(s ? s[0] : '-'); await pg.waitForTimeout(30); }
   console.log(seqv.filter((v, i) => v !== seqv[i - 1]).join(' → '));
-  // 3. une autre tenue garde la marche à une image, sans erreur
+  // 3. les autres tenues marchent en 8 images (vraie marche)
   await pg.waitForTimeout(4000); await pg.click('#tenues button[data-id="dino"]'); await pg.waitForTimeout(9000);
-  await pg.click('#transitions button[data-d="demarrer"]'); await pg.waitForTimeout(1300); console.log('dino', await src());
+  await pg.click('#transitions button[data-d="demarrer"]'); await pg.waitForTimeout(900);
+  const pasDino = new Set(); const t2 = Date.now();
+  while (Date.now() - t2 < 1500) { const s = (await src()).match(/dino-(pas\d|marche)/); if (s) pasDino.add(s[1]); await pg.waitForTimeout(25); }
+  console.log('dino, images de marche vues :', [...pasDino].sort().join(' '), pasDino.size >= 6 ? 'OK' : 'ÉCHEC');
   await pg.waitForTimeout(3000);
+  // 4. nouvelles scènes : chacune démarre, montre ses objets et range tout si on l'interrompt
+  await pg.click('#tenues button[data-id="naturel"]'); const t3 = Date.now();
+  while (Date.now() - t3 < 30000 && !(await src()).includes('naturel-')) await pg.waitForTimeout(200);
+  console.log('retour au naturel en', Date.now() - t3, 'ms'); await pg.waitForTimeout(2500);
+  const ligne = async q => { const i = await pg.evaluate(q => [...document.querySelectorAll('#reactions tr')].findIndex(t => t.textContent.includes(q)), q); await pg.locator('#reactions tr').nth(i).locator('button').click(); };
+  const cap = () => pg.evaluate(() => document.querySelector('#cap').textContent);
+  for (const [q, attendu, ms] of [['pelote de laine roule', 'pelote', 13000], ['carton tombe', 'carton', 13000], ['oiseau se pose', 'oiseau', 6000], ['souris passe', 'souris', 4000], ['jouet et vous', 'jouet', 16000]]) {
+    await ligne(q); await pg.waitForTimeout(ms);
+    const objets = await pg.evaluate(() => [...document.querySelectorAll('img.objet')].map(e => e.getAttribute('src').replace('img/', '')));
+    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-${attendu}.png` });
+    console.log(attendu.padEnd(7), objets.some(o => o.includes(attendu)) || (attendu === 'jouet' && !await pg.evaluate(() => document.querySelector('#bouche').hidden)) ? 'OK ' : 'ÉCHEC', objets.join(' '), '|', await cap());
+  }
+  await ligne('Raccourci'); await pg.waitForTimeout(2500);
+  console.log('après interruption : objets temporaires', await pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => !e.src.includes('jouet')).length), ', chat visible :', await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden'));
+  await ligne('Raccourci'); await pg.waitForTimeout(3500);
+  // 5. triple clic au naturel : le cœur avec le prénom
+  await ligne('Triple-clic'); await pg.waitForTimeout(6500);
+  const toile = await pg.evaluate(() => { const c = document.querySelector('canvas.dessin'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let rouge = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 80 && d[i + 3] > 200) rouge++; return { w: c.width, h: c.height, rouge }; });
+  console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());
+  await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-coeur.png` });
   console.log('erreurs', err); await b.close();
 })();
