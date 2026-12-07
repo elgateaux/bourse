@@ -9,7 +9,11 @@ prochaine version dans images/pattes/vraie-marche-8/<tenue>-pas1.png à pas8.png
 
 Écrit aussi marches.json : nombre d'images, durée du cycle (ms) et vitesse (px du dessin par seconde) pour que les
 pattes posées ne glissent pas (foulée / durée d'appui). Si cette vitesse tombe sous V_MIN, le cycle est raccourci
-d'autant."""
+d'autant.
+
+Les tenues dont la marche a été dessinée à la main (images de Lilou, livrées le 7 décembre 2026 : naturel, astronaute,
+dino, sorcier) ne sont pas réécrites : on les reconnaît à leur cadre, différent de celui de <tenue>-marche.png.
+--force les écrase quand même."""
 import json, os, sys
 from PIL import Image
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +32,13 @@ fic = os.path.join(ICI, 'marches.json')
 tout = json.load(open(fic)) if os.path.exists(fic) else {}
 tout = {k: v for k, v in tout.items() if k in ('quatre_temps', 'huit_images')}
 out = {}
+def dessinee(tenue):
+    """Marche en 4 temps dessinée à la main : cadre différent de celui de l'image « marche »."""
+    f = f'{IMG}/{tenue}-4t1.png'
+    return os.path.exists(f) and Image.open(f).size != Image.open(f'{IMG}/{tenue}-marche.png').size
 for tenue in s3.TENUES:
+    if not HUIT and '--force' not in sys.argv and dessinee(tenue):
+        print(tenue, ': marche dessinée à la main, gardée telle quelle'); out[tenue] = tout.get('quatre_temps', {}).get('tenues', {}).get(tenue); continue
     im = Image.open(f'{IMG}/{tenue}-marche.png').convert('RGBA')
     P = sq.preparer(im, tenue)
     F, L = s3.reglages(P, tenue)

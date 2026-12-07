@@ -7,7 +7,9 @@ const path = require('path'), fs = require('fs');
   const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox'], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
-  const err = []; pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') err.push(m.type() + ': ' + m.text()); }); pg.on('pageerror', e => err.push(String(e)));
+  // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
+  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur)\.png|sons\/miaou/;
+  const err = []; pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SONDE.test(m.location().url || '')) err.push(m.type() + ': ' + m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   await pg.waitForTimeout(5000);
   const etat = async () => ({
     main: await app.evaluate(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().map(w => ({ b: w.getBounds(), visible: w.isVisible(), top: w.isAlwaysOnTop(), titre: w.getTitle() })).concat([{ ecran: screen.getPrimaryDisplay().workArea }])),
@@ -25,7 +27,7 @@ const path = require('path'), fs = require('fs');
   await pg2.screenshot({ path: path.join(__dirname, 'captures', 'electron-reglages.png'), fullPage: false });
   // démo marche en 4 temps dans la fenêtre de réglages
   await pg2.click('#transitions button[data-d="pas4"]'); await pg2.waitForTimeout(9000);
-  const vus = new Set(); for (let i = 0; i < 40; i++) { vus.add(await pg2.evaluate(() => [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1')?.getAttribute('src'))); await pg2.waitForTimeout(40); }
+  const vus = new Set(); for (let i = 0; i < 40; i++) { vus.add(await pg2.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e && (e.getAttribute('src') + (e.style.marginLeft ? ' recalée ' + e.style.marginLeft : '')); })); await pg2.waitForTimeout(40); }
   console.log('   images vues pendant la démo', [...vus].join(' '));
   // 3. bouton « Remettre le chat sur le bureau »
   const p3 = app.waitForEvent('window');

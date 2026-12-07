@@ -3,26 +3,44 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.1.1 du 6 décembre 2026 (la 1.0.0 et la 1.1.0 datent du même jour ; la 1.1.1 passe toutes les tenues à la marche en 4 temps). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.2.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.2
+
+- **Le chat ne parle plus.** Ses bulles ne contiennent que des bruits de chat : « Miaou ! », « Mrrp ? », « Prrr… », « Mrrrr… », « ! », « ? ». Les textes de la page de réglages restent en phrases.
+- **On l'entend miauler** à chaque « Miaou ! ». Sans enregistrement, le miaou est synthétisé dans la page. Pour utiliser la voix de Ramsès, déposer `page/sons/miaou.mp3` (ou `.ogg`, `.wav`, `.m4a`) et, si l'on veut de la variété, `miaou-2.mp3` à `miaou-6.mp3`. La page les cherche au démarrage et en tire un au hasard. Conseils : un miaulement par fichier, 0,5 à 1,5 s, sans blanc au début, volume normalisé. `windows/preparer.py` copie `page/sons/` dans l'application.
+- **Devant l'oiseau**, il claque des mâchoires : « kr-kr-kr » (bulle et son), au lieu de « ek-ek-ek ».
+- **Ses vrais jouets remplacent la pelote**, que Ramsès ne touche jamais (au naturel, de temps en temps, ou par le menu « Jouer avec… ») :
+  - la **boulette de papier** : il la pousse à coups de patte ; elle roule et rebondit sur le bord de l'écran ;
+  - **ses deux souris**, la verte en feutre et la rose en tricot à queue de plumes : il en guette une en position d'attaque (l'arrière-train qui frétille), bondit dessus, puis la promène dans sa gueule ;
+  - la **longue plume bleu foncé** : couché sur le dos, il la tape quand elle descend au-dessus de lui, puis l'attrape.
+- **Rappel de pause** : il rapporte une de ses souris, la verte une fois, la rose la fois suivante (réglage `jouet` du stockage local).
+- **Dessins de Lilou** (reçus le 7 décembre 2026, détourés sur fond transparent) :
+  - la marche en 4 temps dessinée à la main pour le naturel, l'astronaute, le dino et le sorcier. Elle remplace la marche fabriquée à partir d'un seul dessin, qui donnait des pattes coupées. Le grenouille, le fantôme et l'ourson gardent la leur jusqu'à leurs dessins ; le requin garde sa planche ;
+  - `naturel-dort-rond` : roulé en boule, une patte sur les yeux. C'est sa pose de sommeil au naturel, à la place de `boule` ;
+  - les 4 jouets ;
+  - le carton en 4 images complètes, où le chat et le carton sont dessinés ensemble : vide, saut, oreilles, tête. Elles remplacent les deux calques et le chat superposé.
+- **Dessins attendus.** Le code est prêt ; tant qu'un fichier manque, l'ancienne image sert (voir « Les dessins de Lilou » plus bas).
+- **Corrigé** : petits défauts sous le ventre dans la marche fabriquée (grenouille, fantôme, ourson).
 
 ## Nouveautés de la version 1.1
 
 - **Marche en 4 temps pour toutes les tenues**, comme la planche du requin : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. Le corps monte un peu quand les pattes passent sous lui. Le requin garde ses 4 dessins ; les 7 autres tenues ont les leurs, tirés de leur dessin `marche`, où chaque jambe entière bouge. Cycle de 600 ms ; la vitesse est calculée pour que les pattes posées ne glissent pas (`images/pattes/marches.json`). Pour traverser l'écran (se changer, aller chercher son jouet), il presse le pas. La marche en 8 images, essayée avant, est gardée dans `images/pattes/vraie-marche-8/`.
-- **Pelote de laine** (au naturel, de temps en temps). Elle roule vers lui ; trois coups de patte, puis il jongle avec, sur le dos.
+- **Pelote de laine** (au naturel, de temps en temps). Elle roule vers lui ; trois coups de patte, puis il jongle avec, sur le dos. *Remplacée en 1.2 par ses vrais jouets.*
 - **Carton** (au naturel, de temps en temps). Il tombe du ciel ; le chat saute dedans et ne laisse dépasser que les oreilles et les yeux. Il se fait tout petit si le pointeur approche, ronronne si on touche le carton, puis ressort d'un bond.
 - **Visiteurs très rares** : au moins 40 minutes d'écart, 3 heures en moyenne, seulement quand il est tranquille.
-  - Un oiseau se pose : le chat se tapit, lui lance un regard noir, claque des dents (« ek-ek-ek ») et râle quand il s'envole.
+  - Un oiseau se pose : le chat se tapit, lui lance un regard noir, claque des dents (« ek-ek-ek », « kr-kr-kr » depuis la 1.2) et râle quand il s'envole.
   - Une souris passe : il a très peur, se sauve, se cache en tremblant derrière la barre des tâches et ressort quand elle est partie.
-- **Rappel de pause.** Après une heure d'activité continue, il part chercher son jouet (un poisson en peluche), le rapporte dans la gueule et le pose devant vous : « Stop ! Une pause ? ». Un clic sur le jouet, et il joue avec vous. Le jouet disparaît seul au bout de 3 minutes. Désactivable dans le menu. Remplace l'ancien étirement.
+- **Rappel de pause.** Après une heure d'activité continue, il part chercher son jouet (un poisson en peluche ; une de ses souris depuis la 1.2), le rapporte dans la gueule et le pose devant vous : « Stop ! Une pause ? » (« Miaou ! » depuis la 1.2). Un clic sur le jouet, et il joue avec vous. Le jouet disparaît seul au bout de 3 minutes. Désactivable dans le menu. Remplace l'ancien étirement.
 - **Triple-clic au naturel** : il dessine un cœur rouge, case par case, et écrit le prénom dedans. Le prénom est le réglage `prenom` (stockage local `chat-bureau`) ; « Alexis » par défaut. Attention : ce prénom apparaît aussi dans la page publique.
-- **Sons discrets**, synthétisés dans la page (aucun fichier son) : claquement de dents et grognement du chat, pépiement de l'oiseau, couinement de la souris. Case « Sons » dans le menu.
+- **Sons discrets**, synthétisés dans la page (aucun fichier son en 1.1) : claquement de dents et grognement du chat, pépiement de l'oiseau, couinement de la souris. Case « Sons » dans le menu.
 - **Corrigé** : un triple-clic changeait deux fois de tenue.
 
 ## Contenu
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 122 images. |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 130 images. `sons/` (miaulements de Ramsès) s'il est fourni. |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -41,9 +59,28 @@ Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`. Le chat naturel 
 | `marche4.py` | Découpe une planche de 4 temps de marche, la met à l'échelle de votre dessin, aligne la tête et les pieds, et écrit `marche` à `marche4`. |
 | `recolore.py` | Ramène le bleu d'un costume généré sur celui de vos dessins, sans toucher aux yeux. |
 | `pattes/exporter_marches.py` | La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
-| `accessoires/accessoires.py` | Dessine la pelote, le carton (deux calques : le chat passe entre les deux), le jouet, l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
+| `accessoires/accessoires.py` | Dessine la pelote (plus utilisée depuis la 1.2), le carton en deux calques (le chat passe entre les deux ; secours si une image complète du carton manque), le jouet poisson (secours du rappel), l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
 
 `clignement.py` et `surpris.py` écrivent dans `images/sortie/`. On relit les images, puis on les copie dans `page/img/`.
+
+### Les dessins de Lilou
+
+On les dépose tels quels dans `page/img/`, détourés sur fond transparent, avec ces noms. Il n'y a rien d'autre à faire : la page les prend s'ils sont là et garde l'ancienne image sinon. Mêmes règles que pour les autres dessins : même chat, même style pixel art, même taille de tête que les autres poses.
+
+| Fichier | Rôle | Sens | Reçu |
+|---|---|---|---|
+| `<tenue>-4t1.png` à `4t4.png` | Marche : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. | Vers la droite | naturel, astronaute, dino, sorcier |
+| `naturel-dort-rond.png` | Sommeil : roulé en boule, une patte sur les yeux (remplace `boule`). | Tête à gauche | oui |
+| `jouet-souris-verte.png`, `jouet-souris-rose.png`, `jouet-papier.png`, `jouet-plume.png` | Ses jouets (largeur à l'écran : `LARG` dans `index.html`). | Nez des souris à droite, plume à plat | oui |
+| `carton-vide.png`, `carton-saut.png`, `carton-oreilles.png`, `carton-tete.png` | Le carton, chat et carton dessinés ensemble, tous les 4 sur le même cadre. Il faut les 4 ; sinon, l'ancienne version en calques. | Saut dessiné pour un chat qui arrive par la droite (retourné sinon) | oui |
+| `naturel-etire-croissant.png` | Couché sur le côté, le corps courbé en C et vrillé : en alternance avec l'étirement actuel. | Tête à gauche | non |
+| `naturel-attaque.png` | Accroupi, yeux grands ouverts : devant l'oiseau (à la place de `pain` aux yeux mi-clos) et avant de bondir sur une souris. | Vers la droite | non |
+| `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`). | Vers la droite | non |
+| `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
+| `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
+| `naturel-cache-peur.png` | Caché derrière la barre des tâches, en tremblant (à la place de `naturel-cache`). Même cadrage que `naturel-cache.png`. | De face | non |
+
+La marche dessinée à part a un cadre plus large que l'image `marche`. Au chargement, la page recale chaque image : le bout du nez, sans les moustaches, est aligné sur celui de `marche`, et la tête ne saute pas quand il se met à marcher. `images/pattes/exporter_marches.py` ne réécrit pas ces marches dessinées ; il les reconnaît à leur cadre (`--force` les écraserait). Les originaux reçus sont aussi dans l'historique git.
 
 ### Ajouter une marche en 4 temps pour une autre tenue
 
@@ -105,7 +142,15 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
 
 ## Tests
 
-- **Page dans le navigateur.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-page.js` (Playwright). Le test vérifie la marche en 4 temps du requin (sa planche), celle du dino (ses 4 images), les scènes pelote, carton, oiseau, souris et jouet, le rangement des objets quand on les interrompt, et le cœur du triple-clic. Captures dans `tests/captures/`.
+- **Page dans le navigateur.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-page.js` (Playwright). Le test vérifie :
+  - la marche en 4 temps du requin (sa planche) ;
+  - celle du dino (les dessins de Lilou) : images non écrasées et recalées ;
+  - le sommeil en boule (`naturel-dort-rond`) ;
+  - les scènes papier, souris en jouet, plume, carton, oiseau, souris et rappel de pause ;
+  - le rangement des objets quand on les interrompt ;
+  - le cœur du triple-clic.
+
+  Les fichiers sondés exprès (dessins attendus, `sons/miaou*`) peuvent manquer sans erreur. Captures dans `tests/captures/`.
 - **Application Electron, sous Linux.** Lancer `xvfb-run -a node tests/test-electron.js` après `npm install` dans `windows/`. Le test vérifie :
   - la fenêtre transparente en bas à droite, toujours au premier plan ;
   - les polices ;

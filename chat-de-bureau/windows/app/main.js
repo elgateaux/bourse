@@ -38,7 +38,7 @@ function demarrer() {
     const wa = screen.getPrimaryDisplay().workArea;
     const c = lireConf().bornes;
     const b = c && c.width ? c : { width: 520, height: 275, x: wa.x + wa.width - 520, y: wa.y + wa.height - 275 };
-    const prefs = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' };   // sons de l'oiseau et de la souris
+    const prefs = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' };   // miaou, sons de l'oiseau et de la souris
     const w = new BrowserWindow(bureau ? {
       ...b, ...OPTS_BUREAU, backgroundColor: '#00000000', skipTaskbar: true, show: false,
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab
@@ -162,6 +162,8 @@ function demarrer() {
     protocol.handle('chat', req => {
       const p = path.normalize(path.join(PAGE, decodeURIComponent(new URL(req.url).pathname)));
       if (!p.startsWith(PAGE)) return new Response('Interdit', { status: 403 });
+      // la page sonde des fichiers qui peuvent manquer (dessins attendus, miaulements) : simple 404, sans erreur
+      if (!fs.existsSync(p)) return new Response('Absent', { status: 404 });
       return net.fetch(pathToFileURL(p).toString());
     });
     mode = lireConf().mode === 'fenetre' ? 'fenetre' : 'bureau';
