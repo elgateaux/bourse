@@ -22,7 +22,7 @@ const path = require('path'), fs = require('fs');
   { const t = Date.now(); let n = 0;
     while (Date.now() - t < 120000) { n = await pg.evaluate(() => document.querySelectorAll('.colle').length); if (n >= 3) break; await pg.waitForTimeout(500); }
     await pg.waitForTimeout(1500);
-    const v = await pg.evaluate(() => { const H = innerHeight, W = innerWidth; const bornes = [...document.querySelectorAll('.colle .in, .annonce')].map(e => e.getBoundingClientRect()); return { H, W, dedans: bornes.every(r => r.top >= 0 && r.bottom <= H && r.left >= 0 && r.right <= W), album: Object.keys(JSON.parse(localStorage.getItem('chat-bureau')).album || {}), cap: document.querySelector('#cap').textContent }; });
+    const v = await pg.evaluate(() => { const H = innerHeight, W = innerWidth, hors = [...document.querySelectorAll('.colle .in, .annonce')].map(e => [e.title || e.className, e.getBoundingClientRect()]).filter(([, r]) => r.top < 0 || r.bottom > H || r.left < 0 || r.right > W).map(([n, r]) => `${n} ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)}`); return { H, W, dedans: !hors.length, hors, album: Object.keys(JSON.parse(localStorage.getItem('chat-bureau')).album || {}), cap: document.querySelector('#cap').textContent }; });
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-cadeau.png') });
     console.log('1 bis. paquet du jour', n >= 3 && v.dedans && v.album.includes('amour') ? 'OK' : 'ÉCHEC', `${n} stickers collés`, JSON.stringify(v)); }
   // 2. le menu « Réglages et aperçu » : passe en fenêtre de réglages

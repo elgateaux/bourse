@@ -183,10 +183,19 @@ html.bureau #scene{bottom:0}
 .case .neuf{position:absolute;left:6px;top:6px;margin:0}
 .case .rar{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--encre2)}
 .case .rar.b{background:linear-gradient(90deg,#d64fb0,#3aa9d8,#d4a200);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stk.t-palier{background:linear-gradient(#fff6d8,#f3d891);color:#6b3a00;border-radius:8px;box-shadow:inset 0 0 0 2px #6b3a00}
+.case .rar.p{color:#a26a00}
+.case .mini{display:block;width:78%;height:6px;border-radius:999px;background:var(--trait);overflow:hidden}
+.case .mini i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f3d891,#d4a200)}
+.album h3.sous{margin:28px 0 4px;font:700 22px 'Pixelify Sans',monospace}
+.prog.petit{height:7px;max-width:360px;margin:4px 0 18px}
+.prog.petit span{background:linear-gradient(90deg,#f3d891,#d4a200)}
+#trouvTxt{margin:0;font-weight:700}
 .case.vide{border-style:dashed;background:color-mix(in srgb,var(--carte) 74%,transparent)}
 .case.vide .stk{filter:brightness(0) opacity(.14)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .case.vide .stk{filter:brightness(0) invert(1) opacity(.17)}}
 :root[data-theme=dark] .case.vide .stk{filter:brightness(0) invert(1) opacity(.17)}
+#paliers .case.vide .stk{filter:grayscale(1) opacity(.5)}
 .case.vide .reflet,.case.vide .t-bulle::after{display:none}
 .coffre{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:18px;padding:16px 18px;border-radius:14px;background:var(--bois);color:var(--creme)}
 .coffre h3{margin:0;flex:1 0 100%;font:700 20px 'Pixelify Sans',monospace}
@@ -234,7 +243,12 @@ html.bureau #scene{bottom:0}
   <h2 id="t-album">L'album de Lilou <b class="ci" aria-hidden="true"></b></h2>
   <p id="albumTxt"></p>
   <div class="prog" aria-hidden="true"><span id="albumBar"></span></div>
+  <p id="trouvTxt"></p>
+  <div class="prog petit" aria-hidden="true"><span id="trouvBar"></span></div>
   <div id="album" class="planche"></div>
+  <h3 class="sous" id="t-paliers">Les paliers</h3>
+  <p id="paliersTxt"></p>
+  <div id="paliers" class="planche" aria-labelledby="t-paliers"></div>
   <div class="coffre">
     <h3>Le coffre à secrets</h3>
     <p id="coffreQ"></p>
@@ -857,7 +871,7 @@ async function sursaut(g) {
   await poser('assis'); action = 'assis'; await attendre(1800, g);
 }
 async function caresse(g) {
-  action = 'caresse';
+  action = 'caresse'; compter('caresses');
   if (nat() && aPose('petrit-1') && aPose('petrit-2') && Math.random() < .5) {
     coeurs(4); bulle('Prrr…', 2200); await petrir(g, 4200); if (g !== gen) return;
     dire('Il ronronne sous vos caresses et pétrit.'); return void await attendre(800, g);
@@ -1915,7 +1929,23 @@ const STK = [
   { id: 'noel', t: 'noel', nom: 'Joyeux Noël', txt: 'Dans les paquets du 24 au 26 décembre.', secret: 'Ouvre un paquet entre le 24 et le 26 décembre.' },
   { id: 'nouvelan', t: 'nouvelan', nom: 'Bonne année', txt: 'Dans le paquet du 1er janvier.', secret: 'Ouvre un paquet le 1er janvier.' },
   { id: 'valentin', t: 'valentin', nom: 'Ma Valentine', txt: 'Dans le paquet du 14 février.', secret: 'Ouvre un paquet le 14 février.' },
-  { id: 'complet', t: 'complet', nom: 'Album complet', txt: 'Tous les stickers. Bravo, Lilou.', secret: 'Trouve tous les autres.' }
+  { id: 'complet', t: 'complet', nom: 'Album complet', txt: 'Tous les stickers. Bravo, Lilou.', secret: 'Trouve tous les autres.' },
+  // les paliers : ils se gagnent en passant du temps avec lui (pal : [compteur, seuil])
+  { id: 'j3', t: 'palier', mot: '★ 3 jours', pal: ['jours', 3], nom: 'Trois jours ensemble', txt: 'Ramsès commence à avoir ses habitudes sur ton écran.' },
+  { id: 'j7', t: 'palier', mot: '★ 1 semaine', pal: ['jours', 7], nom: 'Une semaine', txt: 'Sept jours avec lui. Il a choisi son coin d\'écran.' },
+  { id: 'j30', t: 'palier', mot: '★ 1 mois', pal: ['jours', 30], holo: 1, nom: 'Un mois de ronrons', txt: 'Trente jours. Il est chez lui, maintenant.',
+    lettre: 'Un mois que Ramsès vit sur ton écran. Il ne compte pas partir. Moi non plus.' },
+  { id: 'j100', t: 'palier', mot: '★ 100 jours', pal: ['jours', 100], holo: 1, nom: 'Cent jours', txt: 'Cent jours avec Ramsès. Alexis est très fier (et un peu jaloux du chat).',
+    lettre: 'Cent jours avec Ramsès. Et chaque fois qu\'il traverse ton écran, c\'est un peu moi qui passe te dire que je t\'aime.' },
+  { id: 'h1', t: 'palier', mot: '★ 1 heure', pal: ['heures', 1], nom: 'Première heure', txt: 'Une heure à travailler avec lui. Il n\'a rien fait, mais il était là.' },
+  { id: 'h10', t: 'palier', mot: '★ 10 heures', pal: ['heures', 10], nom: 'Dix heures', txt: 'Dix heures de compagnie. Il compte les minutes, lui aussi.' },
+  { id: 'h50', t: 'palier', mot: '★ 50 heures', pal: ['heures', 50], holo: 1, nom: 'Inséparables', txt: 'Cinquante heures côte à côte.' },
+  { id: 'c10', t: 'palier', mot: '★ 10 caresses', pal: ['caresses', 10], nom: 'Dix caresses', txt: 'Il ronronne déjà quand ta souris approche.' },
+  { id: 'c100', t: 'palier', mot: '★ 100 caresses', pal: ['caresses', 100], nom: 'Cent caresses', txt: 'Cent fois. Il en redemande.' },
+  { id: 'c500', t: 'palier', mot: '★ Masseuse officielle', pal: ['caresses', 500], holo: 1, nom: 'Masseuse officielle', txt: '500 caresses : le poste est à toi, à vie.' },
+  { id: 'l5', t: 'palier', mot: '★ 5 lettres', pal: ['lettres', 5], nom: 'Cinq lettres', txt: 'Cinq mots d\'Alexis, apportés par le facteur Ramsès.' },
+  { id: 'l20', t: 'palier', mot: '★ 20 lettres', pal: ['lettres', 20], holo: 1, nom: 'Boîte aux lettres pleine', txt: 'Vingt lettres lues. Tu les connais par cœur ?' },
+  { id: 'p7', t: 'palier', mot: '★ 7 paquets', pal: ['paquets', 7], nom: 'Sept paquets', txt: 'Une semaine de paquets. Ramsès a gardé tous les cartons.' }
 ];
 STK[0].nom = `${alexis()} & ${LILOU}`;
 STK.find(s => s.id === 'coeur').nom = `Le cœur ${deNom(alexis())}`;
@@ -1926,7 +1956,7 @@ function texteSticker(s) {
   return { amour: `${alexis()}${COEUR_IN}${LILOU}`, patapouf: 'Gros patapouf', pause: 'Pause câlin', bourse: `${LILOU.toUpperCase()} ▲ +∞ %`, artiste: `Dessiné par ${LILOU}`,
     pelote: 'Pelote ? Non merci.', noel: `Joyeux Noël, ${LILOU}`, nouvelan: 'Bonne année !', valentin: `Ma Valentine${COEUR_IN}`, complet: '★ Album complet ★' }[s.t] || s.mot || s.nom;
 }
-const brille = s => s.rar === 'b' || s.id === 'complet';
+const brille = s => s.rar === 'b' || s.id === 'complet' || !!s.holo;
 const srcSticker = s => (s.im === '@coeur' ? srcCoeur() : `img/${s.im}.png`);
 /* h : hauteur d'un chat en px ; fs : taille du texte des stickers en texte */
 function htmlSticker(s, h, fs) {
@@ -1975,7 +2005,7 @@ function tirer(n, force = []) {
 function gagner(ids) {
   const neufs = [];
   ids.forEach(id => { if (!R.album[id]) neufs.push(id); R.album[id] = (R.album[id] || 0) + 1; });
-  if (!R.album.complet && STK.every(s => s.id === 'complet' || R.album[s.id])) {
+  if (!R.album.complet && STK.every(s => s.id === 'complet' || s.pal || R.album[s.id])) {
     R.album.complet = 1; neufs.push('complet');
     R.motSpecial = 'Tu as trouvé tous les stickers de l\'album. Le plus beau de la collection, ça reste toi.';
     prochainMot = Math.min(prochainMot, performance.now() + 40e3);
@@ -1993,8 +2023,12 @@ function poserSticker(id, x0, b0, x1, b1, nouveau) {
   const e = document.createElement('div'), r = rnd([-14, 14]);
   e.className = 'colle';
   e.innerHTML = `<div class="in" title="${s.nom}">${htmlSticker(s, u(74), u(15))}${nouveau ? '<b class="nv">nouveau</b>' : ''}</div>`;
-  e.style.left = x1 + 'px'; e.style.bottom = b1 + 'px'; e.style.rotate = r + 'deg'; e.style.zIndex = 8;
   scene.appendChild(e); COLLES.add(e);
+  // entièrement dans la scène, rotation et pastille « nouveau » comprises
+  const iw = e.firstChild.offsetWidth, ih = e.firstChild.offsetHeight, wr = iw * .97 + ih * .25, hr = ih * .97 + iw * .25, nb = nouveau ? 14 : 0;
+  x1 = Math.max(wr / 2 + 4, Math.min(W - wr / 2 - 4 - nb, x1));
+  b1 = Math.max(hr / 2 + 4, Math.min(H - hr / 2 - 4 - nb, b1));
+  e.style.left = x1 + 'px'; e.style.bottom = b1 + 'px'; e.style.rotate = r + 'deg'; e.style.zIndex = 8;
   e.firstChild.onclick = ev => { ev.stopPropagation(); decoller(e); };
   setTimeout(() => decoller(e), rnd([55, 80]) * 1000);
   const dx = x0 - x1, dy = b1 - b0;
@@ -2070,6 +2104,7 @@ async function cadeau(g) {
   const ids = tirer(Math.max(force.length + 2, premier ? 4 : 3 + (Math.random() < .5) + (Math.random() < .2)), force);
   R.cadeauJour = aujourdhui();
   const neufs = gagner(ids);   // dans l'album tout de suite : rien ne se perd si on l'interrompt
+  compter('paquets');
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
   const cote = x > W / 2 ? -1 : 1, bw = 279 * k, vrai = CARTON.every(neuve);
   const bx = Math.max(bw / 2 + u(8), Math.min(W - bw / 2 - u(8), x + cote * u(270)));
@@ -2215,7 +2250,7 @@ function ouvrirLettre(env, mot) {
   anim(e, [{ opacity: 0, transform: 'scale(.15,.06)' }, { opacity: 1, transform: 'scale(1,.08)', offset: .35 }, { opacity: 1, transform: 'scale(1,1)' }], 560, 'cubic-bezier(.3,1.2,.5,1)');
   e.onclick = ev => { ev.stopPropagation(); fermerLettre(); };
   e.t = setTimeout(fermerLettre, Math.max(12000, mot.length * 120));
-  R.lues = (R.lues || 0) + 1; sauver();
+  R.lues = (R.lues || 0) + 1; sauver(); paliers();
   dire(`Une lettre ${deNom(alexis())} : « ${mot} »`);
   if (demarre && !cache && !trans) { coeurs(3); bulle('Prrr…', 1600); }
 }
@@ -2236,6 +2271,84 @@ setInterval(() => {
   scene.appendChild(e); setTimeout(() => e.remove(), t * 1000);
 }, 650);
 
+/* ----- Au fil du temps passé avec lui : des trouvailles et des paliers ----- */
+/* Ramsès compte les minutes passées ensemble (une minute compte si la souris a bougé) et les jours où elle était là.
+   Toutes les 30 minutes, il trouve un sticker (4 par jour au plus) ; les paliers se débloquent seuls. */
+const TROUVAILLE_MIN = 30, TROUVAILLE_MAX = 4;
+const stats = () => (R.stats && typeof R.stats === 'object' ? R.stats : (R.stats = {}));
+const VALEUR = { jours: () => stats().jours || 0, heures: () => (stats().actif || 0) / 60, caresses: () => stats().caresses || 0, lettres: () => R.lues || 0, paquets: () => stats().paquets || 0 };
+const UNITE = { jours: 'jours', caresses: 'caresses', lettres: 'lettres lues', paquets: 'paquets ouverts' };
+const duree = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
+function progres(s) {
+  const [cle, obj] = s.pal;
+  if (cle === 'heures') return `${duree(Math.min(stats().actif || 0, obj * 60))} sur ${obj} h`;
+  return `${Math.min(VALEUR[cle](), obj)} sur ${obj} ${UNITE[cle]}`;
+}
+function compter(cle, n = 1) { const st = stats(); st[cle] = (st[cle] || 0) + n; sauver(); paliers(); }
+function paliers() {
+  const ids = STK.filter(s => s.pal && !R.album[s.id] && VALEUR[s.pal[0]]() >= s.pal[1]).map(s => s.id);
+  if (!ids.length) return;
+  gagner(ids);
+  ids.forEach((id, i) => {
+    const s = stk(id);
+    if (s.lettre) { R.motSpecial = s.lettre; sauver(); prochainMot = Math.min(prochainMot, performance.now() + 60e3); }
+    setTimeout(() => montrerPalier(id), 600 + i * 1800);
+  });
+}
+/* Le sticker du palier jaillit de lui et se colle sur l'écran (après la lettre ou la cachette, s'il le faut) */
+function montrerPalier(id, essais = 0) {
+  if (!demarre) return;
+  if ((LETTRE || cache || trans) && essais < 30) return void setTimeout(() => montrerPalier(id, essais + 1), 2000);
+  if (cache) return;
+  const [sx, sb] = places(1)[0];
+  poserSticker(id, x, hauteur() * .8, sx, sb, true);
+  annonce(`Palier atteint : ${stk(id).nom} !`, 4600);
+  coeurs(2);
+}
+/* Chaque minute passée avec lui */
+setInterval(() => {
+  if (!demarre || (!bureau && document.hidden) || performance.now() - dernierMvt > 60e3) return;
+  const st = stats(), auj = aujourdhui();
+  if (st.jour !== auj) { st.jour = auj; st.jours = (st.jours || 0) + 1; }
+  if (st.trouvJour !== auj) { st.trouvJour = auj; st.trouvN = 0; }
+  st.actif = (st.actif || 0) + 1;
+  if ((st.trouvN || 0) < TROUVAILLE_MAX) st.trouv = Math.min(TROUVAILLE_MIN, (st.trouv || 0) + 1);
+  sauver(); paliers();
+  if (!bureau) majAlbum();
+}, 60e3);
+const trouvaillePrete = () => { const st = stats(); return (st.trouv || 0) >= TROUVAILLE_MIN && st.trouvJour === aujourdhui() && (st.trouvN || 0) < TROUVAILLE_MAX; };
+/* Une trouvaille : il était assis sur un sticker, ou il en cachait un dans sa fourrure */
+async function trouvaille(g) {
+  action = 'trouvaille';
+  const [id] = tirer(1), neuf = gagner([id]).includes(id);
+  stats().trouvailles = (stats().trouvailles || 0) + 1; sauver();
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  const [sx, sb] = places(1)[0], cote = sx > x ? 1 : -1;
+  if (nat() && Math.random() < .5) {
+    bulle('?', 900); dire('Il sent quelque chose sous ses pattes…');
+    if (!await attendre(1100, g)) return;
+    forceFlip = cote > 0; await poser('coucou'); if (g !== gen) return;
+    poserSticker(id, x + cote * L[vis].offsetWidth * .2, u(8), sx, sb, neuf);
+    dire('Il était assis sur un sticker !');
+  } else {
+    dire('Il se secoue…');
+    for (let i = 0; i < 2; i++) {   // il s'ébroue : tout le corps tremble et se balance
+      await anim(fx, [0, 1, -1, 1, -1, 1, -.5, 0].map(v => ({ translate: `${v * u(3)}px 0`, rotate: `${v * 2.5}deg` })), 460, 'linear');
+      if (!await attendre(160, g)) return;
+    }
+    poussiere();
+    poserSticker(id, x, hauteur() * .6, sx, sb, neuf);
+    dire('Un sticker était caché dans sa fourrure !');
+  }
+  forceFlip = null; bulle('!', 800);
+  if (nat()) { dir = cote; await poser('tete'); if (g !== gen) return; }
+  annonce(`Une trouvaille pour toi, ${LILOU} : ${stk(id).nom}${neuf ? ' (nouveau)' : ''} !`, 4200);
+  if (!await attendre(1500, g)) return;
+  await poser('assis'); if (g !== gen) return;
+  coeurs(2); bulle('Prrr…', 1400);
+  await attendre(1800, g);
+}
+
 /* ----- L'album, dans la page de réglages ----- */
 const COFFRE = [
   { q: 'Qui a dessiné Ramsès ?', r: ['lilou'], id: 'artiste' },
@@ -2246,10 +2359,21 @@ const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').repla
 function majAlbum() {
   const el = $('#album');
   if (!el) return;
-  const A = R.album, n = STK.filter(s => A[s.id]).length, sec = STK.filter(s => s.secret), ns = sec.filter(s => A[s.id]).length, neufs = R.neufs || [];
-  $('#albumBar').style.width = n / STK.length * 100 + '%';
-  $('#albumTxt').textContent = `Chaque jour, Ramsès apporte un paquet de 3 à 5 stickers. Ils se collent sur l'écran, puis rejoignent cet album. ${n} sur ${STK.length} trouvés, dont ${ns} secret${ns > 1 ? 's' : ''} sur ${sec.length}. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`;
-  el.innerHTML = STK.map(s => {
+  const A = R.album, base = STK.filter(s => !s.pal), pals = STK.filter(s => s.pal), n = base.filter(s => A[s.id]).length, sec = STK.filter(s => s.secret), ns = sec.filter(s => A[s.id]).length, neufs = R.neufs || [];
+  $('#albumBar').style.width = n / base.length * 100 + '%';
+  $('#albumTxt').textContent = fr(`Chaque jour, Ramsès apporte un paquet de 3 à 5 stickers, et il en trouve d'autres au fil du temps passé avec toi. Ils se collent sur l'écran, puis rejoignent cet album. ${n} sur ${base.length} trouvés, dont ${ns} secret${ns > 1 ? 's' : ''} sur ${sec.length}. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`);
+  const st = stats(), nj = st.trouvJour === aujourdhui() ? st.trouvN || 0 : 0, reste = TROUVAILLE_MIN - (st.trouv || 0);
+  $('#trouvTxt').textContent = fr(nj >= TROUVAILLE_MAX ? `Trouvailles du jour : ${TROUVAILLE_MAX} sur ${TROUVAILLE_MAX}. Ramsès en cache d'autres pour demain.`
+    : reste <= 0 ? `Une trouvaille arrive dès que Ramsès est libre (${nj} sur ${TROUVAILLE_MAX} aujourd'hui).`
+    : `Prochaine trouvaille dans ${reste} min passée${reste > 1 ? 's' : ''} avec Ramsès (${nj} sur ${TROUVAILLE_MAX} aujourd'hui).`);
+  $('#trouvBar').style.width = (nj >= TROUVAILLE_MAX ? 100 : (st.trouv || 0) / TROUVAILLE_MIN * 100) + '%';
+  const np = pals.filter(s => A[s.id]).length;
+  $('#paliersTxt').textContent = fr(`Ils se gagnent en passant du temps avec Ramsès : ${np} sur ${pals.length}. Ensemble depuis ${st.jours || 0} jour${(st.jours || 0) > 1 ? 's' : ''}, ${duree(st.actif || 0)} de compagnie, ${st.caresses || 0} caresse${(st.caresses || 0) > 1 ? 's' : ''}.`);
+  $('#paliers').innerHTML = pals.map(s => {
+    const a = A[s.id], [cle, obj] = s.pal, v = Math.min(VALEUR[cle](), obj);
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? s.txt : progres(s))}</p></figcaption>${a ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
+  }).join('');
+  el.innerHTML = base.map(s => {
     const a = A[s.id];
     return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(a || !s.secret ? s.nom : 'Secret')}</h3><p>${fr(a ? s.txt : s.secret || 'À trouver dans un paquet.')}</p></figcaption><span class="rar ${s.rar || ''}">${s.rar ? RAR[s.rar] : 'secret'}</span></figure>`;
   }).join('');
@@ -2270,8 +2394,8 @@ $('#coffreF').addEventListener('submit', e => {
   else { anim($('.coffre'), [0, -1, 1, -1, 1, 0].map(v => ({ translate: `${v * 6}px 0` })), 360, 'linear'); majCoffre('Ce n\'est pas ça… Essaie encore.'); }
 });
 $('#albumZero').addEventListener('click', () => {
-  if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés seront effacés, et le paquet de bienvenue reviendra.')) return;
-  R.album = {}; R.neufs = []; R.mot = 0; delete R.cadeauJour; delete R.motSpecial; sauver(); majAlbum();
+  if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés, les paliers et les compteurs seront effacés, et le paquet de bienvenue reviendra.')) return;
+  R.album = {}; R.neufs = []; R.mot = 0; R.lues = 0; R.stats = {}; delete R.cadeauJour; delete R.motSpecial; sauver(); majAlbum();
   prochainCadeau = performance.now() + 25e3;
 });
 { let vuT = 0;
@@ -2279,7 +2403,7 @@ $('#albumZero').addEventListener('click', () => {
 if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });
 
 /* ---------- Pointeur ---------- */
-const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre']);   // le pointeur ne les interrompt pas
+const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -2464,6 +2588,8 @@ const REACTIONS = [
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
   ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 à 5 stickers jaillissent et se collent sur l'écran (touchez-en un pour le décoller). Ils rejoignent l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
   ['De temps en temps', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire.`, () => reagir(lettre)],
+  ['Toutes les 30 min passées avec lui (4 fois par jour au plus)', 'Il était assis sur un sticker, ou il en cachait un dans sa fourrure : une trouvaille, qui se colle sur l\'écran et rejoint l\'album.', () => reagir(trouvaille)],
+  ['Au fil des jours', 'Des stickers de palier : 3 jours, 1 semaine, 1 mois et 100 jours avec lui ; 1, 10 et 50 heures ; 10, 100 et 500 caresses ; 5 et 20 lettres lues ; 7 paquets ouverts. Un mois et cent jours apportent aussi une lettre spéciale.', null],
   ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret, et une lettre de fête. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
   ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause, album de stickers.', null],
   ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
@@ -2735,12 +2861,13 @@ setInterval(() => {
   if (bureau && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); return; }
   const libre = !trans && VISITABLE.has(action) && !SOMMEIL.has(pose);
   if (libre && R.cadeauJour !== aujourdhui() && now > prochainCadeau && new Date().getHours() >= 6) { prochainCadeau = now + 10 * 60e3; reagir(cadeau); return; }
+  if (libre && trouvaillePrete() && now - dernierMvt < 60e3) { const st = stats(); st.trouv = 0; st.trouvN = (st.trouvN || 0) + 1; sauver(); reagir(trouvaille); return; }
   if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); reagir(lettre); return; }
   if (now > prochainVisiteur && !trans && VISITABLE.has(action) && !SOMMEIL.has(pose)) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? oiseau : souris); }
 }, 1000);
 const horloge = () => { $('#heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 horloge(); setInterval(horloge, 20000);
-majTenues(); majReactions(); majAlbum();
+majTenues(); majReactions(); majAlbum(); paliers();
 setTimeout(() => { if (!bureau) html.classList.remove('attente'); }, 2500);
 
 (async () => {

@@ -12,6 +12,8 @@ const { chromium } = require('playwright');
     window.AudioContext = compte(window.AudioContext); window.webkitAudioContext = compte(window.webkitAudioContext); window.Audio = compte(window.Audio);
     const jouer = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__sons++; return jouer.call(this); };
   });
+  // 4 lettres déjà lues : la prochaine débloque le palier « 5 lettres »
+  await pg.addInitScript(() => { if (!localStorage.getItem('chat-bureau')) localStorage.setItem('chat-bureau', JSON.stringify({ lues: 4 })); });
   await pg.goto('http://127.0.0.1:8766/index.html'); await pg.waitForTimeout(3500);
   const shot = n => pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/${n}.png` });
   const src = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') + ' w=' + e.style.width : '?'; });
@@ -96,10 +98,20 @@ const { chromium } = require('playwright');
     const l = await pg.evaluate(() => { const e = document.querySelector('.lettre'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
     await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-lettre.png` });
     console.log('lettre d\'Alexis    ', /Pour Lilou/.test(l) && /Alexis/.test(l) ? 'OK ' : 'ÉCHEC', l);
-    console.log('scène sans défilement', await pg.evaluate(() => document.querySelector('#scene').scrollTop) === 0 ? 'OK' : 'ÉCHEC'); }
+    console.log('scène sans défilement', await pg.evaluate(() => document.querySelector('#scene').scrollTop) === 0 ? 'OK' : 'ÉCHEC');
+    console.log('palier « 5 lettres »  ', (await album()).l5 ? 'OK' : 'ÉCHEC'); }
+  await pg.waitForTimeout(4000);
+  // une trouvaille : un sticker de plus dans l'album, collé sur l'écran
+  { const total = async () => Object.values(await album()).reduce((a, b) => a + b, 0), avant = await total();
+    await ligne('Toutes les 30 min'); const t = Date.now(); let c = '';
+    while (Date.now() - t < 9000) { c = await cap(); if (/sticker (était|sous)|assis sur un sticker|fourrure/.test(c) && await total() > avant) break; await pg.waitForTimeout(200); }
+    console.log('trouvaille          ', await total() > avant ? 'OK ' : 'ÉCHEC', c); await pg.waitForTimeout(4000); }
   await pg.fill('#coffreR', 'Lilou'); await pg.click('#coffreF button'); await pg.waitForTimeout(400);
   console.log('coffre à secrets    ', (await album()).artiste ? 'OK ' : 'ÉCHEC', await pg.evaluate(() => document.querySelector('#coffreM').textContent));
   await pg.locator('#albumSec').screenshot({ path: `${__dirname}/captures/album.png` });
+  // le temps passé avec lui est compté (une minute compte si la souris a bougé)
+  { const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
+    console.log('temps compté        ', st.jours === 1 && st.actif >= 1 ? 'OK ' : 'ÉCHEC', JSON.stringify(st), '|', await pg.evaluate(() => document.querySelector('#trouvTxt').textContent)); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();

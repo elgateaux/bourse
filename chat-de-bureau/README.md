@@ -3,7 +3,28 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.4.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0, 1.2.1 et 1.3.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.5.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.4.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.5 : des stickers à l'usage
+
+Plus Lilou passe de temps avec Ramsès, plus elle gagne de stickers.
+
+- **Ramsès compte le temps passé ensemble.** Une minute compte si la souris a bougé dans la minute (et, en mode fenêtre, si la page est visible). Il compte aussi les jours où elle était là, les caresses, les paquets ouverts et les lettres lues. Le tout est gardé dans `R.stats`, sur cet ordinateur.
+- **Les trouvailles.** Toutes les 30 minutes passées avec lui, 4 fois par jour au plus, il trouve un sticker. Soit il était assis dessus : il lève la patte et le sticker s'envole. Soit il s'ébroue et le sticker sort de sa fourrure. Le sticker se colle sur l'écran puis rejoint l'album. L'album affiche le temps restant avant la prochaine trouvaille.
+- **Les paliers**, 13 stickers à part dans l'album :
+  - 3 jours, 1 semaine, 1 mois et 100 jours avec lui ;
+  - 1, 10 et 50 heures ;
+  - 10, 100 et 500 caresses ;
+  - 5 et 20 lettres lues ;
+  - 7 paquets ouverts.
+
+  Les paliers non atteints montrent leur texte en gris, avec une jauge (« 37 sur 100 caresses »). Une fois atteint, le sticker jaillit de Ramsès et se colle sur l'écran. Les paliers d'un mois et de cent jours apportent aussi une lettre spéciale. Les plus longs sont brillants. Les paliers ne comptent pas pour « Album complet ».
+- **Réglages**, en haut du bloc « Au fil du temps passé avec lui » de `page/index.html` :
+  - `TROUVAILLE_MIN = 30` : minutes entre deux trouvailles ;
+  - `TROUVAILLE_MAX = 4` : trouvailles par jour au plus ;
+  - les paliers sont dans `STK`, avec `pal: [compteur, seuil]`.
+- **« Remettre l'album à zéro »** efface aussi les compteurs et les paliers.
+- **Correction** : un sticker large, avec sa pastille « nouveau » et sa rotation, pouvait dépasser de la bande du bureau. Chaque sticker est maintenant mesuré et gardé dans la scène.
 
 ## Nouveautés de la version 1.4 : pour Lilou
 
@@ -203,6 +224,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le cœur du triple-clic ;
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
   - pour Lilou : le sticker secret du cœur, le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le coffre à secrets ;
+  - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
