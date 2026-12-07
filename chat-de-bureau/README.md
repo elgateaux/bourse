@@ -3,7 +3,38 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.6.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.5.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.7.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.6.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.7 : un chat plus calme, des exploits et les lettres d'Alexis
+
+Demandes d'Alexis du 7 décembre 2026. Seul le chat au naturel change ; les costumes restent comme en 1.6.
+
+- **Un chat plus calme.** Nouveau réglage « Son rythme », dans la page de réglages :
+  - **Calme** (par défaut) : une scène (jouet, papillon, cache-cache, carton…) toutes les 4 à 9 minutes. Entre deux, il reste assis, fait le pain, fait sa toilette ou dort, trois fois plus longtemps qu'avant ; ses siestes durent huit fois plus. Deux fois sur trois, il reste sur place au lieu de se promener. Il réagit toujours aux clics et aux caresses, mais attend plus longtemps avant de rechasser ou de suivre le pointeur ;
+  - **Joueur** : une scène toutes les 1 à 4 minutes ;
+  - **Infatigable** : le rythme de la 1.6, sans pause.
+- **Quatre nouvelles scènes** (bouton « Essayer » dans le tableau des réactions) :
+  - **il réclame de l'attention**, seulement si la souris a bougé dans les 20 dernières secondes : il vient vers vous, « Mrrp ? », coucou, il se roule sur le dos. Une caresse ou un clic, et c'est un câlin ; sinon, il boude ;
+  - **sa gamelle est vide**, même condition : il la fixe, vous regarde, « Miaou ! ». Touchez la gamelle pour la remplir : il mange, ronronne et fait sa toilette ;
+  - **votre stylo rouge** traîne près de lui : il le regarde, vous regarde… et le pousse dans le vide, d'un coup de patte ;
+  - **la sieste au soleil** : un rayon se pose sur le bureau ; il va s'y coucher de tout son long, se retourne sur le dos, puis s'étire quand le soleil tourne.
+- **Porté par la peau du cou.** Soulevé au naturel, il ne garde plus sa pose : il fait des yeux ronds (le dessin `naturel-assis-surpris` de Lilou), pend un peu et se balance. Tenu plus de 2 secondes sans bouger, il prend l'air blasé (`naturel-assis-mi`, « … ») ; secoué, il refait des yeux ronds. Lâché, il tombe pattes écartées comme avant. Un dessin dédié, `naturel-porte.png`, le remplacera dès qu'il sera déposé dans `page/img/` (voir « Les dessins de Lilou »).
+- **38 exploits** : des stickers gagnés en faisant des choses avec lui, dans une nouvelle planche de l'album, « Les exploits ». Chaque carte dit comment le gagner ; une fois gagné : « Obtenu le 7 décembre, en le laissant faire une longue sieste sans le réveiller. » Le sticker jaillit de lui, se colle sur l'écran, et le bandeau le dit aussi. Les stickers des paquets disent de même « Obtenu le …, dans le paquet du jour » ou « dans une trouvaille ». Les boutons « Essayer » ne rapportent aucun exploit.
+  - sommeil et réveil : le laisser dormir 1 min 30 au moins ; le réveiller trois fois le même jour ;
+  - attention : l'ignorer quand il réclame ; le caresser ou cliquer à ce moment-là ; cinq caresses en deux minutes ; dix clics en une minute ;
+  - scènes : remplir sa gamelle ; le stylo rouge ; la sieste au soleil jusqu'au bout ; le papillon ; les cinq minutes de folie ; un éternuement ; le point rouge (3 fois) ; ses quatre jouets (boulette, plume, souris verte et rose) ; le regarder fixer le vide ; l'oiseau (2 fois) ; la souris qui le fait fuir ; cache-cache ;
+  - corps : dix bâillements ; cinq pétrissages ; un étirement en croissant ;
+  - pointeur : se faire attraper 5 fois ; lui échapper 5 fois ;
+  - portage : le porter tout en haut ; le glisser 10 fois ; changer son coin d'écran ;
+  - calendrier : après minuit ; avant 7 h ; une heure un dimanche ; sept jours de suite ; revenir après deux jours sans lui ;
+  - et les anciens secrets : le cœur du triple-clic, le bisou de chat, l'artiste (un bouton « Voir » des dessins à l'essai), Noël, le Nouvel An, la Saint-Valentin, l'album complet. Les secrets ne montrent qu'un indice avant d'être trouvés.
+- **Les stickers** sont les dessins de Lilou, avec des accessoires en pixel art posés par-dessus (lune, « z », soleil, gamelle, cœurs, couronne, pointeur, dragon, chapeau…). Ces accessoires sont des grilles de lettres (`PIXELS` dans `index.html`), une lettre par pixel. Aucune pose du chat n'est fabriquée. Un sticker dessiné à part (par exemple par Lilou, avec ChatGPT, à partir des poses des stickers d'une autre conversation) remplace l'assemblage : déposer `img/sticker-<id>.png` et ajouter l'id dans `DESSINS_STK`.
+- **Des clins d'œil pour Lilou** (Skull Panda, Amélie Nothomb, la romance, Fourth Wing), de temps en temps :
+  - nouveaux stickers des paquets : « Lecture du soir » (un livre de romance), « Boîte mystère » (Ramsès dans son carton, façon boîte surprise à collectionner), « Ramsès Nothomb » (chapeau noir et flûte de champagne) ;
+  - stickers renommés : « Hygiène de l'assassin » (la toilette), « Stupeur et tremblements » (caché devant la souris), « Métaphysique des tubes » (il fixe le vide), « Cavalier de dragon » (porté tout en haut, avec un dragon) ;
+  - des lettres (ci-dessous). Aucun personnage ni visuel de ces œuvres n'est reproduit.
+- **Les textes.** Supprimés : les textes de mes stickers, les « lettres » de nuit, de fête et de palier, le coffre à secrets et ses deux stickers (« LILOU ▲ +∞ % », « La pelote »). Restent le cœur du triple-clic, les bulles du chat et les phrases d'Alexis.
+- **Les lettres d'Alexis** arrivent environ toutes les demi-heures (25 à 35 minutes, la première 20 à 30 minutes après le lancement), toujours seulement si la souris a bougé dans la minute. Elles tournent dans l'ordre de `MOTS` : les cinq phrases d'Alexis (« Tu es la meilleure Lilou », « Tes élèves ne te méritent pas », « Lilou, l'empalé », « Alexis, l'empaleur », « Connasse, connasse, connasse »), « Je t'aime. », « Envoie-moi une photo de ton sourire. », des mots doux et des clins d'œil (« Si j'étais un dragon, je te choisirais. Sans hésiter. », « Stupeur et tremblements : moi, quand tu souris. », « Basgiath, c'est rien à côté d'un conseil de classe. »…). Toutes sont signées « Alexis ♥ ». Pour en ajouter ou en retirer : le tableau `MOTS`, dans `page/index.html`.
 
 ## Nouveautés de la version 1.6 : les lots 6 et 7 de Lilou
 
@@ -75,9 +106,8 @@ Des surprises pour Lilou, de la part d'Alexis. Le chat reste muet : seuls le ban
 - **Les jours de fête** : neige du 24 au 26 décembre, et quatre cœurs à chaque clic le 14 février.
 - **Pour modifier les textes**, dans `page/index.html` :
   - `MOTS` : les lettres, dans l'ordre (elles tournent ensuite en boucle) ;
-  - `MOTS_NUIT` et `MOTS_FETE` : la nuit, Noël, le Nouvel An et la Saint-Valentin ;
+  - (`MOTS_NUIT`, `MOTS_FETE` et `COFFRE` : supprimés en 1.7) ;
   - `DATES_PERSO` : vos dates à vous (anniversaire, rencontre), par exemple `{ jour: '06-21', mot: 'Joyeux anniversaire, mon cœur.' }`. Ce jour-là, la première lettre arrive au bout de 2 minutes ;
-  - `COFFRE` : les questions et les réponses acceptées (sans majuscules ni accents) ;
   - `STK` : les stickers. Le prénom d'Alexis est la valeur par défaut de `R.prenom`, en haut du script.
 - **« Remettre l'album à zéro »**, sous l'album : à utiliser après vos essais, avant d'offrir l'application.
 - **Corrections** :
@@ -176,6 +206,7 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-etire-croissant.png` | Couché sur le côté, le corps courbé en C et vrillé : 1 étirement sur 4 (à l'essai, se désactive dans les réglages). | Tête à gauche | oui (1.6) |
 | `naturel-attaque.png` | Accroupi, yeux grands ouverts : devant l'oiseau (à la place de `pain` aux yeux mi-clos) et avant de bondir sur une souris, et quand il chasse le pointeur. | Vers la droite | oui (1.6) |
 | `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`). | Vers la droite | oui (1.6) |
+| `naturel-porte.png` | Porté par la peau du cou : de face, les yeux ronds, les pattes qui pendent (à la place de `assis-surpris` quand on le soulève, 1.7). Le haut de l'image est la prise. | De face | non |
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
 | `naturel-cache-peur.png` | Caché derrière la barre des tâches, en tremblant (à la place de `naturel-cache`). Même cadrage que `naturel-cache.png`. | De face | non |
@@ -254,9 +285,10 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le rangement des objets quand on les interrompt ;
   - le cœur du triple-clic ;
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
-  - pour Lilou : le sticker secret du cœur, le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le coffre à secrets ;
+  - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
+  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, la gamelle remplie d'un clic, les 38 cartes des exploits (avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.

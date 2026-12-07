@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   // le chat est muet : on compte tout ce qui pourrait faire du son
   await pg.addInitScript(() => {
@@ -78,7 +78,9 @@ const { chromium } = require('playwright');
       await pg.mouse.move(bx, by, { steps: 5 });
       for (let i = 0; i < 8; i++) { await pg.mouse.move(bx + (i % 2 ? 30 : -30), by, { steps: 3 }); await pg.waitForTimeout(60); }
       const t = Date.now(); while (Date.now() - t < 3000) { const c = await cap(); if (/repéré votre pointeur/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
-      if (!vu) { await pg.mouse.move(5, 5); await pg.locator('#chat').click({ force: true }); await pg.waitForTimeout(5000); }
+      if (!vu) { await pg.mouse.move(5, 5);   // il dort ou il est occupé : on clique sur son image visible, puis on le laisse finir
+        const c = await pg.evaluate(() => { const l = [...document.querySelectorAll('#l1,#l2')].find(e => getComputedStyle(e).opacity > .5); const r = l && l.getBoundingClientRect(); return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
+        if (c) await pg.mouse.click(c.x, c.y); await pg.waitForTimeout(5000); }
     }
     console.log('chasse au pointeur    ', vu ? 'OK ' : 'ÉCHEC', vu, avant.length > 1 ? '(avant : ' + avant.join(' | ') + ')' : ''); await pg.mouse.move(5, 5); await pg.waitForTimeout(6000); }
   await ligne('Raccourci'); await pg.waitForTimeout(2500);
@@ -90,8 +92,14 @@ const { chromium } = require('playwright');
   console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());
   await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-coeur.png` });
   const album = () => pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau') || '{}').album || {});
-  console.log('sticker secret du cœur', (await album()).coeur ? 'OK' : 'ÉCHEC');
+  console.log('pas d\'exploit par « Essayer »', (await album()).coeur ? 'ÉCHEC' : 'OK');
   await pg.waitForTimeout(3000);
+  // un vrai triple clic sur lui : le sticker du cœur, et le bandeau qui dit comment elle l'a obtenu
+  const centre = () => pg.evaluate(() => { const l = [...document.querySelectorAll('#l1,#l2')].find(e => getComputedStyle(e).opacity > .5); const r = l.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * .45 }; });
+  { const c = await centre(); await pg.mouse.click(c.x, c.y, { clickCount: 3 }); const t = Date.now(); let a = '';
+    while (Date.now() - t < 14000) { a = await pg.evaluate(() => [...document.querySelectorAll('.annonce')].map(e => e.textContent).join(' ')); if ((await album()).coeur && /Obtenu en cliquant trois fois/.test(a)) break; await pg.waitForTimeout(200); }
+    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/exploit-coeur.png` });
+    console.log('exploit du cœur     ', (await album()).coeur && /Obtenu en cliquant trois fois/.test(a) ? 'OK ' : 'ÉCHEC', a); await pg.mouse.move(5, 5); await pg.waitForTimeout(4000); }
   // 7. pour Lilou : le paquet de stickers, la lettre d'Alexis, le coffre à secrets
   await ligne('Un paquet tombe du ciel'); { const t = Date.now(); let n = 0;
     while (Date.now() - t < 26000) { n = await pg.evaluate(() => document.querySelectorAll('.colle').length); if (n >= 3 && /carton/.test(await cap())) break; await pg.waitForTimeout(250); }
@@ -112,8 +120,6 @@ const { chromium } = require('playwright');
     await ligne('Toutes les 30 min'); const t = Date.now(); let c = '';
     while (Date.now() - t < 9000) { c = await cap(); if (/sticker (était|sous)|assis sur un sticker|fourrure/.test(c) && await total() > avant) break; await pg.waitForTimeout(200); }
     console.log('trouvaille          ', await total() > avant ? 'OK ' : 'ÉCHEC', c); await pg.waitForTimeout(4000); }
-  await pg.fill('#coffreR', 'Lilou'); await pg.click('#coffreF button'); await pg.waitForTimeout(400);
-  console.log('coffre à secrets    ', (await album()).artiste ? 'OK ' : 'ÉCHEC', await pg.evaluate(() => document.querySelector('#coffreM').textContent));
   await pg.locator('#albumSec').screenshot({ path: `${__dirname}/captures/album.png` });
   // les dessins à l'essai : activés par défaut, « Voir » les montre même désactivés, l'ancien ventre reste disponible
   { const vu = async (motif, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await pg.evaluate(m => [...document.querySelectorAll('#l1,#l2')].some(e => getComputedStyle(e).opacity > .5 && e.getAttribute('src').includes(m)), motif)) return true; await pg.waitForTimeout(100); } return false; };
@@ -123,10 +129,34 @@ const { chromium } = require('playwright');
     const R = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')));
     console.log('essais enregistrés  ', !R.croissant && !R.petrir && !R.ventreFin ? 'OK' : 'ÉCHEC');
     await pg.locator('[data-voir="croissant"]').click(); console.log('voir le croissant   ', await vu('naturel-etire-croissant.png', 6000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(3500);
+    console.log('sticker de l\'artiste', (await album()).artiste && !(await album()).croissant ? 'OK' : 'ÉCHEC');
     await pg.locator('[data-voir="petrir"]').click(); console.log('voir le pétrissage  ', await vu('naturel-petrit-', 8000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(6500);
     await pg.locator('[data-voir="ventre"]').click(); console.log('voir l\'ancien ventre', await vu('naturel-ventre-ancien.png', 8000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(1500);
     await pg.locator('[name=e-ventre][value=fin]').check(); console.log('nouveau ventre      ', await vu('naturel-ventre.png', 1500) ? 'OK' : 'ÉCHEC');
     await pg.locator('#e-croissant').check(); await pg.locator('#e-petrir').check(); await pg.waitForTimeout(3000); }
+  // 1.7 : son rythme, les nouvelles scènes, l'album des exploits, le portage
+  console.log('rythme par défaut   ', await pg.evaluate(() => document.querySelector('[name=rythme]:checked').value) === 'calme' ? 'OK' : 'ÉCHEC');
+  for (const [q, re, ms] of [['et réclame de l\'attention', /réclame de l'attention/, 9000], ['Votre stylo rouge', /stylo rouge traîne/, 6000], ['Un rayon de soleil', /rayon de soleil/, 6000]]) {
+    await ligne(q); const t = Date.now(); let vu = '';
+    while (Date.now() - t < ms) { const c = await cap(); if (re.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+    await pg.waitForTimeout(2500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-${q.split(' ').pop()}.png` });
+    console.log(q.padEnd(22), vu ? 'OK ' : 'ÉCHEC', vu, '| objets :', (await pg.evaluate(() => document.querySelectorAll('img.objet').length)));
+  }
+  await ligne('Sa gamelle est vide'); { const t = Date.now(); let gm = null, vu = '';
+    while (Date.now() - t < 12000 && !(gm = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(200);
+    await pg.waitForTimeout(3000); if (gm) await gm.click({ force: true });
+    while (Date.now() - t < 25000) { const c = await cap(); if (/Il mange/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+    await pg.waitForTimeout(1500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-gamelle.png` });
+    console.log('gamelle remplie     ', gm && vu ? 'OK ' : 'ÉCHEC', vu); await pg.waitForTimeout(8000); }
+  { const ex = await pg.evaluate(() => [...document.querySelectorAll('#exploits figure')].map(f => f.textContent));
+    console.log('album des exploits  ', ex.length === 38 && ex.some(t => /Le cœur.*Obtenu le .*cliquant trois fois/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes'); }
+  // porté par la peau du cou : les yeux ronds, puis l'air blasé
+  { await pg.locator('#apercu').scrollIntoViewIfNeeded(); await pg.waitForTimeout(500); const c = await centre(); await pg.mouse.move(c.x, c.y); await pg.mouse.down();
+    for (let i = 1; i <= 10; i++) { await pg.mouse.move(c.x, c.y - i * 16); await pg.waitForTimeout(30); }
+    await pg.waitForTimeout(300); const s1 = await src(); await pg.waitForTimeout(2800); const s2 = await src();
+    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/porte.png` });
+    await pg.mouse.up(); await pg.waitForTimeout(1500);
+    console.log('porté par le cou    ', /assis-surpris/.test(s1) && /assis-mi/.test(s2) ? 'OK ' : 'ÉCHEC', s1.split('/').pop(), '→', s2.split('/').pop()); }
   // le temps passé avec lui est compté (une minute compte si la souris a bougé)
   { const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
     console.log('temps compté        ', st.jours === 1 && st.actif >= 1 ? 'OK ' : 'ÉCHEC', JSON.stringify(st), '|', await pg.evaluate(() => document.querySelector('#trouvTxt').textContent)); }
