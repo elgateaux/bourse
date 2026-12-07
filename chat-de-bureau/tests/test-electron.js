@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs');
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
   // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur|baille|petrit-\d)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur)\.png/;
   const err = []; pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SONDE.test(m.location().url || '')) err.push(m.type() + ': ' + m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   await pg.waitForTimeout(5000);
   const etat = async () => ({

@@ -183,6 +183,17 @@ html.bureau #scene{bottom:0}
 .case .neuf{position:absolute;left:6px;top:6px;margin:0}
 .case .rar{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--encre2)}
 .case .rar.b{background:linear-gradient(90deg,#d64fb0,#3aa9d8,#d4a200);-webkit-background-clip:text;background-clip:text;color:transparent}
+.essais{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.essai{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--trait);border-radius:14px;background:var(--carte)}
+.essai>img{height:84px;width:auto;flex:none}
+.essai .duo{display:flex;flex-direction:column;gap:6px;flex:none}
+.essai .duo img{height:52px;width:auto}
+.essai h3{margin:0 0 4px;font-size:16px}
+.essai p{margin:0 0 8px;font-size:14px;line-height:1.4;color:var(--encre2)}
+.essai label{display:inline-flex;align-items:center;gap:6px;margin-right:12px;font-weight:700;cursor:pointer}
+.essai input{accent-color:var(--tomate);width:18px;height:18px}
+.essai .btn{min-height:36px;padding:0 14px;vertical-align:middle}
+.essai label{vertical-align:middle}
 .stk.t-palier{background:linear-gradient(#fff6d8,#f3d891);color:#6b3a00;border-radius:8px;box-shadow:inset 0 0 0 2px #6b3a00}
 .case .rar.p{color:#a26a00}
 .case .mini{display:block;width:78%;height:6px;border-radius:999px;background:var(--trait);overflow:hidden}
@@ -239,6 +250,27 @@ html.bureau #scene{bottom:0}
   <p id="cap">Chargement des images…</p>
   <div id="tenues"></div>
 </nav>
+<section class="bloc vitrine" id="essais" aria-labelledby="t-essais">
+  <h2 id="t-essais">Les dessins à l'essai</h2>
+  <p>De nouveaux dessins de Lilou, à garder ou non. Chaque choix s'applique tout de suite et se change quand on veut&#8239;; «&#8239;Voir&#8239;» joue la scène dans l'aperçu.</p>
+  <div class="essais">
+    <div class="essai">
+      <img src="img/naturel-etire-croissant.png" alt="">
+      <div><h3>L'étirement en croissant</h3><p>Une fois sur quatre quand il s'étire&#8239;; sinon, l'étirement d'avant.</p>
+        <label><input type="checkbox" id="e-croissant"> Activé</label> <button class="btn sec" type="button" data-voir="croissant">Voir</button></div>
+    </div>
+    <div class="essai">
+      <img src="img/naturel-petrit-1.png" alt="">
+      <div><h3>Le pétrissage</h3><p>Avant de s'endormir, une fois sur deux sous les caresses, et parfois juste comme ça.</p>
+        <label><input type="checkbox" id="e-petrir"> Activé</label> <button class="btn sec" type="button" data-voir="petrir">Voir</button></div>
+    </div>
+    <div class="essai">
+      <span class="duo"><img src="img/naturel-ventre.png" alt="Nouveau dessin"><img src="img/naturel-ventre-ancien.png" alt="Ancien dessin"></span>
+      <div><h3>Sur le dos</h3><p>Quand il réclame des caresses, ou qu'il les reçoit.</p>
+        <label><input type="radio" name="e-ventre" value="fin"> Nouveau, plus fin</label><label><input type="radio" name="e-ventre" value="ancien"> Ancien</label> <button class="btn sec" type="button" data-voir="ventre">Voir</button></div>
+    </div>
+  </div>
+</section>
 <section class="bloc vitrine album" id="albumSec" aria-labelledby="t-album">
   <h2 id="t-album">L'album de Lilou <b class="ci" aria-hidden="true"></b></h2>
   <p id="albumTxt"></p>
@@ -315,7 +347,7 @@ const TAILLES = { petit: .42, moyen: .58, grand: .78 };
 const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 };
 
 const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
-const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre' }, lire());
+const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true }, lire());
 if (!NOMS[R.tenue]) R.tenue = 'naturel';
 let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
 const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} };
@@ -326,17 +358,22 @@ function charge(id) {
   return PROM[id];
 }
 /* Images ajoutées après coup (dessins de Lilou) : prises si le fichier est là, sinon l'ancienne image sert de secours. */
-const NEUVES = ['naturel-dort-rond', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2',
+const NEUVES = ['naturel-dort-rond', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
   'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
+/* Dessins à l'essai : Lilou n'a pas encore tranché. Chacun se règle dans la fenêtre de réglages, section « Les dessins à l'essai »
+   (R.croissant, R.petrir, R.ventreFin). CROISSANT : part des étirements faits en croissant quand il est activé (sinon, l'ancien). */
+const CROISSANT = .25;
+let voir = null;   // bouton « Voir » des réglages : montre le dessin même s'il est désactivé
+const essai = id => !!R[id] || voir === id;
 /* Poses du chat au naturel qui n'existent que si leur dessin est arrivé ; dessinées tournées vers la droite, comme la marche */
 const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2'];
-const aPose = p => porte === 'naturel' && !!neuve(`naturel-${p}`);
+const aPose = p => porte === 'naturel' && (!p.startsWith('petrit') || essai('petrir')) && !!neuve(`naturel-${p}`);
 /* Les mêmes, dessinées de face comme « assis » : jamais retournées */
 const DE_FACE = ['baille', 'petrit-1', 'petrit-2'];
-let croissant = false;   // étirement : l'ancien, ou le croissant s'il existe (tiré au sort à chaque fois)
-const imgDe = p => (porte === 'naturel' && (p === 'boule' ? neuve('naturel-dort-rond') : p === 'etire' && croissant ? neuve('naturel-etire-croissant') : null)) || IM[`${porte}-${p}`];
+let croissant = false;   // étirement : l'ancien, ou le croissant s'il existe et qu'il est activé (tiré au sort à chaque fois)
+const imgDe = p => (porte === 'naturel' && (p === 'boule' ? neuve('naturel-dort-rond') : p === 'etire' && croissant ? neuve('naturel-etire-croissant') : p === 'ventre' && !R.ventreFin ? neuve('naturel-ventre-ancien') : null)) || IM[`${porte}-${p}`];
 /* Marche dessinée à part (Lilou) : son cadre est plus large que celui de « marche ». On recale chaque image pour que la
    tête reste à la même place : bout du nez (bord droit, sans les moustaches) aligné sur celui de « marche ». La série
    garde ses positions relatives : un seul décalage pour ses 4 images. */
@@ -584,7 +621,7 @@ const TR = {
 const attenteMs = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
 async function poser(p, how) {
   p = versTenue(p);
-  if (p === 'etire' && pose !== 'etire') croissant = Math.random() < .5;
+  if (p === 'etire' && pose !== 'etire') croissant = voir === 'croissant' || (R.croissant && Math.random() < CROISSANT);
   const de = pose, t = ++tok;
   arret();
   if (de === null || RM || how === 'net') { setImg(L[vis], p); pose = p; trans = false; respire(); return; }
@@ -673,7 +710,7 @@ function cible(ou) {
 }
 function choisir() {
   const actif = performance.now() - dernierMvt < 20000;
-  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))));
+  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')));
   const poids = a => a.w * (nuit() ? (a.id === 'dort' ? 3 : a.id === 'piquer' ? 2 : a.id === 'folie' ? .5 : 1) : 1);
   let t = pool.reduce((s, a) => s + poids(a), 0) * Math.random();
   for (const a of pool) if ((t -= poids(a)) < 0) return a;
@@ -1244,7 +1281,7 @@ async function papillon(g) {
   action = 'assis'; await attendre(1200, g);
 }
 
-/* Dessins à venir (Lilou) : le bâillement, le pétrissage. Sans eux, ces scènes ne sont pas proposées. */
+/* Dessins de Lilou : le bâillement, le pétrissage (à l'essai, désactivable). Sans leur dessin, ces scènes ne sont pas proposées. */
 async function bailler(g) {
   if (!aPose('baille')) return;
   const de = pose === 'pain' ? 'pain' : 'assis';
@@ -1957,7 +1994,7 @@ function texteSticker(s) {
     pelote: 'Pelote ? Non merci.', noel: `Joyeux Noël, ${LILOU}`, nouvelan: 'Bonne année !', valentin: `Ma Valentine${COEUR_IN}`, complet: '★ Album complet ★' }[s.t] || s.mot || s.nom;
 }
 const brille = s => s.rar === 'b' || s.id === 'complet' || !!s.holo;
-const srcSticker = s => (s.im === '@coeur' ? srcCoeur() : `img/${s.im}.png`);
+const srcSticker = s => (s.im === '@coeur' ? srcCoeur() : s.im === 'naturel-ventre' && !R.ventreFin ? 'img/naturel-ventre-ancien.png' : `img/${s.im}.png`);
 /* h : hauteur d'un chat en px ; fs : taille du texte des stickers en texte */
 function htmlSticker(s, h, fs) {
   const reflet = m => (brille(s) ? `<i class="reflet"${m ? ` style="-webkit-mask-image:url('${m}');mask-image:url('${m}')"` : ''}></i>` : '');
@@ -2270,6 +2307,37 @@ setInterval(() => {
   e.style.setProperty('--h', H + 20 + 'px'); e.style.setProperty('--d', rnd([-30, 30]) + 'px');
   scene.appendChild(e); setTimeout(() => e.remove(), t * 1000);
 }, 650);
+
+/* ----- Les dessins à l'essai : interrupteurs et « Voir » ----- */
+function majEssais() {
+  $('#e-croissant').checked = !!R.croissant; $('#e-petrir').checked = !!R.petrir;
+  document.querySelectorAll('[name=e-ventre]').forEach(e => { e.checked = (e.value === 'fin') === !!R.ventreFin; });
+}
+$('#e-croissant').addEventListener('change', e => { R.croissant = e.target.checked; sauver(); });
+$('#e-petrir').addEventListener('change', e => { R.petrir = e.target.checked; sauver(); });
+document.querySelectorAll('[name=e-ventre]').forEach(e => e.addEventListener('change', () => {
+  R.ventreFin = e.value === 'fin'; sauver();
+  if (pose === 'ventre') setImg(L[vis], 'ventre');
+  majAlbum();
+}));
+function voirEssai(id) {
+  auNaturel(async g => {
+    voir = id;
+    try {
+      if (id === 'croissant') {
+        if (pose === 'etire') { await poser('assis'); if (g !== gen) return; }
+        await poser('etire'); dire('Il s\'étire en croissant.');
+        if (!await attendre(2800, g)) return;
+        await poser('assis');
+      } else if (id === 'petrir') {
+        await petrir(g, 5000); if (g !== gen) return;
+        await poser('pain'); action = 'pain'; dire('Il a fini ses petits pains.'); await attendre(1200, g);
+      } else await agir(ACTS.find(a => a.id === 'ventre'), g);
+    } finally { if (voir === id) voir = null; }
+  });
+}
+document.querySelectorAll('[data-voir]').forEach(b => b.addEventListener('click', () => voirEssai(b.dataset.voir)));
+majEssais();
 
 /* ----- Au fil du temps passé avec lui : des trouvailles et des paliers ----- */
 /* Ramsès compte les minutes passées ensemble (une minute compte si la souris a bougé) et les jours où elle était là.
@@ -2612,7 +2680,8 @@ const REACTIONS = [
   ['De temps en temps', 'Un point rouge sur la barre des tâches : il le guette, bondit, le rate, le cherche partout et finit par regarder sous ses pattes.', () => reagir(laser)],
   ['De temps en temps (au naturel)', 'Un papillon : il le suit de la tête, d\'un côté puis de l\'autre, tente un coup de patte, saute pour l\'attraper… et le rate.', () => auNaturel(papillon)],
   ['De temps en temps (au naturel)', 'Il se roule sur le dos et se tortille : il réclame des caresses.', () => auNaturel(g => agir(ACTS.find(a => a.id === 'ventre'), g))],
-  ['Avec les prochains dessins de Lilou (au naturel)', 'Il bâillera en piquant du nez et au réveil ; il pétrira avant de s\'endormir et sous vos caresses.', null],
+  ['Avant de s\'endormir, et sous vos caresses (au naturel)', 'Il pétrit ses petits pains, les yeux mi-clos. Se désactive dans «\u202fLes dessins à l\'essai\u202f», plus bas.', () => voirEssai('petrir')],
+  ['En piquant du nez, et au réveil (au naturel)', 'Il bâille, la gueule grande ouverte, puis cligne lentement des yeux.', () => auNaturel(async g => { await poser(pose === 'pain' ? 'pain' : 'assis'); if (g === gen) await bailler(g); })],
   ['Très rarement (toutes les 3 h en moyenne)', 'Un oiseau se pose : il se tapit, le fixe, les yeux grands ouverts, et claque des mâchoires (« kr-kr-kr »), puis râle contre le vilain oiseau (« Mrrrr… »).', () => reagir(oiseau)],
   ['Très rarement (toutes les 3 h en moyenne)', 'Une souris passe : il a très peur, se sauve et se cache en tremblant jusqu\'à ce qu\'elle parte.', () => reagir(souris)],
   ['Raccourci Alt+Maj+C', 'Il plonge derrière la barre des tâches, ou en ressort.', () => basculer()],

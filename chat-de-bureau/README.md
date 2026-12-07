@@ -3,7 +3,36 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.5.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.4.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.6.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.5.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.6 : les lots 6 et 7 de Lilou
+
+Sept nouveaux dessins de Lilou, déposés tels quels dans `page/img/`.
+
+- **Il attaque** (`naturel-attaque`) : devant l'oiseau, avant de bondir sur ses souris en jouet et quand il chasse le pointeur.
+- **Il bondit** (`naturel-bond`) : sur ses souris, sur le pointeur, dans le carton et pour en sortir.
+- **Il bâille** (`naturel-baille`, gardé tel quel) : en piquant du nez, au réveil, après l'étirement, et de temps en temps. Nouvelle ligne « Essayer » dans le tableau des réactions.
+- **Il pétrit** (`naturel-petrit-1` et `-2`, en alternance toutes les 300 ms) : avant de s'endormir, une fois sur deux sous les caresses, et parfois juste comme ça.
+- **L'étirement en croissant** (`naturel-etire-croissant`) : 1 étirement sur 4. Les 3 autres gardent l'étirement d'avant.
+- **Sur le dos, plus fin** (`naturel-ventre`) : il remplace l'ancien dessin, gardé à côté sous le nom `naturel-ventre-ancien.png`.
+
+**Les dessins à l'essai.** Lilou hésite pour le croissant, le pétrissage et le ventre. Une section « Les dessins à l'essai » des réglages, juste avant l'album, permet de trancher sans toucher au code :
+
+| Dessin | Réglage | Par défaut | Désactivé |
+|---|---|---|---|
+| Croissant | Case « Activé » | 1 étirement sur 4 | Toujours l'ancien étirement |
+| Pétrissage | Case « Activé » | Activé | Il ne pétrit plus : il s'endort directement |
+| Sur le dos | « Nouveau, plus fin » ou « Ancien » | Nouveau | L'ancien dessin, partout (sticker de l'album compris) |
+
+Chaque choix s'applique tout de suite et reste enregistré sur l'ordinateur (`R.croissant`, `R.petrir`, `R.ventreFin`). Le bouton « Voir » joue la scène dans l'aperçu, même si le dessin est désactivé. La part du croissant se règle avec `CROISSANT = .25` dans `page/index.html`.
+
+Pour revenir en arrière pour de bon dans le code :
+- le croissant ou le pétrissage : décocher la case suffit ; on peut aussi retirer le fichier de `page/img/`, la scène est alors sautée ;
+- le ventre : remettre `naturel-ventre-ancien.png` à la place de `naturel-ventre.png` (ou reprendre l'ancien fichier dans l'historique git).
+
+**Pas encore reçus** (annoncés, mais absents de l'archive des lots 6 et 7) : le lot 4, la peur de la souris (`naturel-peur`, `naturel-course-1` et `-2`, `naturel-cache-peur`), et le lot 5, les yeux redessinés (`naturel-assis-mi`, `-ferme`, `-surpris`, `naturel-pain-mi`, `-ferme`). Le code les attend : il suffira de les déposer dans `page/img/`. Ceux du lot 5 écraseront les versions générées. Le regard mi-clos d'`assis` sert déjà à la bouderie.
+
+**Tests.** La chasse au pointeur réessaie si le chat dort ou est occupé : avec le pétrissage et le bâillement, il a plus souvent quelque chose à faire au moment du test.
 
 ## Nouveautés de la version 1.5 : des stickers à l'usage
 
@@ -111,7 +140,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 130 images. |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 137 images. |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -144,14 +173,16 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-dort-rond.png` | Sommeil : roulé en boule, une patte sur les yeux (remplace `boule`). | Tête à gauche | oui |
 | `jouet-souris-verte.png`, `jouet-souris-rose.png`, `jouet-papier.png`, `jouet-plume.png` | Ses jouets (largeur à l'écran : `LARG` dans `index.html`). | Nez des souris à droite, plume à plat | oui |
 | `carton-vide.png`, `carton-saut.png`, `carton-oreilles.png`, `carton-tete.png` | Le carton, chat et carton dessinés ensemble, tous les 4 sur le même cadre. Il faut les 4 ; sinon, l'ancienne version en calques. | Saut dessiné pour un chat qui arrive par la droite (retourné sinon) | oui |
-| `naturel-etire-croissant.png` | Couché sur le côté, le corps courbé en C et vrillé : en alternance avec l'étirement actuel. | Tête à gauche | non |
-| `naturel-attaque.png` | Accroupi, yeux grands ouverts : devant l'oiseau (à la place de `pain` aux yeux mi-clos) et avant de bondir sur une souris. | Vers la droite | non |
-| `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`). | Vers la droite | non |
+| `naturel-etire-croissant.png` | Couché sur le côté, le corps courbé en C et vrillé : 1 étirement sur 4 (à l'essai, se désactive dans les réglages). | Tête à gauche | oui (1.6) |
+| `naturel-attaque.png` | Accroupi, yeux grands ouverts : devant l'oiseau (à la place de `pain` aux yeux mi-clos) et avant de bondir sur une souris, et quand il chasse le pointeur. | Vers la droite | oui (1.6) |
+| `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`). | Vers la droite | oui (1.6) |
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
 | `naturel-cache-peur.png` | Caché derrière la barre des tâches, en tremblant (à la place de `naturel-cache`). Même cadrage que `naturel-cache.png`. | De face | non |
-| `naturel-baille.png` | Assis, comme `assis`, les yeux fermés et la gueule grande ouverte : il bâille en piquant du nez, au réveil et après l'étirement (1.3). Sans lui, ces bâillements sont sautés. | De face | non |
-| `naturel-petrit-1.png`, `naturel-petrit-2.png` | Il pétrit : assis de face, les yeux mi-clos, une patte avant levée, puis l'autre (il faut les deux). Avant de s'endormir et sous les caresses (1.3). Sans eux, il ne pétrit pas. | De face | non |
+| `naturel-baille.png` | Assis, comme `assis`, les yeux fermés et la gueule grande ouverte : il bâille en piquant du nez, au réveil et après l'étirement (1.3). Sans lui, ces bâillements sont sautés. | De face | oui (1.6) |
+| `naturel-petrit-1.png`, `naturel-petrit-2.png` | Il pétrit : assis de face, les yeux mi-clos, une patte avant levée, puis l'autre (il faut les deux). Avant de s'endormir et sous les caresses (1.3). Sans eux, il ne pétrit pas. À l'essai : se désactive dans les réglages. | De face | oui (1.6) |
+| `naturel-ventre.png` | Sur le dos, plus fin : il réclame des caresses, il attrape la plume. Remplace l'ancien, gardé sous le nom `naturel-ventre-ancien.png` (au choix dans les réglages). | Tête à gauche | oui (1.6) |
+| `naturel-assis-mi.png`, `-ferme`, `-surpris`, `naturel-pain-mi.png`, `-ferme` | Les yeux redessinés à la main (lot 5) : mêmes cadres que `assis` (192 × 216) et `pain` (221 × 161). Ils écrasent les versions générées par `clignement.py` et `surpris.py`. | De face | non |
 
 La marche dessinée à part a un cadre plus large que l'image `marche`. Au chargement, la page recale chaque image : le bout du nez, sans les moustaches, est aligné sur celui de `marche`, et la tête ne saute pas quand il se met à marcher. `images/pattes/exporter_marches.py` ne réécrit pas ces marches dessinées ; il les reconnaît à leur cadre (`--force` les écraserait). Les originaux reçus sont aussi dans l'historique git.
 
@@ -225,6 +256,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
   - pour Lilou : le sticker secret du cœur, le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le coffre à secrets ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
+  - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.

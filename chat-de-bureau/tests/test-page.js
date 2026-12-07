@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur|baille|petrit-\d)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   // le chat est muet : on compte tout ce qui pourrait faire du son
   await pg.addInitScript(() => {
@@ -69,12 +69,18 @@ const { chromium } = require('playwright');
   }
   // le vrai pointeur qui frétille au ras de la barre des tâches : il le chasse
   await ligne('Raccourci'); await pg.waitForTimeout(2500); await ligne('Raccourci'); await pg.waitForTimeout(4000);
-  { const sc = await pg.locator('#scene').boundingBox(), cx = await pg.evaluate(() => parseFloat(document.querySelector('#chat').style.left));
-    const bx = sc.x + cx + (cx > sc.width / 2 ? -200 : 200), by = sc.y + sc.height - 30;
-    await pg.mouse.move(bx, by, { steps: 5 });
-    for (let i = 0; i < 8; i++) { await pg.mouse.move(bx + (i % 2 ? 30 : -30), by, { steps: 3 }); await pg.waitForTimeout(60); }
-    const t = Date.now(); let vu = ''; while (Date.now() - t < 3000) { const c = await cap(); if (/repéré votre pointeur/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
-    console.log('chasse au pointeur    ', vu ? 'OK ' : 'ÉCHEC', vu); await pg.mouse.move(5, 5); await pg.waitForTimeout(6000); }
+  // (un chat endormi ou occupé ne chasse pas : on réessaie après l'avoir laissé finir, en notant ce qu'il faisait)
+  { let vu = '', avant = [];
+    for (let essai = 0; essai < 3 && !vu; essai++) {
+      const sc = await pg.locator('#scene').boundingBox(), cx = await pg.evaluate(() => parseFloat(document.querySelector('#chat').style.left));
+      const bx = sc.x + cx + (cx > sc.width / 2 ? -200 : 200), by = sc.y + sc.height - 30;
+      avant.push(await cap() + ' / ' + await pg.evaluate(() => [...document.querySelectorAll('#l1,#l2')].filter(e => getComputedStyle(e).opacity > .5).map(e => e.getAttribute('src').split('/').pop()).join()));
+      await pg.mouse.move(bx, by, { steps: 5 });
+      for (let i = 0; i < 8; i++) { await pg.mouse.move(bx + (i % 2 ? 30 : -30), by, { steps: 3 }); await pg.waitForTimeout(60); }
+      const t = Date.now(); while (Date.now() - t < 3000) { const c = await cap(); if (/repéré votre pointeur/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+      if (!vu) { await pg.mouse.move(5, 5); await pg.locator('#chat').click({ force: true }); await pg.waitForTimeout(5000); }
+    }
+    console.log('chasse au pointeur    ', vu ? 'OK ' : 'ÉCHEC', vu, avant.length > 1 ? '(avant : ' + avant.join(' | ') + ')' : ''); await pg.mouse.move(5, 5); await pg.waitForTimeout(6000); }
   await ligne('Raccourci'); await pg.waitForTimeout(2500);
   console.log('après interruption : objets temporaires', await pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => !e.src.includes('jouet')).length), ', chat visible :', await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden'));
   await ligne('Raccourci'); await pg.waitForTimeout(3500);
@@ -109,6 +115,18 @@ const { chromium } = require('playwright');
   await pg.fill('#coffreR', 'Lilou'); await pg.click('#coffreF button'); await pg.waitForTimeout(400);
   console.log('coffre à secrets    ', (await album()).artiste ? 'OK ' : 'ÉCHEC', await pg.evaluate(() => document.querySelector('#coffreM').textContent));
   await pg.locator('#albumSec').screenshot({ path: `${__dirname}/captures/album.png` });
+  // les dessins à l'essai : activés par défaut, « Voir » les montre même désactivés, l'ancien ventre reste disponible
+  { const vu = async (motif, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await pg.evaluate(m => [...document.querySelectorAll('#l1,#l2')].some(e => getComputedStyle(e).opacity > .5 && e.getAttribute('src').includes(m)), motif)) return true; await pg.waitForTimeout(100); } return false; };
+    const defaut = await pg.evaluate(() => [document.querySelector('#e-croissant').checked, document.querySelector('#e-petrir').checked, document.querySelector('[name=e-ventre]:checked').value].join(' '));
+    console.log('essais par défaut   ', defaut === 'true true fin' ? 'OK ' : 'ÉCHEC', defaut);
+    await pg.locator('#e-croissant').uncheck(); await pg.locator('#e-petrir').uncheck(); await pg.locator('[name=e-ventre][value=ancien]').check();
+    const R = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')));
+    console.log('essais enregistrés  ', !R.croissant && !R.petrir && !R.ventreFin ? 'OK' : 'ÉCHEC');
+    await pg.locator('[data-voir="croissant"]').click(); console.log('voir le croissant   ', await vu('naturel-etire-croissant.png', 6000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(3500);
+    await pg.locator('[data-voir="petrir"]').click(); console.log('voir le pétrissage  ', await vu('naturel-petrit-', 8000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(6500);
+    await pg.locator('[data-voir="ventre"]').click(); console.log('voir l\'ancien ventre', await vu('naturel-ventre-ancien.png', 8000) ? 'OK' : 'ÉCHEC'); await pg.waitForTimeout(1500);
+    await pg.locator('[name=e-ventre][value=fin]').check(); console.log('nouveau ventre      ', await vu('naturel-ventre.png', 1500) ? 'OK' : 'ÉCHEC');
+    await pg.locator('#e-croissant').check(); await pg.locator('#e-petrir').check(); await pg.waitForTimeout(3000); }
   // le temps passé avec lui est compté (une minute compte si la souris a bougé)
   { const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
     console.log('temps compté        ', st.jours === 1 && st.actif >= 1 ? 'OK ' : 'ÉCHEC', JSON.stringify(st), '|', await pg.evaluate(() => document.querySelector('#trouvTxt').textContent)); }
