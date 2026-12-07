@@ -3472,6 +3472,11 @@ function obtenu(s) {
 }
 /* Le bouton sous chaque sticker obtenu : une image PNG du sticker, à garder ou à envoyer */
 const boutonImage = s => `<button class="lien sauve" type="button" data-sauve="${s.id}" title="Une image PNG du sticker, avec son contour blanc">${pourAlexis() ? `Envoyer à ${LILOU}` : 'Enregistrer l\'image'}</button>`;
+// Dans la page en ligne, un fichier passe par la permission « downloads » ;
+// dans l'appli Windows (chat:) ou un navigateur ordinaire, par un simple lien.
+const VUE = !!(window.claude && window.claude.use) && location.protocol !== 'chat:';
+let DL = null;
+if (VUE) window.claude.use('downloads').then(x => { DL = x; }, () => {});
 const charger = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 async function imageSticker(s) {
   const P = 26, rayon = 9;                     // marge, épaisseur du contour blanc
@@ -3529,6 +3534,8 @@ async function imageSticker(s) {
   fc.shadowColor = 'rgba(0,0,0,.28)'; fc.shadowBlur = 10; fc.shadowOffsetY = 4; fc.drawImage(O, 0, 0);
   fc.shadowColor = 'transparent'; fc.drawImage(A, 0, 0);
   const blob = await new Promise(res => F.toBlob(res, 'image/png'));
+  if (DL) { await DL.save({ filename: `ramses-${s.id}.png`, data: blob }); return F; }
+  if (VUE) throw { code: 'unavailable' };
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(blob); lien.download = `ramses-${s.id}.png`;
   document.body.appendChild(lien); lien.click(); lien.remove();
@@ -3539,7 +3546,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-sauve]');
   if (!b) return;
   const s = stk(b.dataset.sauve);
-  if (s && R.album[s.id]) imageSticker(s).catch(() => { b.textContent = 'Image impossible, désolé'; });
+  if (s && R.album[s.id]) imageSticker(s).catch(e => { if (!e || e.code !== 'declined') b.textContent = 'Image impossible ici, désolé'; });
 });
 function carte(s, neufs) {
   const a = R.album[s.id], cache = !a && s.secret;

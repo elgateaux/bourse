@@ -37,6 +37,14 @@ const path = require('path'), fs = require('fs');
   await pg2.click('#transitions button[data-d="pas4"]'); await pg2.waitForTimeout(9000);
   const vus = new Set(); for (let i = 0; i < 40; i++) { vus.add(await pg2.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e && (e.getAttribute('src') + (e.style.marginLeft ? ' recalée ' + e.style.marginLeft : '')); })); await pg2.waitForTimeout(40); }
   console.log('   images vues pendant la démo', [...vus].join(' '));
+  // 2 bis. « Enregistrer l'image » d'un sticker de l'album : le PNG arrive dans Images › Ramsès, sans fenêtre de dialogue
+  { const img = path.join(ud, 'Images'), rep = path.join(img, 'Ramsès');
+    await app.evaluate(({ app }, d) => { app.setPath('pictures', d); }, img);
+    const id = await pg2.evaluate(() => { const b = document.querySelector('[data-sauve]'); if (b) b.click(); return b && b.dataset.sauve; });
+    let f = []; const t = Date.now(); while (Date.now() - t < 10000) { try { f = fs.readdirSync(rep).filter(n => n.endsWith('.png')); } catch (e) {} if (f.length) break; await pg2.waitForTimeout(250); }
+    await pg2.waitForTimeout(800);
+    const taille = f.length ? fs.statSync(path.join(rep, f[0])).size : 0;
+    console.log("2 bis. enregistrer l'image", f.length && taille > 2000 ? 'OK ' : 'ÉCHEC', id, f.join(' '), taille + ' octets'); }
   // 3. bouton « Remettre le chat sur le bureau »
   const p3 = app.waitForEvent('window');
   await pg2.click('#activer');

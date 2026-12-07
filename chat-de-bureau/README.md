@@ -58,7 +58,7 @@ Couper un thème coupe aussi sa scène.
 
 - **Nouveaux paliers** : « Premier sticker », « Ramsès a dormi 8 heures » (ses siestes, cumulées), « Copains », « Meilleurs amis » et « Inséparables » (la jauge d'amitié). « 100 caresses » existait déjà. Nouvel exploit : « Chasseur de poisson doré » (cinq poissons touchés), et quatre clins d'œil : « Le six », « Le meilleur marque-page », « Jour de repos », « Vers la Lune ».
 - **Paillettes** : chaque nouveau sticker qui se colle sur l'écran jaillit avec des paillettes (dorées pour Ramsès roi). Le cœur du triple-clic finit en pluie de cœurs.
-- **Enregistrer l'image** : sous chaque sticker obtenu de l'album, un bouton enregistre une image PNG du sticker, avec son contour blanc, ses accessoires et son reflet (`ramses-<id>.png`). Pour Alexis, le bouton s'appelle « Envoyer à Lilou ».
+- **Enregistrer l'image** : sous chaque sticker obtenu de l'album, un bouton enregistre une image PNG du sticker, avec son contour blanc, ses accessoires et son reflet (`ramses-<id>.png`). Pour Alexis, le bouton s'appelle « Envoyer à Lilou ». Dans la page en ligne, une fenêtre demande d'abord de confirmer l'enregistrement du fichier ; dans l'appli Windows, l'image va directement dans Images › Ramsès, et ce dossier s'ouvre.
 
 ### Les clins d'œil, par catégorie
 
@@ -395,5 +395,6 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le passage aux réglages et le retour ;
   - la marche en 4 temps ;
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
+  - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - le raccourci Alt+Maj+C.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.

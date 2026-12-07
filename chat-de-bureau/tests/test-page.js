@@ -71,7 +71,7 @@ const { chromium } = require('playwright');
   await ligne('Raccourci'); await pg.waitForTimeout(2500); await ligne('Raccourci'); await pg.waitForTimeout(4000);
   // (un chat endormi ou occupé ne chasse pas : on réessaie après l'avoir laissé finir, en notant ce qu'il faisait)
   { let vu = '', avant = [];
-    for (let essai = 0; essai < 3 && !vu; essai++) {
+    for (let essai = 0; essai < 6 && !vu; essai++) {   // 1.8 : paquet du jour, phrase du soir ou scène peuvent l'occuper
       const sc = await pg.locator('#scene').boundingBox(), cx = await pg.evaluate(() => parseFloat(document.querySelector('#chat').style.left));
       const bx = sc.x + cx + (cx > sc.width / 2 ? -200 : 200), by = sc.y + sc.height - 30;
       avant.push(await cap() + ' / ' + await pg.evaluate(() => [...document.querySelectorAll('#l1,#l2')].filter(e => getComputedStyle(e).opacity > .5).map(e => e.getAttribute('src').split('/').pop()).join()));
@@ -80,7 +80,7 @@ const { chromium } = require('playwright');
       const t = Date.now(); while (Date.now() - t < 3000) { const c = await cap(); if (/repéré votre pointeur/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
       if (!vu) { await pg.mouse.move(5, 5);   // il dort ou il est occupé : on clique sur son image visible, puis on le laisse finir
         const c = await pg.evaluate(() => { const l = [...document.querySelectorAll('#l1,#l2')].find(e => getComputedStyle(e).opacity > .5); const r = l && l.getBoundingClientRect(); return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
-        if (c) await pg.mouse.click(c.x, c.y); await pg.waitForTimeout(5000); }
+        if (c) await pg.mouse.click(c.x, c.y); await pg.waitForTimeout(7000); }
     }
     console.log('chasse au pointeur    ', vu ? 'OK ' : 'ÉCHEC', vu, avant.length > 1 ? '(avant : ' + avant.join(' | ') + ')' : ''); await pg.mouse.move(5, 5); await pg.waitForTimeout(6000); }
   await ligne('Raccourci'); await pg.waitForTimeout(2500);
@@ -175,12 +175,12 @@ const { chromium } = require('playwright');
   await ligne('Une partie de 30 secondes'); { const t = Date.now(); let touches = 0, essais = 0;
     while (Date.now() - t < 29000) {
       const bb = await pg.evaluate(() => { const f = [...document.querySelectorAll('#scene img.objet.clic')].find(e => e.getBoundingClientRect().width > 0 && parseFloat(e.style.bottom) > 30 && e.style.opacity !== '0'); if (!f) return null; const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-      if (bb) { essais++; await pg.mouse.click(bb.x, bb.y); if (await pg.evaluate(() => !!document.querySelector('.pts'))) { touches++; await pg.waitForTimeout(500); } }
+      if (bb) { essais++; await pg.mouse.click(bb.x, bb.y); if (await pg.evaluate(() => !!document.querySelector('.pts'))) { touches++; await pg.waitForTimeout(1600); } }   // « +5 » reste 1,5 s
       await pg.waitForTimeout(bb ? 60 : 120);
     }
     await pg.waitForTimeout(4000); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.8-partie.png` });
     const fin = await pg.evaluate(() => (document.querySelector('.annonce') || {}).textContent || ''), st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
-    console.log('partie poisson doré ', touches && /Fin de la partie : \d+ points/.test(fin) && st.record >= 5 ? 'OK ' : 'ÉCHEC', `${touches} touché(s) en ${essais} essais |`, fin, '| record', st.record); }
+    console.log('partie poisson doré ', touches && /Fin de la partie\s*:\s*\d+ points/.test(fin) && st.record >= 5 ? 'OK ' : 'ÉCHEC', `${touches} touché(s) en ${essais} essais |`, fin, '| record', st.record); }
   { const a = await pg.evaluate(() => [...document.querySelectorAll('[data-sauve]')].length), p = await pg.evaluate(() => [...document.querySelectorAll('#paliers .case h3')].map(e => e.textContent).filter(t => /Premier sticker|8 heures|Copains|Meilleurs amis|Inséparables/.test(t)).length);
     console.log('album 1.8           ', a > 0 && p === 5 ? 'OK ' : 'ÉCHEC', `${a} boutons « Enregistrer l'image », ${p} paliers nouveaux`, '|', await pg.evaluate(() => document.querySelector('#humeurTxt').textContent.slice(0, 60)), '|', await pg.evaluate(() => document.querySelector('#amitieTxt').textContent.slice(0, 70))); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);

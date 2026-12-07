@@ -3,7 +3,7 @@
    La page (page/index.html) est la même que celle de l'artifact. preload.js lui fournit les mêmes fonctions
    de bureau que l'application Claude (fenêtre transparente, clics traversants, icône près de l'horloge,
    raccourci, menus) ; ce fichier les réalise avec Electron. Aucun accès réseau. */
-const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -172,6 +172,17 @@ function demarrer() {
   app.on('will-quit', () => globalShortcut.unregisterAll());
 
   app.whenReady().then(() => {
+    // « Enregistrer l'image » d'un sticker : le fichier va dans Images › Ramsès, sans fenêtre de dialogue
+    // (elle pourrait se cacher derrière le chat, toujours au premier plan), puis le dossier s'ouvre.
+    session.defaultSession.on('will-download', (e, item) => {
+      const dossier = path.join(app.getPath('pictures'), 'Ramsès');
+      try { fs.mkdirSync(dossier, { recursive: true }); } catch (err) {}
+      const nom = path.basename(item.getFilename() || 'ramses.png').replace(/[^\w.() -]/g, '_');
+      let cible = path.join(dossier, nom);
+      for (let n = 2; fs.existsSync(cible); n++) cible = path.join(dossier, nom.replace(/(\.\w+)?$/, ` (${n})$1`));
+      item.setSavePath(cible);
+      item.once('done', (ev, etat) => { if (etat === 'completed') shell.showItemInFolder(cible); });
+    });
     protocol.handle('chat', req => {
       // vos phrases : le fichier phrases.json, à côté de vos réglages
       if (new URL(req.url).pathname === '/perso/phrases.json') return fs.existsSync(PHRASES()) ? net.fetch(pathToFileURL(PHRASES()).toString()) : new Response('[]', { headers: { 'content-type': 'application/json' } });
