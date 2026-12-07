@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur)\.png/;
+  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur|baille|petrit-\d)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   // le chat est muet : on compte tout ce qui pourrait faire du son
   await pg.addInitScript(() => {
@@ -55,10 +55,28 @@ const { chromium } = require('playwright');
     const g = await gueule();
     console.log(attendu.padEnd(13), objets.some(o => o.includes(attendu)) || g.includes(attendu) ? 'OK ' : 'ÉCHEC', objets.join(' '), g ? '| gueule : ' + g : '', '|', await cap());
   }
+  // 5. scènes de la 1.3 : les yeux et le corps (sans accessoire)
+  for (const [q, re, ms] of [['pique du nez', /lutte contre le sommeil/, 3000], ['fixe quelque chose', /fixe quelque chose/, 3000], ['cinq minutes de folie', /cinq minutes de folie/, 3000],
+    ['Tchi', /chatouille/, 3000], ['point rouge', /point rouge/, 3000], ['Un papillon', /papillon/, 9000], ['il boude', /regard noir/, 3000], ['bisou de chat', /bisou de chat/, 4000],
+    ['deux coups de patte', /vise votre pointeur|Coup de patte/, 6000], ['ou raté', /repéré votre pointeur/, 3000], ['se tortille', /se tortille/, 6000]]) {
+    await ligne(q); const t = Date.now(); let vu = '';
+    while (Date.now() - t < ms) { const c = await cap(); if (re.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+    if (q === 'point rouge') { await pg.waitForTimeout(800); vu += (await pg.evaluate(() => !!document.querySelector('.laser'))) ? ' [point rouge affiché]' : ' [ÉCHEC : pas de point rouge]'; }
+    console.log(q.padEnd(22), vu && !vu.includes('ÉCHEC') ? 'OK ' : 'ÉCHEC', vu);
+    await pg.waitForTimeout(1200);
+  }
+  // le vrai pointeur qui frétille au ras de la barre des tâches : il le chasse
+  await ligne('Raccourci'); await pg.waitForTimeout(2500); await ligne('Raccourci'); await pg.waitForTimeout(4000);
+  { const sc = await pg.locator('#scene').boundingBox(), cx = await pg.evaluate(() => parseFloat(document.querySelector('#chat').style.left));
+    const bx = sc.x + cx + (cx > sc.width / 2 ? -200 : 200), by = sc.y + sc.height - 30;
+    await pg.mouse.move(bx, by, { steps: 5 });
+    for (let i = 0; i < 8; i++) { await pg.mouse.move(bx + (i % 2 ? 30 : -30), by, { steps: 3 }); await pg.waitForTimeout(60); }
+    const t = Date.now(); let vu = ''; while (Date.now() - t < 3000) { const c = await cap(); if (/repéré votre pointeur/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+    console.log('chasse au pointeur    ', vu ? 'OK ' : 'ÉCHEC', vu); await pg.mouse.move(5, 5); await pg.waitForTimeout(6000); }
   await ligne('Raccourci'); await pg.waitForTimeout(2500);
   console.log('après interruption : objets temporaires', await pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => !e.src.includes('jouet')).length), ', chat visible :', await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden'));
   await ligne('Raccourci'); await pg.waitForTimeout(3500);
-  // 5. triple clic au naturel : le cœur avec le prénom
+  // 6. triple clic au naturel : le cœur avec le prénom
   await ligne('Triple-clic'); await pg.waitForTimeout(6500);
   const toile = await pg.evaluate(() => { const c = document.querySelector('canvas.dessin'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let rouge = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 80 && d[i + 3] > 200) rouge++; return { w: c.width, h: c.height, rouge }; });
   console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());

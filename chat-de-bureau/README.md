@@ -3,7 +3,28 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.2.1 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.3.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 et 1.2.1 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.3
+
+Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessins déjà là. Chaque scène s'essaie depuis la page de réglages (bouton « Essayer »).
+
+- **Avec le pointeur :**
+  - **bisou de chat** : pointeur immobile près de lui (2,5 à 12 s) pendant qu'il est assis ou en pain ; il vous regarde et cligne lentement des yeux. Une fois toutes les 45 s au plus ;
+  - **deux coups de patte** : pointeur qui passe devant son nez pendant qu'il est assis ; yeux écarquillés, arrière-train qui frétille, puis deux coups de patte ;
+  - **chasse** : pointeur qui frétille au ras de la barre des tâches (trois allers-retours en 1,5 s) ; il se tapit et bondit. « Attrapé ! » si le pointeur est encore là, sinon il fait comme si de rien n'était ;
+  - **il boude** : parfois quand un clic le réveille, ou quand on le lâche de haut. Regard noir, « … », dos tourné (au naturel), soupir, puis pardon d'un clignement lent.
+- **De temps en temps :**
+  - **il pique du nez** : paupières qui tombent, tête qui s'affaisse, réveils en sursaut, puis sommeil ;
+  - **il fixe quelque chose** que vous ne voyez pas : yeux écarquillés, sans cligner, la tête d'un côté puis de l'autre, il tremble, détale, dérape et prend l'air de rien ;
+  - **les cinq minutes de folie** : il traverse l'écran à toute allure, saute par-dessus rien, freine en dérapant ;
+  - **il éternue** : « Tchi ! », parfois deux fois, puis il secoue la tête ;
+  - **le point rouge** : il le guette, bondit deux fois, le rate, le cherche, regarde sous ses pattes ;
+  - **le papillon** (au naturel) : il le suit de la tête, tente un coup de patte, saute, le rate ;
+  - **il se tortille** sur le dos (au naturel) et réclame des caresses.
+- **Nouveau mouvement** : le dérapage (freinage des quatre pattes après une course), dans la liste des mouvements.
+- **La nuit**, il pique deux fois plus souvent du nez et fait moitié moins de folies.
+- **Dessins attendus** (code prêt, ancienne image tant qu'ils manquent) : `naturel-baille.png` (il bâille en piquant du nez, au réveil et après l'étirement) et `naturel-petrit-1.png` / `naturel-petrit-2.png` (il pétrit avant de s'endormir et une fois sur deux sous les caresses). Voir le tableau plus bas.
 
 ## Nouveautés de la version 1.2
 
@@ -79,6 +100,8 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
 | `naturel-cache-peur.png` | Caché derrière la barre des tâches, en tremblant (à la place de `naturel-cache`). Même cadrage que `naturel-cache.png`. | De face | non |
+| `naturel-baille.png` | Assis, comme `assis`, les yeux fermés et la gueule grande ouverte : il bâille en piquant du nez, au réveil et après l'étirement (1.3). Sans lui, ces bâillements sont sautés. | De face | non |
+| `naturel-petrit-1.png`, `naturel-petrit-2.png` | Il pétrit : assis de face, les yeux mi-clos, une patte avant levée, puis l'autre (il faut les deux). Avant de s'endormir et sous les caresses (1.3). Sans eux, il ne pétrit pas. | De face | non |
 
 La marche dessinée à part a un cadre plus large que l'image `marche`. Au chargement, la page recale chaque image : le bout du nez, sans les moustaches, est aligné sur celui de `marche`, et la tête ne saute pas quand il se met à marcher. `images/pattes/exporter_marches.py` ne réécrit pas ces marches dessinées ; il les reconnaît à leur cadre (`--force` les écraserait). Les originaux reçus sont aussi dans l'historique git.
 
@@ -149,6 +172,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - les scènes papier, souris en jouet, plume, carton, oiseau, souris et rappel de pause ;
   - le rangement des objets quand on les interrompt ;
   - le cœur du triple-clic ;
+  - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
