@@ -81,6 +81,25 @@ const { chromium } = require('playwright');
   const toile = await pg.evaluate(() => { const c = document.querySelector('canvas.dessin'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let rouge = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 80 && d[i + 3] > 200) rouge++; return { w: c.width, h: c.height, rouge }; });
   console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());
   await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-coeur.png` });
+  const album = () => pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau') || '{}').album || {});
+  console.log('sticker secret du cœur', (await album()).coeur ? 'OK' : 'ÉCHEC');
+  await pg.waitForTimeout(3000);
+  // 7. pour Lilou : le paquet de stickers, la lettre d'Alexis, le coffre à secrets
+  await ligne('Un paquet tombe du ciel'); { const t = Date.now(); let n = 0;
+    while (Date.now() - t < 26000) { n = await pg.evaluate(() => document.querySelectorAll('.colle').length); if (n >= 3 && /carton/.test(await cap())) break; await pg.waitForTimeout(250); }
+    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-cadeau.png` });
+    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} collés, album : ${Object.keys(a).join(' ')}`); }
+  await pg.waitForTimeout(6000);
+  await ligne('une enveloppe'); { const t = Date.now(); let env = null;
+    while (Date.now() - t < 20000 && !(env = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(250);
+    await pg.waitForTimeout(1500); if (env) await env.click({ force: true }); await pg.waitForTimeout(900);
+    const l = await pg.evaluate(() => { const e = document.querySelector('.lettre'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-lettre.png` });
+    console.log('lettre d\'Alexis    ', /Pour Lilou/.test(l) && /Alexis/.test(l) ? 'OK ' : 'ÉCHEC', l);
+    console.log('scène sans défilement', await pg.evaluate(() => document.querySelector('#scene').scrollTop) === 0 ? 'OK' : 'ÉCHEC'); }
+  await pg.fill('#coffreR', 'Lilou'); await pg.click('#coffreF button'); await pg.waitForTimeout(400);
+  console.log('coffre à secrets    ', (await album()).artiste ? 'OK ' : 'ÉCHEC', await pg.evaluate(() => document.querySelector('#coffreM').textContent));
+  await pg.locator('#albumSec').screenshot({ path: `${__dirname}/captures/album.png` });
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();

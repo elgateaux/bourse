@@ -41,7 +41,7 @@ h1{margin:0;font:700 clamp(32px,4.4vw,48px)/1.05 'Pixelify Sans',monospace;lette
 .fond{position:absolute;inset:0;width:100%;height:100%}
 .soleil{position:absolute;right:16%;top:12%;width:clamp(56px,8vw,92px);aspect-ratio:1;border-radius:50%;background:#fff4cf;opacity:.9}
 .conseil{position:absolute;left:14px;top:12px;margin:0;max-width:min(48ch,72%);padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.9);color:#2b1a0c;font-size:14px;font-weight:700;z-index:1}
-#scene{position:absolute;left:0;right:0;top:0;bottom:44px;overflow:hidden;z-index:2}
+#scene{position:absolute;left:0;right:0;top:0;bottom:44px;overflow:hidden;overflow:clip;z-index:2}
 .barre{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(28,22,18,.92);display:flex;align-items:center;justify-content:center;gap:10px;z-index:3}
 .barre span{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.22)}
 .barre span:first-child{background:#f0b43c}
@@ -128,6 +128,74 @@ html.bureau .band{padding:0;background:none}
 html.bureau #apercu{position:fixed;inset:0;height:auto;border-radius:0;background:none}
 html.bureau .fond,html.bureau .soleil,html.bureau .barre,html.bureau .conseil{display:none}
 html.bureau #scene{bottom:0}
+/* Pour Lilou : stickers, paquet cadeau, lettre d'Alexis, album */
+.stk{position:relative;display:inline-block;line-height:0;filter:drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(-1px -1px 0 #fff) drop-shadow(0 2px 2.5px rgba(0,0,0,.35))}
+.stk img{height:100%;width:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+.stk.txt{height:auto;padding:.42em .8em .36em;border-radius:999px;font-family:'Pixelify Sans',monospace;font-weight:700;line-height:1;white-space:nowrap;background:#fff;color:#2b1a0c;box-shadow:inset 0 0 0 2px #2b1a0c}
+.stk.txt.holo{overflow:hidden}
+.stk.t-amour{background:#ffd3d8;color:#b3162a}
+.stk.t-patapouf{background:#f7ead2;color:#5b3c1c}
+.stk.t-pause{background:#f0b43c}
+.stk.t-bourse{background:#11261a;color:#4cdb72;border-radius:7px;letter-spacing:.03em}
+.stk.t-artiste{background:#e6dcff;color:#4b2a8a}
+.stk.t-pelote{color:#8a6a4a}
+.stk.t-noel{background:#c8202f;color:#fff}
+.stk.t-nouvelan{background:#2b1a0c;color:#ffd34d}
+.stk.t-valentin{background:#e2483a;color:#fff}
+.stk.t-complet{background:linear-gradient(135deg,#ffe58a,#f0b43c 60%,#ffd34d);color:#5a3a00}
+.stk.t-bulle{border-radius:10px}
+.stk.t-bulle::after{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;background:#fff;border:solid #2b1a0c;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+.ci{display:inline-block;width:.78em;height:.68em;margin:0 .28em;background:currentColor;clip-path:polygon(20% 0,40% 0,50% 14%,60% 0,80% 0,100% 20%,100% 45%,50% 100%,0 45%,0 20%);vertical-align:-.02em}
+.reflet{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,110,210,.6) 40%,rgba(110,230,255,.6) 50%,rgba(255,245,120,.6) 60%,transparent 70%) 0 0/300% 100%;-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:screen;animation:holo 3.4s linear infinite}
+.txt .reflet{border-radius:inherit}
+@keyframes holo{from{background-position:0% 0}to{background-position:100% 0}}
+.colle{position:absolute;width:0;height:0;z-index:4}
+.colle>.in{position:absolute;left:0;bottom:0;transform:translate(-50%,50%);cursor:pointer;pointer-events:auto}
+.colle .nv{position:absolute;right:-12px;top:-12px;padding:2px 6px;border-radius:999px;background:#d9472f;color:#fff;font:800 10px/1.2 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.paquet{position:absolute;bottom:0;aspect-ratio:279/301;translate:-50% 0;pointer-events:none;z-index:6}
+.paquet>*{position:absolute;display:block}
+.paquet .boite{left:15%;width:70%;bottom:1%;height:32%;border:2px solid #2b1a0c;border-radius:3px;background:radial-gradient(circle,#fff 0 22%,transparent 26%) 0 0/16px 16px,#f39bb2;box-shadow:inset 0 -7px 0 rgba(120,20,60,.12)}
+.paquet .couv{left:11%;width:78%;bottom:32%;height:9%;border:2px solid #2b1a0c;border-radius:4px;background:radial-gradient(circle,#fff 0 22%,transparent 26%) 8px 8px/16px 16px,#f7b2c5;box-shadow:inset 0 -4px 0 rgba(120,20,60,.12)}
+.paquet .rv{left:45%;width:10%;bottom:1%;height:40%;background:#d9472f;border:solid #2b1a0c;border-width:0 2px}
+.paquet .rh{left:15%;width:70%;bottom:13%;height:7%;background:#d9472f;border:solid #2b1a0c;border-width:2px 0}
+.paquet .noeud{left:31%;width:38%;bottom:40%;height:15%}
+.paquet .noeud i{position:absolute;bottom:4%;width:50%;height:92%;background:#e2553e;border:2px solid #2b1a0c;border-radius:55% 45% 40% 60%/60% 60% 40% 40%}
+.paquet .noeud i:first-child{left:2%;rotate:-14deg;transform-origin:100% 100%}
+.paquet .noeud i:nth-child(2){right:2%;rotate:14deg;transform-origin:0 100%;border-radius:45% 55% 60% 40%/60% 60% 40% 40%}
+.paquet .noeud b{position:absolute;left:39%;bottom:0;width:22%;height:46%;background:#b8321f;border:2px solid #2b1a0c;border-radius:40%}
+.paquet .etiq{left:72%;bottom:6%;padding:.28em .55em .22em;border:2px solid #2b1a0c;border-radius:3px 9px 9px 3px;background:#fffaf0;color:#b3162a;font-family:'Pixelify Sans',monospace;font-weight:700;line-height:1.1;white-space:nowrap;rotate:8deg;transform-origin:0 50%;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.annonce{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:9;max-width:calc(100% - 20px);padding:6px 14px 5px;border:2px solid #2b1a0c;border-radius:12px;background:#fffaf0;color:#2b1a0c;font:700 15px/1.25 'Pixelify Sans',monospace;text-align:center;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.lettre{position:absolute;z-index:9;width:min(330px,calc(100% - 16px));padding:10px 16px 8px;border:2px solid #2b1a0c;border-radius:6px;background:repeating-linear-gradient(#fffdf6 0 23px,#efe0c6 23px 24px);background-position:0 6px;color:#3a2410;font:700 15px/24px Nunito,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);transform-origin:50% 100%;cursor:pointer;pointer-events:auto}
+.lettre p{margin:0}
+.lettre .pour{font:700 13px/24px 'Pixelify Sans',monospace;color:#8a6a4a}
+.lettre .sig{text-align:right;font:700 16px/24px 'Pixelify Sans',monospace;color:#b3162a}
+.flocon{position:absolute;top:-8px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(130,165,215,.95);pointer-events:none;z-index:3;animation:neige linear forwards}
+@keyframes neige{to{transform:translate(var(--d),var(--h))}}
+.album h2 .ci{color:var(--tomate);font-size:.7em}
+.prog{height:12px;max-width:560px;margin:0 0 18px;border-radius:999px;background:var(--trait);overflow:hidden}
+.prog span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f39bb2,var(--tomate));transition:width .6s}
+.planche{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;padding:16px;border:1px solid var(--trait);border-radius:14px;background:repeating-linear-gradient(45deg,var(--carte) 0 14px,light-dark(#fbf1e2,#30251b) 14px 28px)}
+.case{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:14px 8px 10px;border:1px solid var(--trait);border-radius:12px;background:var(--carte);text-align:center}
+.case .vis{display:flex;align-items:center;justify-content:center;height:100px}
+.case h3{margin:0;font-size:14px;line-height:1.25}
+.case p{margin:0;font-size:12.5px;line-height:1.35;color:var(--encre2)}
+.case .nb{position:absolute;right:8px;top:6px;font:800 12px Nunito,sans-serif;color:var(--encre2)}
+.case .neuf{position:absolute;left:6px;top:6px;margin:0}
+.case .rar{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--encre2)}
+.case .rar.b{background:linear-gradient(90deg,#d64fb0,#3aa9d8,#d4a200);-webkit-background-clip:text;background-clip:text;color:transparent}
+.case.vide{border-style:dashed;background:color-mix(in srgb,var(--carte) 74%,transparent)}
+.case.vide .stk{filter:brightness(0) opacity(.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .case.vide .stk{filter:brightness(0) invert(1) opacity(.17)}}
+:root[data-theme=dark] .case.vide .stk{filter:brightness(0) invert(1) opacity(.17)}
+.case.vide .reflet,.case.vide .t-bulle::after{display:none}
+.coffre{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:18px;padding:16px 18px;border-radius:14px;background:var(--bois);color:var(--creme)}
+.coffre h3{margin:0;flex:1 0 100%;font:700 20px 'Pixelify Sans',monospace}
+.coffre p{margin:0}
+#coffreQ{flex:1 1 260px;font-weight:800}
+#coffreF{display:flex;gap:8px;flex:1 1 320px}
+#coffreR{flex:1;min-height:44px;padding:0 12px;border:2px solid var(--creme);border-radius:10px;background:#fffaf0;color:#2b1a0c;font:inherit;font-weight:700}
+#coffreM{flex:1 0 100%;min-height:1.5em;font-weight:700;color:#ffd34d}
+.lien{padding:0;border:0;background:none;color:var(--tomate);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 @media (max-width:760px){#tenues{grid-template-columns:repeat(4,minmax(0,1fr))}.etapes{grid-template-columns:minmax(0,1fr)}.tete{grid-template-columns:minmax(0,1fr)}#installer{justify-self:start;text-align:left}}
 @media (max-width:600px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--trait)}td{border:0;padding:2px 0;width:auto!important;text-align:left!important}.conseil{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous{display:none}}
@@ -151,7 +219,7 @@ html.bureau #scene{bottom:0}
     <p class="conseil">Approchez la souris, faites-la frétiller au ras de la barre, caressez-le en va-et-vient, cliquez, double-cliquez, faites un clic droit ou glissez-le.</p>
     <div id="scene">
       <div id="chat"><div id="mv"><div id="fx"><div id="br"><img id="l1" alt="Le chat" draggable="false"><img id="l2" alt="" draggable="false"><img id="bouche" src="img/jouet-souris-verte.png" alt="" draggable="false" hidden></div></div></div></div>
-      <img id="peek" alt="Le chat qui joue à cache-cache" draggable="false">
+      <img id="peek" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Le chat qui joue à cache-cache" draggable="false">
       <div id="pap" aria-hidden="true"><i></i><b></b><i></i></div>
       <div id="menu" role="menu" hidden></div>
     </div>
@@ -162,9 +230,22 @@ html.bureau #scene{bottom:0}
   <p id="cap">Chargement des images…</p>
   <div id="tenues"></div>
 </nav>
+<section class="bloc vitrine album" id="albumSec" aria-labelledby="t-album">
+  <h2 id="t-album">L'album de Lilou <b class="ci" aria-hidden="true"></b></h2>
+  <p id="albumTxt"></p>
+  <div class="prog" aria-hidden="true"><span id="albumBar"></span></div>
+  <div id="album" class="planche"></div>
+  <div class="coffre">
+    <h3>Le coffre à secrets</h3>
+    <p id="coffreQ"></p>
+    <form id="coffreF"><input id="coffreR" type="text" autocomplete="off" aria-labelledby="coffreQ" placeholder="Ta réponse"><button class="btn" type="submit">Ouvrir</button></form>
+    <p id="coffreM" aria-live="polite"></p>
+  </div>
+  <p class="note">L'album reste sur cet ordinateur. <button class="lien" id="albumZero" type="button">Remettre l'album à zéro</button></p>
+</section>
 <section class="bloc vitrine" aria-labelledby="t-reac">
   <h2 id="t-reac">Ce qui le fait réagir</h2>
-  <p>Seul, il se promène, s'assoit, fait le pain, sa toilette, regarde votre écran de dos, suit un papillon, fait la sieste et joue à cache-cache. Il pique aussi du nez, éternue, fixe le vide, chasse un point rouge et a ses cinq minutes de folie. Au naturel, il joue aussi avec ses vrais jouets (une boulette de papier, ses deux souris, une longue plume) et se glisse dans un carton. Et très rarement, un oiseau ou une souris passe. Vos gestes l'interrompent. Il ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran.</p>
+  <p>Seul, il se promène, s'assoit, fait le pain, sa toilette, regarde votre écran de dos, suit un papillon, fait la sieste et joue à cache-cache. Il pique aussi du nez, éternue, fixe le vide, chasse un point rouge et a ses cinq minutes de folie. Au naturel, il joue aussi avec ses vrais jouets (une boulette de papier, ses deux souris, une longue plume) et se glisse dans un carton. Et très rarement, un oiseau ou une souris passe. Pour Lilou, il apporte chaque jour un paquet de stickers, et de temps en temps une lettre. Vos gestes l'interrompent. Il ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran.</p>
   <table>
     <thead><tr><th>Votre geste</th><th>Sa réaction</th><th></th></tr></thead>
     <tbody id="reactions"></tbody>
@@ -742,7 +823,7 @@ async function cacheCache(g) {
   x = px; placer(); dir = C && C.x > x ? 1 : -1;
   if (nat()) { await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`; }
   await bondir('assis'); if (g !== gen) return;
-  if (res === 'trouve') { coeurs(3); bulle('Miaou !'); dire("Vous l'avez trouvé."); }
+  if (res === 'trouve') { coeurs(3); bulle('Miaou !'); dire("Vous l'avez trouvé."); trouverSecret('trouve'); }
   else { bulle('Mrrp ?'); dire('Personne ne le trouve : il ressort tout seul.'); }
   await attendre(1600, g);
 }
@@ -1181,7 +1262,7 @@ const VISITABLE = new Set(['assis', 'pain', 'ecran', 'toilette', 'coucou']);
 /* Image posée sur la barre des tâches ; w0 : largeur en px du dessin ; temp : retirée si l'action est interrompue */
 function objet(nom, z, w0, { clic = false, temp = true } = {}) {
   const e = new Image();
-  e.src = `img/${nom}.png`; e.alt = ''; e.draggable = false;
+  e.src = SRC[nom] || `img/${nom}.png`; e.alt = ''; e.draggable = false;
   e.className = 'objet' + (clic ? ' clic' : ''); e.style.zIndex = z; e.w0 = w0; e.temp = temp;
   e.style.width = w0 * k + 'px';
   scene.appendChild(e); OBJ.add(e);
@@ -1230,7 +1311,7 @@ function lacher(nom, opts) {
   anim(j, [{ bottom: jb + 'px', rotate: '0deg' }, { bottom: '0px', rotate: `${dir * 18}deg`, offset: .75 }, { bottom: '0px', rotate: '0deg' }], 460, 'ease-in');
   return j;
 }
-function prendre(nom) { bouche.src = IM[nom] && IM[nom].naturalWidth ? IM[nom].src : `img/${nom}.png`; bouche.w0 = LARG[nom] || 50; bouche.hidden = false; majBouche(); }
+function prendre(nom) { bouche.src = IM[nom] && IM[nom].naturalWidth ? IM[nom].src : SRC[nom] || `img/${nom}.png`; bouche.w0 = LARG[nom] || 50; bouche.hidden = false; majBouche(); }
 /* Bond : il se tasse, saute en arc jusqu'à (dx, dy) et pivote un peu ; l'image « bond » si elle existe, sinon « marche » */
 async function sauter(dx, dy, ms, haut) {
   const s = dir > 0 ? 1 : -1;
@@ -1413,6 +1494,11 @@ async function cartonImages(g) {
   if (!await marcher(clampX(bx - cote * (bw / 2 + u(60))), g, 1.3)) return;
   dir = cote; await poser('assis', 'arreter'); if (g !== gen) return;
   bulle('Mrrp ?', 900); if (!await attendre(1000, g)) return;
+  await dansLeCarton(c, bx, cote, g);
+}
+/* Il saute dans le carton c (posé en bx, lui du côté -cote), s'y cache, puis en ressort d'un bond */
+async function dansLeCarton(c, bx, cote, g) {
+  const bw = 279 * k, mir = -cote, vue = n => { c.src = IM[n].src; };
   // il bondit ; en l'air, le dessin du saut prend le relais, là où il est dans le dessin (son milieu : 15 px à droite
   // du milieu du carton, 122 px au-dessus du sol pour le bas de l'image « marche »)
   dire('Il saute dans le carton !');
@@ -1718,7 +1804,7 @@ async function coeurDessin(g) {
     ctx.fillText(nom[i], x0 + ctx.measureText(nom.slice(0, i)).width, y0);
     if (!await attendre(170, g)) return;
   }
-  finEffets(); coeurs(4); bulle('Prrr…', 1500);
+  finEffets(); coeurs(4); bulle('Prrr…', 1500); trouverSecret('coeur');
   if (!await attendre(3600, g)) return;
   await anim(cv, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `0 ${-u(20)}px` }], 700);
   OBJ.delete(cv); cv.remove();
@@ -1727,7 +1813,7 @@ function clic() {
   reagir(async g => {
     action = 'reaction';
     if (SOMMEIL.has(pose)) { await poser('assis'); if (g !== gen) return; if (Math.random() < .5) return bouder(g); bulle('?'); dire("Vous l'avez réveillé."); }
-    else { anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-u(16)}px)`, offset: .45 }, { transform: 'translateY(0)' }], 330); coeurs(1); bulle(pick(['Miaou !', 'Mrrp ?', 'Prrr…'])); dire('Il miaule.'); }
+    else { anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-u(16)}px)`, offset: .45 }, { transform: 'translateY(0)' }], 330); coeurs(fete() === 'valentin' ? 4 : 1); bulle(pick(['Miaou !', 'Mrrp ?', 'Prrr…'])); dire('Il miaule.'); }
     await attendre(1800, g);
   });
 }
@@ -1771,7 +1857,7 @@ async function bisou(g) {
   if (!await attendre(400, g)) return;
   dire('Il vous regarde et cligne lentement des yeux : un bisou de chat.');
   await clignerLent(g); if (g !== gen) return;
-  coeurs(1); action = 'assis';
+  coeurs(1); action = 'assis'; trouverSecret('bisou');
   await attendre(1800, g);
 }
 setInterval(() => {
@@ -1781,8 +1867,419 @@ setInterval(() => {
   coolB = now + 45000; reagir(bisou);
 }, 400);
 
+/* ---------- Pour Lilou : un paquet de stickers par jour, son album, les lettres d'Alexis ---------- */
+const LILOU = 'Lilou';
+// typographie française : espace fine insécable avant ! ? : ; % » et après «
+const fr = t => String(t).replace(/ ([!?:;%»])/g, '\u202f$1').replace(/« /g, '«\u202f');
+const alexis = () => R.prenom || 'Alexis';
+const deNom = n => (/^[aeiouyhàâäéèêëîïôöûüù]/i.test(n) ? `d'${n}` : `de ${n}`);
+/* Les stickers : rar c commun, r rare, b brillant (holographique) se trouvent dans les paquets ; les secrets, non.
+   im : un dessin de img/ (ou @coeur : le cœur que Ramsès dessine) ; z : taille par rapport à un chat ; t : sticker en texte */
+const STK = [
+  { id: 'amour', t: 'amour', nom: '', txt: 'Le tout premier sticker du tout premier paquet.', rar: 'b' },
+  { id: 'assis', im: 'naturel-assis', nom: 'Ramsès', txt: 'Le modèle officiel. Il pose sans se faire prier.', rar: 'c' },
+  { id: 'coucou', im: 'naturel-coucou', nom: 'Coucou !', txt: 'Une patte levée : bonjour, Lilou.', rar: 'c' },
+  { id: 'tete', im: 'naturel-tete', nom: 'Le nez en l\'air', txt: 'Il suit le pointeur des yeux.', rar: 'c' },
+  { id: 'toilette', im: 'naturel-toilette', nom: 'La toilette', txt: 'Toujours impeccable.', rar: 'c' },
+  { id: 'ventre', im: 'naturel-ventre', nom: 'Sur le dos', txt: 'Il réclame des caresses. C\'est un piège à câlins.', rar: 'c' },
+  { id: 'pain', im: 'naturel-pain', nom: 'Le pain', txt: 'Pattes rentrées : mode brioche.', rar: 'c' },
+  { id: 'dos', im: 'naturel-dos', nom: 'Le surveillant', txt: 'Il regarde ton écran par-dessus ton épaule.', rar: 'c' },
+  { id: 'etire', im: 'naturel-etire', nom: 'L\'étirement', txt: 'Après la sieste. Et avant la suivante.', rar: 'c' },
+  { id: 'allonge', im: 'naturel-allonge', nom: 'De tout son long', txt: 'Il prend toute la place. Normal.', rar: 'c' },
+  { id: 'rond', im: 'naturel-dort-rond', nom: 'Roulé en boule', txt: 'Une patte sur les yeux. Dessiné par Lilou.', rar: 'b' },
+  { id: 'carton', im: 'carton-tete', nom: 'Son carton', txt: 'Le plus beau cadeau du monde, selon Ramsès.', rar: 'b' },
+  { id: 'astronaute', im: 'astronaute-assis', nom: 'Ramsès astronaute', txt: 'Un petit pas pour le chat…', rar: 'r' },
+  { id: 'grenouille', im: 'grenouille-assis', nom: 'Ramsès grenouille', txt: 'Croâ ? Non : Mrrp.', rar: 'r' },
+  { id: 'fantome', im: 'fantome-assis', nom: 'Ramsès fantôme', txt: 'Bouh ! Il ne fait peur à personne.', rar: 'r' },
+  { id: 'dino', im: 'dino-assis', nom: 'Ramsès dino', txt: 'Un tout petit dinosaure, très poilu.', rar: 'r' },
+  { id: 'ours', im: 'ours-assis', nom: 'Ramsès ourson', txt: 'Le plus doux des costumes.', rar: 'r' },
+  { id: 'sorcier', im: 'sorcier-assis', nom: 'Ramsès sorcier', txt: 'Il connaît la formule qui ouvre les croquettes.', rar: 'r' },
+  { id: 'requin', im: 'requin-assis', nom: 'Ramsès requin', txt: 'Le tout premier à avoir su marcher.', rar: 'b' },
+  { id: 'verte', im: 'jouet-souris-verte', z: .5, nom: 'La souris verte', txt: 'En feutre. Il la promène dans sa gueule.', rar: 'c' },
+  { id: 'rose', im: 'jouet-souris-rose', z: .5, nom: 'La souris rose', txt: 'En tricot, avec une queue en plumes.', rar: 'c' },
+  { id: 'plume', im: 'jouet-plume', z: .45, nom: 'La longue plume', txt: 'Bleu foncé. Il l\'attrape couché sur le dos.', rar: 'c' },
+  { id: 'papier', im: 'jouet-papier', z: .42, nom: 'La boulette', txt: 'Un bout de papier : des heures de jeu.', rar: 'c' },
+  { id: 'oiseau', im: 'oiseau-pose', z: .45, nom: 'Le vilain oiseau', txt: 'Ramsès le surveille par la fenêtre, en râlant.', rar: 'c' },
+  { id: 'souris', im: 'souris-1', z: .4, nom: 'L\'ennemie jurée', txt: 'Une vraie souris. Au secours !', rar: 'r' },
+  { id: 'patapouf', t: 'patapouf', nom: 'Gros patapouf', txt: 'Il ne connaît rien à la vie de l\'extérieur, et c\'est très bien comme ça.', rar: 'c' },
+  { id: 'mrrp', t: 'bulle', mot: 'Mrrp ?', nom: 'Mrrp ?', txt: 'Une question, en chat.', rar: 'c' },
+  { id: 'prrr', t: 'bulle', mot: 'Prrr…', nom: 'Prrr…', txt: 'Le bruit du bonheur.', rar: 'c' },
+  { id: 'pause', t: 'pause', nom: 'Pause câlin', txt: 'Une heure sans pause ? Il rapporte sa souris.', rar: 'c' },
+  { id: 'bourse', t: 'bourse', nom: 'Valeur sûre', txt: 'La seule valeur du portefeuille d\'Alexis qui ne baisse jamais.', rar: 'r' },
+  { id: 'coeur', im: '@coeur', z: .78, nom: 'Le cœur d\'Alexis', txt: 'Dessiné par Ramsès, case par case.', secret: 'Clique trois fois sur Ramsès, au naturel.' },
+  { id: 'bisou', im: 'naturel-assis-ferme', nom: 'Bisou de chat', txt: 'Un clignement lent : « je t\'aime », en chat.', secret: 'Laisse ta souris immobile près de lui.' },
+  { id: 'trouve', im: 'naturel-cache', nom: 'Trouvé !', txt: 'Il se cachait derrière la barre des tâches.', secret: 'Trouve-le quand il joue à cache-cache.' },
+  { id: 'artiste', t: 'artiste', nom: 'L\'artiste', txt: 'Toutes les pattes de Ramsès, c\'est elle.', secret: 'Une question du coffre à secrets, plus bas.' },
+  { id: 'pelote', t: 'pelote', nom: 'La pelote', txt: 'Le seul jouet qu\'il ne touche jamais.', secret: 'Une question du coffre à secrets, plus bas.' },
+  { id: 'kr', t: 'bulle', mot: 'kr-kr-kr', nom: 'kr-kr-kr', txt: 'Son petit bruit devant les oiseaux.', secret: 'Une question du coffre à secrets, plus bas.' },
+  { id: 'noel', t: 'noel', nom: 'Joyeux Noël', txt: 'Dans les paquets du 24 au 26 décembre.', secret: 'Ouvre un paquet entre le 24 et le 26 décembre.' },
+  { id: 'nouvelan', t: 'nouvelan', nom: 'Bonne année', txt: 'Dans le paquet du 1er janvier.', secret: 'Ouvre un paquet le 1er janvier.' },
+  { id: 'valentin', t: 'valentin', nom: 'Ma Valentine', txt: 'Dans le paquet du 14 février.', secret: 'Ouvre un paquet le 14 février.' },
+  { id: 'complet', t: 'complet', nom: 'Album complet', txt: 'Tous les stickers. Bravo, Lilou.', secret: 'Trouve tous les autres.' }
+];
+STK[0].nom = `${alexis()} & ${LILOU}`;
+STK.find(s => s.id === 'coeur').nom = `Le cœur ${deNom(alexis())}`;
+const stk = id => STK.find(s => s.id === id);
+const RAR = { c: 'commun', r: 'rare', b: 'brillant' }, POIDS = { c: 10, r: 4, b: 1.6 };
+const COEUR_IN = '<b class="ci" aria-hidden="true"></b>';
+function texteSticker(s) {
+  return { amour: `${alexis()}${COEUR_IN}${LILOU}`, patapouf: 'Gros patapouf', pause: 'Pause câlin', bourse: `${LILOU.toUpperCase()} ▲ +∞ %`, artiste: `Dessiné par ${LILOU}`,
+    pelote: 'Pelote ? Non merci.', noel: `Joyeux Noël, ${LILOU}`, nouvelan: 'Bonne année !', valentin: `Ma Valentine${COEUR_IN}`, complet: '★ Album complet ★' }[s.t] || s.mot || s.nom;
+}
+const brille = s => s.rar === 'b' || s.id === 'complet';
+const srcSticker = s => (s.im === '@coeur' ? srcCoeur() : `img/${s.im}.png`);
+/* h : hauteur d'un chat en px ; fs : taille du texte des stickers en texte */
+function htmlSticker(s, h, fs) {
+  const reflet = m => (brille(s) ? `<i class="reflet"${m ? ` style="-webkit-mask-image:url('${m}');mask-image:url('${m}')"` : ''}></i>` : '');
+  if (!s.im) return `<span class="stk txt t-${s.t}${brille(s) ? ' holo' : ''}" style="font-size:${Math.round(fs)}px">${texteSticker(s)}${reflet()}</span>`;
+  const src = srcSticker(s);
+  return `<span class="stk${brille(s) ? ' holo' : ''}" style="height:${Math.round(h * (s.z || 1))}px"><img src="${src}" alt="" draggable="false">${reflet(src)}</span>`;
+}
+/* Le sticker du cœur : le même cœur que celui que Ramsès dessine au triple-clic */
+let coeurSrc = '';
+function srcCoeur() {
+  if (coeurSrc) return coeurSrc;
+  const n = 27, m = 23, c = 6, cv = document.createElement('canvas');
+  cv.width = n * c; cv.height = m * c;
+  const ctx = cv.getContext('2d'), { bord, dedans } = grilleCoeur(n, m);
+  dedans.forEach(([i, j]) => { ctx.fillStyle = '#ffd3d8'; ctx.fillRect(i * c, j * c, c, c); });
+  bord.forEach(([i, j]) => { ctx.fillStyle = '#d62f3c'; ctx.fillRect(i * c, j * c, c, c); ctx.fillStyle = '#8f1d26'; ctx.fillRect(i * c, j * c + c - 2, c, 2); });
+  const nom = alexis(); let fs = Math.round(cv.width * .2);
+  const police = () => { ctx.font = `700 ${fs}px "Pixelify Sans", monospace`; };
+  police(); while (ctx.measureText(nom).width > cv.width * .6 && fs > 8) { fs--; police(); }
+  ctx.textBaseline = 'middle'; ctx.fillStyle = '#b3162a';
+  ctx.fillText(nom, (cv.width - ctx.measureText(nom).width) / 2, cv.height * .42);
+  coeurSrc = cv.toDataURL('image/png');
+  return coeurSrc;
+}
+
+/* ----- L'album : ce qu'elle a trouvé, gardé sur cet ordinateur ----- */
+if (!R.album || typeof R.album !== 'object') R.album = {};
+const aujourdhui = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function fete(d = new Date()) {
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  return md >= 1224 && md <= 1226 ? 'noel' : md === 101 ? 'nouvelan' : md === 214 ? 'valentin' : null;
+}
+const dispo = s => !s.im || s.im[0] === '@' || !NEUVES.includes(s.im) || !!neuve(s.im);
+/* n stickers différents ; ceux qu'elle n'a pas encore sortent trois fois plus souvent */
+function tirer(n, force = []) {
+  const res = [...force], pool = STK.filter(s => s.rar && dispo(s)), poids = s => POIDS[s.rar] * (R.album[s.id] ? 1 : 3);
+  while (res.length < n) {
+    const cand = pool.filter(s => !res.includes(s.id));
+    if (!cand.length) break;
+    let t = cand.reduce((a, s) => a + poids(s), 0) * Math.random();
+    res.push((cand.find(s => (t -= poids(s)) < 0) || cand[0]).id);
+  }
+  return res;
+}
+function gagner(ids) {
+  const neufs = [];
+  ids.forEach(id => { if (!R.album[id]) neufs.push(id); R.album[id] = (R.album[id] || 0) + 1; });
+  if (!R.album.complet && STK.every(s => s.id === 'complet' || R.album[s.id])) {
+    R.album.complet = 1; neufs.push('complet');
+    R.motSpecial = 'Tu as trouvé tous les stickers de l\'album. Le plus beau de la collection, ça reste toi.';
+    prochainMot = Math.min(prochainMot, performance.now() + 40e3);
+  }
+  R.neufs = [...new Set([...(R.neufs || []), ...neufs])];
+  sauver(); majAlbum();
+  return neufs;
+}
+
+/* ----- Les stickers collés sur l'écran : touchez-en un pour le décoller ----- */
+const COLLES = new Set();
+function poserSticker(id, x0, b0, x1, b1, nouveau) {
+  const s = stk(id);
+  if (!s) return Promise.resolve();
+  const e = document.createElement('div'), r = rnd([-14, 14]);
+  e.className = 'colle';
+  e.innerHTML = `<div class="in" title="${s.nom}">${htmlSticker(s, u(74), u(15))}${nouveau ? '<b class="nv">nouveau</b>' : ''}</div>`;
+  e.style.left = x1 + 'px'; e.style.bottom = b1 + 'px'; e.style.rotate = r + 'deg'; e.style.zIndex = 8;
+  scene.appendChild(e); COLLES.add(e);
+  e.firstChild.onclick = ev => { ev.stopPropagation(); decoller(e); };
+  setTimeout(() => decoller(e), rnd([55, 80]) * 1000);
+  const dx = x0 - x1, dy = b1 - b0;
+  return anim(e, [
+    { translate: `${dx}px ${dy}px`, scale: '.3', rotate: `${r - 360}deg` },
+    { translate: `${dx * .45}px ${Math.min(dy * .4, 0) - u(50)}px`, scale: '.85', rotate: `${r - 160}deg`, offset: .5 },
+    { translate: '0 0', scale: '1.3', rotate: `${r}deg`, offset: .84 },
+    { translate: '0 0', scale: '.92', rotate: `${r}deg`, offset: .93 },
+    { translate: '0 0', scale: '1', rotate: `${r}deg` }
+  ], 820, 'ease-out').then(() => { e.style.zIndex = ''; });
+}
+function decoller(e) {
+  if (!COLLES.has(e)) return;
+  COLLES.delete(e);
+  const r = parseFloat(e.style.rotate) || 0;
+  e.style.zIndex = 8;
+  anim(e, [{ translate: '0 0', rotate: r + 'deg', opacity: 1 }, { translate: `0 ${-u(14)}px`, rotate: r + 18 + 'deg', opacity: 1, offset: .35 }, { translate: `${u(16)}px ${-u(70)}px`, rotate: r + 40 + 'deg', opacity: 0 }], 520, 'ease-in').then(() => e.remove());
+}
+/* Places pour n stickers, réparties sur la largeur, au-dessus de sa tête */
+function places(n) {
+  // le haut de la scène reste au bandeau (sur deux lignes quand la bande est étroite)
+  const hs = u(74), hi = H - hs * .62 - (W < 640 ? 68 : 48), lo = Math.min(hi, Math.max(hauteur() * .9, H * .45)), res = [];
+  for (let i = 0; i < n; i++) res.push([Math.max(u(50), Math.min(W - u(50), W * (i + .5) / n + rnd([-1, 1]) * W * .22 / n)), lo + Math.random() * (hi - lo)]);
+  return res.sort(() => Math.random() - .5);
+}
+function annonce(t, ms = 4200) {
+  scene.querySelectorAll('.annonce').forEach(e => e.remove());
+  const e = document.createElement('div');
+  e.className = 'annonce'; e.textContent = fr(t); scene.appendChild(e);
+  anim(e, [{ opacity: 0, translate: '-50% -8px' }, { opacity: 1, translate: '-50% 0' }], 300);
+  setTimeout(() => anim(e, [{ opacity: 1 }, { opacity: 0 }], 400).then(() => e.remove()), ms);
+}
+/* Un sticker secret : il apparaît au-dessus de lui et se colle sur l'écran */
+function trouverSecret(id) {
+  if (R.album[id]) return;
+  gagner([id]);
+  if (!demarre || cache) return;
+  poserSticker(id, x, hauteur() * .8, clampX(x + (x > W / 2 ? -1 : 1) * u(150)), Math.min(H - u(50), hauteur() + u(30)), true);
+  annonce(`Sticker secret : ${stk(id).nom} !`);
+}
+
+/* ----- Le paquet : le carton de Ramsès emballé dans du papier rose, un ruban et une étiquette « Pour Lilou » ----- */
+function paquet(bx) {
+  const e = document.createElement('div');
+  e.className = 'paquet'; e.w0 = 279; e.temp = true; e.style.width = 279 * k + 'px'; e.style.left = bx + 'px';
+  e.innerHTML = `<span class="boite"></span><span class="rh"></span><span class="couv"></span><span class="rv"></span><span class="noeud"><i></i><i></i><b></b></span><span class="etiq" style="font-size:${Math.max(10, u(13)).toFixed(1)}px">Pour ${LILOU}${COEUR_IN}</span>`;
+  scene.appendChild(e); OBJ.add(e);
+  return e;
+}
+/* Le ruban saute, le couvercle s'envole, le papier part en confettis : dessous, son carton */
+async function deballer(p, c, bx, cote) {
+  const q = s => p.querySelector(s), bw = 279 * k;
+  anim(q('.noeud'), [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `0 ${-u(70)}px`, rotate: `${-cote * 25}deg`, opacity: 1, offset: .45 }, { translate: `${-cote * u(50)}px ${-u(30)}px`, rotate: `${-cote * 80}deg`, opacity: 0 }], 700);
+  anim(q('.couv'), [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `${cote * u(30)}px ${-u(80)}px`, rotate: `${cote * 35}deg`, opacity: 1, offset: .5 }, { translate: `${cote * u(70)}px ${-u(20)}px`, rotate: `${cote * 90}deg`, opacity: 0 }], 750);
+  anim(q('.etiq'), [{ translate: '0 0', rotate: '8deg', opacity: 1 }, { translate: `${u(10)}px ${u(24)}px`, rotate: '70deg', opacity: 0 }], 600, 'ease-in');
+  ['.rv', '.rh'].forEach(s => anim(q(s), [{ opacity: 1 }, { opacity: 0 }], 220));
+  await attenteMs(100);
+  const couleurs = ['#f39bb2', '#d9472f', '#fff', '#ffd34d', '#f7b2c5'];
+  if (!RM) for (let i = 0; i < 16; i++) {
+    const a = -Math.PI * (.08 + .84 * Math.random()), r = u(70 + Math.random() * 90);
+    coller('pf', bx + (Math.random() - .5) * bw * .5, 60 * k, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % 5] });
+  }
+  anim(q('.boite'), [{ opacity: 1, scale: '1 1' }, { opacity: 0, scale: '1.12 .9' }], 260);
+  if (c) { c.style.opacity = ''; anim(c, [{ opacity: 0, translate: `0 ${u(6)}px` }, { opacity: 1, translate: `0 ${-u(5)}px`, offset: .6 }, { opacity: 1, translate: '0 0' }], 380); }
+  await attenteMs(320);
+  oter(p, 0);
+}
+/* Une fois par jour : un paquet tombe du ciel. Il le renifle, l'ouvre d'un coup de patte, les stickers jaillissent
+   et se collent sur l'écran… puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton. */
+async function cadeau(g) {
+  action = 'cadeau';
+  const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : [])];
+  const ids = tirer(Math.max(force.length + 2, premier ? 4 : 3 + (Math.random() < .5) + (Math.random() < .2)), force);
+  R.cadeauJour = aujourdhui();
+  const neufs = gagner(ids);   // dans l'album tout de suite : rien ne se perd si on l'interrompt
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  const cote = x > W / 2 ? -1 : 1, bw = 279 * k, vrai = CARTON.every(neuve);
+  const bx = Math.max(bw / 2 + u(8), Math.min(W - bw / 2 - u(8), x + cote * u(270)));
+  const c = vrai ? objet('carton-vide', 6, 279, { clic: true }) : null;
+  if (c) { c.style.left = bx + 'px'; c.style.scale = cote > 0 ? '-1 1' : ''; c.style.opacity = 0; }
+  const p = paquet(bx);
+  dire(`Un paquet tombe du ciel. Sur l'étiquette : « Pour ${LILOU} ».`);
+  await anim(p, [{ translate: `-50% ${-H - u(60)}px` }, { translate: '-50% 0', offset: .62 }, { translate: `-50% ${-u(12)}px`, offset: .8 }, { translate: '-50% 0' }], 760, 'ease-in');
+  if (g !== gen) return;
+  [-1, 1].forEach(s => coller('pous', bx + s * bw * .36, 0, { '--dx': s * 22 + 'px' }));
+  dir = cote; poser(nat() ? 'tete' : 'assis');
+  bulle('!', 900); if (!await attendre(1100, g)) return;
+  // quelque chose bouge dedans
+  anim(p, [0, -1, 1, -1, 1, 0].map(v => ({ rotate: `${v * 3}deg` })), 480, 'linear');
+  bulle('?', 1000); if (!await attendre(1100, g)) return;
+  // il s'approche et le renifle
+  const tx = clampX(bx - cote * (bw / 2 + u(60)));
+  if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.2)) return;
+  dir = cote; await poser('assis', 'arreter'); if (g !== gen) return;
+  dire('Il renifle le paquet…');
+  for (let i = 0; i < 2; i++) {
+    await anim(fx, [{ translate: '0 0' }, { translate: `${cote * u(9)}px ${u(3)}px`, offset: .5 }, { translate: '0 0' }], 520);
+    if (!await attendre(280, g)) return;
+  }
+  // un coup de patte, et il s'ouvre
+  if (nat()) { forceFlip = cote > 0; await poser('coucou'); if (g !== gen) return; }
+  dire('Un coup de patte…');
+  anim(fx, [{ translate: '0 0' }, { translate: `${cote * u(12)}px 0`, offset: .4 }, { translate: '0 0' }], 360);
+  if (!await attendre(170, g)) return;
+  await deballer(p, c, bx, cote); if (g !== gen) return;
+  // surpris, il recule d'un bond, les yeux écarquillés
+  forceFlip = null; bulle('!', 900);
+  await poser('assis', 'net');
+  lent = true; seq = null;
+  const ecar = imgDe('assis-surpris'); if (ecar && ecar.naturalWidth) L[vis].src = ecar.src;
+  const rec = clampX(x - cote * u(40)) - x;
+  await anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${rec / 2}px,${-u(28)}px)`, offset: .5 }, { transform: `translate(${rec}px,0)` }], 420, 'ease-out');
+  x += rec; placer(); poussiere();
+  if (g !== gen) { lent = false; return; }
+  // les stickers jaillissent un par un et se collent sur l'écran ; il les suit des yeux
+  dire(`Des stickers ! ${ids.length} stickers pour ${LILOU}.`);
+  const pts = places(ids.length);
+  for (let i = 0; i < ids.length; i++) {
+    const [sx, sb] = pts[i];
+    if (nat()) { dir = sx > x ? 1 : -1; lent = false; await poser('tete'); lent = true; }
+    poserSticker(ids[i], bx, 150 * k, sx, sb, neufs.includes(ids[i]));
+    if (!await attendre(i === ids.length - 1 ? 1000 : 430, g)) { lent = false; return; }
+  }
+  lent = false;
+  const nn = ids.filter(id => neufs.includes(id)).length;
+  annonce(`${ids.length} stickers pour toi, ${LILOU} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''}`, 4800);
+  await poser('assis'); if (g !== gen) return;
+  coeurs(3); bulle('Prrr…', 1500);
+  if (!await attendre(1900, g)) return;
+  if (c && nat()) {
+    // mais pour lui, le vrai cadeau, c'est le carton
+    dir = cote; bulle('Mrrp ?', 1000); dire('Mais pour Ramsès, le vrai cadeau, c\'est le carton…');
+    if (!await attendre(1100, g)) return;
+    if (Math.abs(tx - x) > u(8)) { if (!await marcher(tx, g, 1.2)) return; dir = cote; await poser('assis', 'arreter'); if (g !== gen) return; }
+    return dansLeCarton(c, bx, cote, g);
+  }
+  dire(`Les stickers sont dans l'album de ${LILOU}.`);
+  if (!await attendre(2400, g)) return;
+  if (c) oter(c, 700);
+}
+
+/* ----- Les lettres d'Alexis : Ramsès les apporte dans sa gueule ----- */
+const MOTS = [
+  'Ramsès marche grâce à tes dessins. Chaque patte, c\'est toi.',
+  'Tu as dessiné Ramsès en astronaute, en dino et en sorcier. Moi, je t\'aime dans toutes tes tenues.',
+  'Je t\'aime plus que Ramsès n\'aime son carton. Et pourtant, il l\'aime vraiment beaucoup.',
+  'Ramsès a peur des souris. Moi, la seule chose qui me fait peur, c\'est une journée sans toi.',
+  'Mon meilleur placement, c\'est toi. Rendement : infini. Horizon : toute la vie.',
+  'Tu travailles depuis longtemps ? Ramsès et moi, on vote pour une pause câlin.',
+  'Si tu lis ça, c\'est que Ramsès a fait le facteur. Il mérite une croquette. Et toi, un bisou.',
+  'Une boulette de papier, une plume, un carton : le bonheur selon Ramsès. Le mien, c\'est toi.',
+  'Zéro diversification : mon cœur est investi à 100 % en Lilou.',
+  'Un clignement lent, chez le chat, ça veut dire « je t\'aime ». Ramsès te le dit souvent. Moi aussi.',
+  'Petit rappel officiel : tu es la meilleure. Signé : Ramsès (et moi).'
+];
+const MOTS_NUIT = ['Il est tard, Lilou. Ramsès dort déjà : tu devrais l\'imiter. Bonne nuit, je t\'embrasse.'];
+const MOTS_FETE = {
+  noel: 'Joyeux Noël, Lilou ! Ramsès a commandé un carton au père Noël. Moi, j\'ai déjà mon cadeau : toi.',
+  nouvelan: 'Bonne année, Lilou ! Mon vœu pour cette année : te faire sourire tous les jours. Ramsès s\'occupe des ronrons.',
+  valentin: 'Joyeuse Saint-Valentin, Lilou. Ramsès te fait un bisou de chat ; moi, un vrai.'
+};
+/* Vos dates à vous : ce jour-là, la première lettre est celle-ci. Exemple : { jour: '06-21', mot: 'Joyeux anniversaire, mon cœur.' } */
+const DATES_PERSO = [];
+const datePerso = () => { const d = new Date(), md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return DATES_PERSO.find(e => e.jour === md); };
+function texteMot() {
+  const auj = aujourdhui(), perso = datePerso(), f = fete();
+  if (perso && R.motPerso !== auj) { R.motPerso = auj; sauver(); return perso.mot; }
+  if (R.motSpecial) { const m = R.motSpecial; delete R.motSpecial; sauver(); return m; }
+  if (f && R.motFete !== auj) { R.motFete = auj; sauver(); return MOTS_FETE[f]; }
+  if (nuit()) return pick(MOTS_NUIT);
+  const i = (R.mot || 0) % MOTS.length; R.mot = i + 1; sauver();
+  return MOTS[i];
+}
+/* Une enveloppe, avec un cœur en guise de cachet (dessinée ici en SVG) */
+const SRC = { enveloppe: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="44" viewBox="0 0 64 44"><rect x="2" y="2" width="60" height="40" rx="3" fill="#fffaf0" stroke="#2b1a0c" stroke-width="3"/><path d="M4 40 25 22M60 40 39 22" stroke="#d8c4a0" stroke-width="2"/><path d="M3.5 4 32 26 60.5 4" fill="none" stroke="#2b1a0c" stroke-width="3" stroke-linejoin="round"/><path d="M32 35c-7-5-9-9-7-12 1.6-2.4 5-2 7 .8 2-2.8 5.4-3.2 7-.8 2 3 0 7-7 12z" fill="#d9472f" stroke="#8f1d26" stroke-width="1.6"/></svg>') };
+IM.enveloppe = new Image(); IM.enveloppe.src = SRC.enveloppe; LARG.enveloppe = 58;
+let prochainMot = performance.now() + (datePerso() || fete() ? 2 : rnd([8, 18])) * 60e3;
+let prochainCadeau = performance.now() + (R.cadeauJour ? rnd([4, 30]) * 60e3 : 25e3);
+const tirageMot = () => (50 - Math.log(1 - Math.random()) * 70) * 60e3;   // au moins 50 min d'écart, 2 h en moyenne
+async function lettre(g) {
+  action = 'lettre';
+  const cote = bureau && R.zone === 'droite' ? 1 : bureau && R.zone === 'gauche' ? -1 : x > W / 2 ? 1 : -1;
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  bulle('!', 900); dire('Il a une idée…');
+  if (!await attendre(900, g)) return;
+  if (!await marcher(cote > 0 ? W + u(110) : -u(110), g, 1.8)) return;
+  if (!await attendre(1400, g)) return;
+  const mot = texteMot();
+  dir = -cote; prendre('enveloppe');
+  dire(`Il revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}.`);
+  if (!await marcher(clampX(cote > 0 ? W - u(210) : u(210)), g, 1.3)) return;
+  const env = lacher('enveloppe', { clic: true, temp: false });
+  env.onclick = ev => { ev.stopPropagation(); ouvrirLettre(env, mot); };
+  const hop = setInterval(() => { if (!OBJ.has(env)) return clearInterval(hop); anim(env, [{ translate: '0 0' }, { translate: `0 ${-u(10)}px`, offset: .4 }, { translate: '0 0' }], 420, 'cubic-bezier(.3,1.5,.6,1)'); }, 2600);
+  setTimeout(() => { if (OBJ.has(env)) oter(env, 800); }, 5 * 60e3);
+  await poser('assis', 'arreter'); if (g !== gen) return;
+  if (nat()) { forceFlip = parseFloat(env.style.left) > x; await poser('coucou'); if (g !== gen) return; effet('wave'); }
+  bulle('Mrrp ?', 2400); dire(`Une lettre pour ${LILOU}. Touchez l'enveloppe pour l'ouvrir.`);
+  await attendre(2600, g); finEffets();
+}
+let LETTRE = null;
+function ouvrirLettre(env, mot) {
+  fermerLettre();
+  const ex = parseFloat(env.style.left) || x;
+  oter(env, 250);
+  const e = document.createElement('div');
+  e.className = 'lettre'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', `Lettre ${deNom(alexis())}`);
+  e.innerHTML = `<p class="pour">Pour ${LILOU}</p><p class="mot"></p><p class="sig">${alexis()}${COEUR_IN}</p>`;
+  e.querySelector('.mot').textContent = fr(mot);
+  scene.appendChild(e);
+  // à côté du chat, du côté de l'enveloppe, pour ne pas lui cacher la tête
+  const w = e.offsetWidth, eh = e.offsetHeight, cw = L[vis].offsetWidth * .42, g = x - cw - u(10) - w, d = x + cw + u(10);
+  let lx = ex <= x ? (g >= 8 ? g : d + w <= W - 8 ? d : null) : (d + w <= W - 8 ? d : g >= 8 ? g : null), lb = u(18);
+  if (lx === null) { lx = Math.max(8, Math.min(W - w - 8, ex - w / 2)); lb = hauteur() + u(8); }
+  e.style.left = lx + 'px';
+  e.style.bottom = Math.max(4, Math.min(lb, H - eh - 4)) + 'px';
+  LETTRE = e;
+  anim(e, [{ opacity: 0, transform: 'scale(.15,.06)' }, { opacity: 1, transform: 'scale(1,.08)', offset: .35 }, { opacity: 1, transform: 'scale(1,1)' }], 560, 'cubic-bezier(.3,1.2,.5,1)');
+  e.onclick = ev => { ev.stopPropagation(); fermerLettre(); };
+  e.t = setTimeout(fermerLettre, Math.max(12000, mot.length * 120));
+  R.lues = (R.lues || 0) + 1; sauver();
+  dire(`Une lettre ${deNom(alexis())} : « ${mot} »`);
+  if (demarre && !cache && !trans) { coeurs(3); bulle('Prrr…', 1600); }
+}
+function fermerLettre() {
+  const e = LETTRE;
+  if (!e) return;
+  LETTRE = null; clearTimeout(e.t);
+  anim(e, [{ opacity: 1, transform: 'scale(1,1)' }, { opacity: 0, transform: 'translateY(30px) scale(.9,.05)' }], 360, 'ease-in').then(() => e.remove());
+}
+/* Le pointeur au-dessus d'un sticker collé ou de la lettre : dans l'application, ils prennent le clic */
+const surUI = (cx, cy) => [...COLLES].some(e => dans(e.firstChild, cx, cy)) || (!!LETTRE && dans(LETTRE, cx, cy));
+/* À Noël, il neige */
+setInterval(() => {
+  if (!demarre || RM || document.hidden || fete() !== 'noel') return;
+  const e = document.createElement('span'), t = rnd([6, 10]), d = rnd([3, 7]);
+  e.className = 'flocon'; e.style.left = Math.random() * W + 'px'; e.style.width = e.style.height = d + 'px'; e.style.animationDuration = t + 's';
+  e.style.setProperty('--h', H + 20 + 'px'); e.style.setProperty('--d', rnd([-30, 30]) + 'px');
+  scene.appendChild(e); setTimeout(() => e.remove(), t * 1000);
+}, 650);
+
+/* ----- L'album, dans la page de réglages ----- */
+const COFFRE = [
+  { q: 'Qui a dessiné Ramsès ?', r: ['lilou'], id: 'artiste' },
+  { q: 'Quel jouet Ramsès ne touche-t-il jamais ?', r: ['pelote', 'laine'], id: 'pelote' },
+  { q: 'Contre qui Ramsès râle-t-il, à la fenêtre ?', r: ['oiseau', 'oiseaux', 'pigeon', 'pigeons', 'moineau', 'moineaux'], id: 'kr' }
+];
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function majAlbum() {
+  const el = $('#album');
+  if (!el) return;
+  const A = R.album, n = STK.filter(s => A[s.id]).length, sec = STK.filter(s => s.secret), ns = sec.filter(s => A[s.id]).length, neufs = R.neufs || [];
+  $('#albumBar').style.width = n / STK.length * 100 + '%';
+  $('#albumTxt').textContent = `Chaque jour, Ramsès apporte un paquet de 3 à 5 stickers. Ils se collent sur l'écran, puis rejoignent cet album. ${n} sur ${STK.length} trouvés, dont ${ns} secret${ns > 1 ? 's' : ''} sur ${sec.length}. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`;
+  el.innerHTML = STK.map(s => {
+    const a = A[s.id];
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(a || !s.secret ? s.nom : 'Secret')}</h3><p>${fr(a ? s.txt : s.secret || 'À trouver dans un paquet.')}</p></figcaption><span class="rar ${s.rar || ''}">${s.rar ? RAR[s.rar] : 'secret'}</span></figure>`;
+  }).join('');
+  majCoffre();
+}
+function majCoffre(msg = '') {
+  const c = COFFRE.find(e => !R.album[e.id]);
+  $('#coffreQ').textContent = fr(c ? c.q : 'Tous les secrets du coffre sont ouverts.');
+  $('#coffreF').hidden = !c;
+  $('#coffreM').textContent = fr(msg);
+}
+$('#coffreF').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = COFFRE.find(q => !R.album[q.id]), inp = $('#coffreR');
+  if (!c) return;
+  const mots = norm(inp.value).split(' ');
+  if (c.r.some(r => mots.includes(r))) { inp.value = ''; trouverSecret(c.id); majCoffre(`Bravo ! Sticker secret : ${stk(c.id).nom}.`); }
+  else { anim($('.coffre'), [0, -1, 1, -1, 1, 0].map(v => ({ translate: `${v * 6}px 0` })), 360, 'linear'); majCoffre('Ce n\'est pas ça… Essaie encore.'); }
+});
+$('#albumZero').addEventListener('click', () => {
+  if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés seront effacés, et le paquet de bienvenue reviendra.')) return;
+  R.album = {}; R.neufs = []; R.mot = 0; delete R.cadeauJour; delete R.motSpecial; sauver(); majAlbum();
+  prochainCadeau = performance.now() + 25e3;
+});
+{ let vuT = 0;
+  new IntersectionObserver(es => { clearTimeout(vuT); if (es[0].isIntersecting && (R.neufs || []).length) vuT = setTimeout(() => { R.neufs = []; sauver(); }, 4000); }, { threshold: .2 }).observe($('#album')); }
+if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });
+
 /* ---------- Pointeur ---------- */
-const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte']);   // le pointeur ne les interrompt pas
+const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -1823,7 +2320,7 @@ function curseur(cx, cy) {
   if (cx == null) { C = null; if (!cache && !drag) setIgnore('forward'); return; }
   const prev = C;
   C = { x: cx, y: cy, t: now, m: prev && Math.hypot(cx - prev.x, cy - prev.y) <= 1.5 ? prev.m : now };   // m : dernier vrai mouvement
-  const sur = !cache && (touche(cx, cy) || (!menuEl.hidden && dans(menuEl, cx, cy)));
+  const surChat = !cache && touche(cx, cy), sur = surChat || (!cache && ((!menuEl.hidden && dans(menuEl, cx, cy)) || surUI(cx, cy)));
   if (!cache) setIgnore(sur || drag ? 'non' : 'forward');
   if (!prev || !demarre) return;
   const dx = cx - prev.x, d = Math.hypot(dx, cy - prev.y), v = d / Math.max(8, now - prev.t) * 1000;
@@ -1831,7 +2328,7 @@ function curseur(cx, cy) {
   if (cache || drag || absent || action === 'demo' || action === 'cache' || habillage || PRENANT.has(action)) return;
   const dc = Math.hypot(cx - x, cy - (H - hauteur() / 2));
   if (v > 2600 && dc < u(200) && now > coolS && !SOMMEIL.has(pose)) { coolS = now + 15000; return reagir(sursaut); }
-  if (sur && Math.abs(dx) > 2) {
+  if (surChat && Math.abs(dx) > 2) {
     const s = Math.sign(dx);
     if (signe && s !== signe) rubs.push(now);
     signe = s; rubs = rubs.filter(t => now - t < 1600);
@@ -1919,6 +2416,7 @@ function modele() {
     { label: 'Jouer à cache-cache', enabled: nat(), click: () => reagir(cacheCache) },
     { label: 'Jouer avec…', enabled: nat(), submenu: [['Sa boulette de papier', papier, 'jouet-papier'], ['Une de ses souris', sourisJouet, 'jouet-souris-verte'], ['Sa longue plume', plume, 'jouet-plume']].map(([l, f, n]) => ({ label: l, enabled: nat() && !!neuve(n), click: () => reagir(f) })) },
     { label: 'Lui donner un carton', enabled: nat(), click: () => reagir(carton) },
+    { label: `L'album de stickers de ${LILOU}`, click: () => { R.ouvrirAlbum = true; sauver(); quitterBureau(); } },
     { label: 'Rappel de pause : il rapporte son jouet après 1 h', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); majTray(); } },
     { type: 'separator' },
     { label: cache ? 'Afficher le chat (Alt+Maj+C)' : 'Masquer le chat (Alt+Maj+C)', click: basculer },
@@ -1938,6 +2436,7 @@ function menuHTML(e) {
     ['Une de ses souris', () => reagir(sourisJouet), nat() && !!neuve('jouet-souris-verte')],
     ['Sa longue plume', () => reagir(plume), nat() && !!neuve('jouet-plume')],
     ['Lui donner un carton', () => reagir(carton), nat()],
+    [`L'album de ${LILOU}`, () => $('#albumSec').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }), !bureau],
     ['Masquer le chat', masquer, true]
   ];
   menuEl.innerHTML = (bureau ? '<p>Tous les réglages : icône près de l\'horloge.</p>' : '<p>Sur le bureau : tenue, taille, place et rappel de pause.</p>') + items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}"${it[2] ? '' : ' disabled'}>${it[0]}</button>`).join('');
@@ -1960,10 +2459,13 @@ $('#tenues').addEventListener('click', e => { const b = e.target.closest('button
 const REACTIONS = [
   ['Pointeur au-dessus de lui', 'Il lève la tête et vous suit des yeux (au naturel).', null],
   ['Va-et-vient du pointeur sur lui', 'Il ronronne, fait le pain ou se roule sur le dos, avec des cœurs, et vous fait un clignement lent (signe de confiance chez le chat).', () => reagir(caresse)],
-  ['Clic', 'Petit bond, un bruit de chat (« Miaou ! », qui s\'entend, « Mrrp ? » ou « Prrr… ») et un cœur. S\'il dort, il se réveille.', clic],
+  ['Clic', 'Petit bond, un bruit de chat écrit dans une bulle (« Miaou ! », « Mrrp ? » ou « Prrr… ») et un cœur. S\'il dort, il se réveille.', clic],
   ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
-  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause.', null],
+  ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 à 5 stickers jaillissent et se collent sur l'écran (touchez-en un pour le décoller). Ils rejoignent l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
+  ['De temps en temps', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire.`, () => reagir(lettre)],
+  ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret, et une lettre de fête. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
+  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause, album de stickers.', null],
   ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
   ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],
@@ -2181,6 +2683,7 @@ function modeFenetre(ps, msg) {
       entrerBureau(r);
     };
   }
+  if (R.ouvrirAlbum) { delete R.ouvrirAlbum; sauver(); setTimeout(() => $('#albumSec').scrollIntoView(), 700); }
   D.window.getBounds().then(b => { if (b.width < 700) D.window.place({ anchor: 'center', width: 1040, height: 780 }).catch(() => {}); }).catch(() => {});
   demarrerChat();
 }
@@ -2230,11 +2733,14 @@ setInterval(() => {
   const now = performance.now();
   if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; reagir(sieste); return; }
   if (bureau && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); return; }
+  const libre = !trans && VISITABLE.has(action) && !SOMMEIL.has(pose);
+  if (libre && R.cadeauJour !== aujourdhui() && now > prochainCadeau && new Date().getHours() >= 6) { prochainCadeau = now + 10 * 60e3; reagir(cadeau); return; }
+  if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); reagir(lettre); return; }
   if (now > prochainVisiteur && !trans && VISITABLE.has(action) && !SOMMEIL.has(pose)) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? oiseau : souris); }
 }, 1000);
 const horloge = () => { $('#heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 horloge(); setInterval(horloge, 20000);
-majTenues(); majReactions();
+majTenues(); majReactions(); majAlbum();
 setTimeout(() => { if (!bureau) html.classList.remove('attente'); }, 2500);
 
 (async () => {

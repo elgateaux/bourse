@@ -1,7 +1,7 @@
 {
   "name": "chat-de-bureau",
   "productName": "Chat de bureau",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Un chat en pixel art qui vit dans le coin de l'écran Windows et réagit à la souris.",
   "main": "main.js",
   "license": "UNLICENSED",

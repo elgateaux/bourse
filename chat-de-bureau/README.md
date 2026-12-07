@@ -3,7 +3,36 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.3.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 et 1.2.1 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.4.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0, 1.2.1 et 1.3.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.4 : pour Lilou
+
+Des surprises pour Lilou, de la part d'Alexis. Le chat reste muet : seuls le bandeau, la lettre et l'album portent du texte.
+
+- **Le paquet du jour.** Une fois par jour (après 6 h), un paquet rose à pois tombe près de lui, avec l'étiquette « Pour Lilou ». Il s'étonne, s'approche, renifle, donne un coup de patte. Le nœud et le couvercle s'envolent et il sursaute. Puis 3 à 5 stickers s'envolent un à un et se collent sur l'écran ; il les suit des yeux. Le premier paquet contient toujours « Alexis ♥ Lilou ». Au final, il saute dans le carton vide, avec les dessins du carton de Lilou. Un clic décolle un sticker ; sinon, il se décolle seul après une minute environ.
+- **L'album de Lilou**, dans la page de réglages (clic droit → « L'album de stickers de Lilou » en mode bureau) :
+  - 40 stickers : les dessins de Lilou (Ramsès, ses poses, ses six costumes, ses jouets, l'oiseau, la souris) et des stickers texte (« Gros patapouf », « Mrrp ? », « LILOU ▲ +∞ % »…) ;
+  - trois raretés : commun, rare et brillant (reflet holographique) ;
+  - les cases vides montrent la silhouette ; un compteur ×2, ×3 donne les doublons ; une pastille marque les nouveaux.
+- **Dix stickers secrets** :
+  - le cœur du triple-clic ;
+  - le bisou de chat ;
+  - le chat trouvé à cache-cache ;
+  - trois questions du **coffre à secrets**, sous l'album (qui a dessiné Ramsès, le jouet qu'il ne touche jamais, contre qui il râle) ;
+  - Noël (24 au 26 décembre), le Nouvel An (1er janvier) et la Saint-Valentin (14 février), dans le paquet du jour ;
+  - « Album complet », quand tout le reste est trouvé, suivi d'une lettre spéciale.
+- **Les lettres d'Alexis.** De temps en temps (au moins 50 min d'écart, 2 h en moyenne, et seulement si la souris a bougé dans la minute), il part et revient avec une enveloppe dans la gueule. Il la pose et attend. Un clic ouvre la lettre ; un autre la referme. Lettres de fête les jours de fête ; un mot du soir la nuit.
+- **Les jours de fête** : neige du 24 au 26 décembre, et quatre cœurs à chaque clic le 14 février.
+- **Pour modifier les textes**, dans `page/index.html` :
+  - `MOTS` : les lettres, dans l'ordre (elles tournent ensuite en boucle) ;
+  - `MOTS_NUIT` et `MOTS_FETE` : la nuit, Noël, le Nouvel An et la Saint-Valentin ;
+  - `DATES_PERSO` : vos dates à vous (anniversaire, rencontre), par exemple `{ jour: '06-21', mot: 'Joyeux anniversaire, mon cœur.' }`. Ce jour-là, la première lettre arrive au bout de 2 minutes ;
+  - `COFFRE` : les questions et les réponses acceptées (sans majuscules ni accents) ;
+  - `STK` : les stickers. Le prénom d'Alexis est la valeur par défaut de `R.prenom`, en haut du script.
+- **« Remettre l'album à zéro »**, sous l'album : à utiliser après vos essais, avant d'offrir l'application.
+- **Corrections** :
+  - la ligne « Clic » du tableau des réactions parlait encore d'un miaulement « qui s'entend » ; supprimé en 1.2.1, le texte est corrigé ;
+  - la scène ne peut plus défiler (`overflow: clip`) : un clic sur un objet au ras du bas la décalait de 26 px et faisait apparaître le texte de l'image de cache-cache.
 
 ## Nouveautés de la version 1.3
 
@@ -173,6 +202,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le rangement des objets quand on les interrompt ;
   - le cœur du triple-clic ;
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
+  - pour Lilou : le sticker secret du cœur, le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le coffre à secrets ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
@@ -181,5 +211,6 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - les polices ;
   - le passage aux réglages et le retour ;
   - la marche en 4 temps ;
+  - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - le raccourci Alt+Maj+C.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.
