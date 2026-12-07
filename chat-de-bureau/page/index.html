@@ -212,6 +212,32 @@ html.bureau #scene{bottom:0}
 #paliers .case.vide .stk{filter:grayscale(1) opacity(.5)}
 .case.vide .reflet,.case.vide .t-bulle::after{display:none}
 .lien{padding:0;border:0;background:none;color:var(--tomate);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+/* 1.8 : petites phrases, réglages, amitié */
+.bulle.mot{max-width:min(250px,calc(100% - 16px));width:max-content;white-space:normal;text-align:center;text-wrap:balance;font:800 14px/1.3 Nunito,system-ui,sans-serif;padding:7px 12px 6px;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.12);z-index:8}
+.bulle.mot::after{left:calc(50% + var(--q,0px))}
+h3.reg{margin:24px 0 8px;font:700 20px 'Pixelify Sans',monospace}
+.bloc p.aide{margin:0 0 10px;max-width:70ch;color:var(--encre2);font-size:15px}
+#humeurTxt,#amitieTxt{margin:0 0 6px;max-width:70ch;font-weight:700}
+.prog.amitie span{background:linear-gradient(90deg,#ffd3d8,#e2483a)}
+code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-monospace,Consolas,monospace}
+/* 1.8 : poisson doré, paillettes */
+.pts{position:absolute;z-index:9;pointer-events:none;translate:-50% 0;font:700 22px 'Pixelify Sans',monospace;color:#ffd34d;-webkit-text-stroke:1.6px #2b1a0c;animation:flotte 1.5s ease-out forwards}
+.pail{position:absolute;width:13px;height:13px;z-index:9;pointer-events:none;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:pouf .95s cubic-bezier(.15,.85,.35,1) both}
+.coeur.tombe{animation:tombe 2.4s ease-in both}
+@keyframes tombe{from{opacity:0;transform:translateY(0) rotate(0) scale(.7)}12%{opacity:1}to{opacity:0;transform:translateY(var(--h)) rotate(var(--r)) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.pail,.pts,.coeur.tombe{display:none}}
+/* 1.8 : décembre */
+.stk .num{position:absolute;left:-8px;top:-8px;z-index:2;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:#c8202f;color:#fff;font:700 13px/22px 'Pixelify Sans',monospace;text-align:center;box-shadow:0 0 0 2px #fff}
+.stk.or>img:not(.deco){filter:sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) contrast(1.06)}
+.stk.or .reflet{background:linear-gradient(115deg,transparent 28%,rgba(255,250,205,.9) 42%,rgba(255,214,90,.7) 52%,transparent 66%) 0 0/300% 100%}
+.case .rar.o{background:linear-gradient(90deg,#a26a00,#e7b400,#a26a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.case .rar.a{color:#c8202f}
+.guirlande{position:absolute;bottom:1px;height:14px;pointer-events:none;z-index:2;background:radial-gradient(circle,#ffd34d 0 3px,#0000 4px) 0 6px/32px 8px repeat-x,radial-gradient(circle,#e2483a 0 3px,#0000 4px) 16px 6px/32px 8px repeat-x,linear-gradient(#2f5d33,#2f5d33) 0 5px/100% 2px no-repeat;-webkit-mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);animation:clignote 1.6s steps(1) infinite}
+.guirlande::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#4f8fe0 0 3px,#0000 4px) 8px 6px/32px 8px repeat-x,radial-gradient(circle,#f39bb2 0 3px,#0000 4px) 24px 6px/32px 8px repeat-x;animation:eteint 1.6s steps(1) -.8s infinite}
+@keyframes clignote{50%{filter:brightness(.6)}}
+@keyframes eteint{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.guirlande,.guirlande::after{animation:none}}
+.case .sauve{margin-top:2px;font-size:12.5px}
 @media (max-width:760px){#tenues{grid-template-columns:repeat(4,minmax(0,1fr))}.etapes{grid-template-columns:minmax(0,1fr)}.tete{grid-template-columns:minmax(0,1fr)}#installer{justify-self:start;text-align:left}}
 @media (max-width:600px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--trait)}td{border:0;padding:2px 0;width:auto!important;text-align:left!important}.conseil{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous{display:none}}
@@ -254,6 +280,29 @@ html.bureau #scene{bottom:0}
     <label><input type="radio" name="rythme" value="moyen"> Joueur&#8239;: toutes les 1 à 4 minutes</label>
     <label><input type="radio" name="rythme" value="vif"> Infatigable&#8239;: sans arrêt, comme avant</label>
   </div>
+  <h3 class="reg">Son humeur et votre amitié</h3>
+  <p id="humeurTxt"></p>
+  <p id="amitieTxt"></p>
+  <div class="prog amitie" aria-hidden="true"><span id="amitieBar"></span></div>
+</section>
+<section class="bloc vitrine" id="phrasesSec" aria-labelledby="t-phrases">
+  <h2 id="t-phrases">Ses petites phrases</h2>
+  <p>De temps en temps, Ramsès glisse une petite phrase dans une bulle. Le matin, à midi et le soir, il dit bonjour, bon appétit ou bonne nuit, une fois par jour. Les autres phrases partagent le créneau des lettres&#8239;: une surprise toutes les demi-heures environ, jamais deux coup sur coup.</p>
+  <h3 class="reg" id="t-pour">L'application est pour</h3>
+  <div class="choix" role="radiogroup" aria-labelledby="t-pour">
+    <label><input type="radio" name="pour" value="lilou"> Lilou&#8239;: les phrases lui parlent, et Alexis lui écrit des lettres</label>
+    <label><input type="radio" name="pour" value="alexis"> Alexis&#8239;: les phrases lui parlent, sans lettres</label>
+  </div>
+  <h3 class="reg" id="t-freq">Combien de phrases</h3>
+  <div class="choix" role="radiogroup" aria-labelledby="t-freq">
+    <label><input type="radio" name="phrases" value="rares"> Rares&#8239;: environ une par heure</label>
+    <label><input type="radio" name="phrases" value="tresrares"> Très rares&#8239;: environ une toutes les heures et demie</label>
+    <label><input type="radio" name="phrases" value="jamais"> Jamais</label>
+  </div>
+  <h3 class="reg" id="t-cats">Les clins d'œil</h3>
+  <p class="aide">Chaque thème a ses phrases, et parfois sa petite scène&#8239;: le dé pour les jeux, la pile de mangas, le mini-haltère, la fusée, la guirlande de Noël.</p>
+  <div class="choix" id="cats" role="group" aria-labelledby="t-cats"></div>
+  <p class="note" id="phrasesNote">Pour ajouter une phrase&#8239;: le tableau <code>PHRASES</code> de <code>page/index.html</code>, une ligne par phrase (voir le README).</p>
 </section>
 <section class="bloc vitrine" id="essais" aria-labelledby="t-essais">
   <h2 id="t-essais">Les dessins à l'essai</h2>
@@ -277,12 +326,17 @@ html.bureau #scene{bottom:0}
   </div>
 </section>
 <section class="bloc vitrine album" id="albumSec" aria-labelledby="t-album">
-  <h2 id="t-album">L'album de Lilou <b class="ci" aria-hidden="true"></b></h2>
+  <h2 id="t-album"><span id="albumTitre">L'album de Lilou</span> <b class="ci" aria-hidden="true"></b></h2>
   <p id="albumTxt"></p>
   <div class="prog" aria-hidden="true"><span id="albumBar"></span></div>
   <p id="trouvTxt"></p>
   <div class="prog petit" aria-hidden="true"><span id="trouvBar"></span></div>
   <div id="album" class="planche"></div>
+  <div id="aventBloc" hidden>
+    <h3 class="sous" id="t-avent">Le calendrier de l'Avent</h3>
+    <p id="aventTxt"></p>
+    <div id="avent" class="planche" aria-labelledby="t-avent"></div>
+  </div>
   <h3 class="sous" id="t-exploits">Les exploits</h3>
   <p id="exploitsTxt"></p>
   <div id="exploits" class="planche" aria-labelledby="t-exploits"></div>
@@ -349,7 +403,7 @@ const TAILLES = { petit: .42, moyen: .58, grand: .78 };
 const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 };
 
 const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
-const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true, rythme: 'calme' }, lire());
+const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true, rythme: 'calme', pour: 'lilou', phrases: 'rares' }, lire());
 if (!NOMS[R.tenue]) R.tenue = 'naturel';
 let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
 const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} };
@@ -413,6 +467,7 @@ let zig = [], sz = 0, coolH = 0, coolP = 0, coolB = 0;   // chasse au pointeur, 
 let variante = '', yeuxClos = false, lent = false, seq = null, prochainCligne = 0;
 let vitPas = 1, phase = 0, tPas = 0;   // cadence du cycle de marche
 let forceFlip = null;                  // pendant certaines actions : de quel côté il tourne « coucou » et « pain »
+let hausse = 0;                        // perché (sur la pile de mangas) : sa hauteur au-dessus de la barre, en px
 /* Visiteurs (oiseau, souris) : très rares, au moins 40 minutes d'écart, 3 heures en moyenne */
 const tirage = () => (40 - Math.log(1 - Math.random()) * 150) * 60e3;
 let prochainVisiteur = performance.now() + tirage();
@@ -644,9 +699,9 @@ function coller(cls, gauche, bas, styles = {}) {
   return e;
 }
 const face = () => (L[vis].dataset.f === '1' ? 1 : -1);
-function zzz() { const e = coller('z', x + face() * L[vis].offsetWidth * .3, hauteur() * .7); e.textContent = 'z'; e.style.fontSize = 15 + Math.random() * 10 + 'px'; }
-function coeurs(n) { for (let i = 0; i < n; i++) coller('coeur', x + (Math.random() - .5) * L[vis].offsetWidth * .6, hauteur() * .75, { 'animation-delay': i * 140 + 'ms' }); }
-function poussiere() { [-1, 1].forEach(s => coller('pous', x + s * L[vis].offsetWidth * .3, 0, { '--dx': s * 22 + 'px' })); }
+function zzz() { const e = coller('z', x + face() * L[vis].offsetWidth * .3, hauteur() * .7 + hausse); e.textContent = 'z'; e.style.fontSize = 15 + Math.random() * 10 + 'px'; }
+function coeurs(n) { for (let i = 0; i < n; i++) coller('coeur', x + (Math.random() - .5) * L[vis].offsetWidth * .6, hauteur() * .75 + hausse, { 'animation-delay': i * 140 + 'ms' }); }
+function poussiere() { [-1, 1].forEach(s => coller('pous', x + s * L[vis].offsetWidth * .3, hausse, { '--dx': s * 22 + 'px' })); }
 function pouf() {
   if (RM) return;
   const cy = hauteur() / 2;
@@ -654,12 +709,29 @@ function pouf() {
   const couleurs = ['#fff', '#d9472f', '#4f8fe0', '#ffd34d'];
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = u(110 + Math.random() * 50); coller('pf', x, cy, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % 4] }); }
 }
+/* Des paillettes qui jaillissent (un sticker gagné, un poisson attrapé) ; or : dorées */
+function paillettes(px, b, n = 10, or = false) {
+  if (RM) return;
+  const couleurs = or ? ['#ffd34d', '#fff4b0', '#e7b400', '#ffffff'] : ['#ffd34d', '#ffffff', '#f39bb2', '#bfe3ff'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = u(28 + Math.random() * 52);
+    coller('pail', px, b, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % couleurs.length], 'animation-delay': Math.round(Math.random() * 160) + 'ms' });
+  }
+}
+/* Une pluie de cœurs et de paillettes sur toute la scène */
+function pluie(n = 22) {
+  if (RM) return;
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    if (i % 3 === 2) return paillettes(Math.random() * W, H * rnd([.35, .85]), 3);
+    coller('coeur tombe', Math.random() * W, H - u(10), { '--h': H * rnd([.5, .9]) + 'px', '--r': rnd([-40, 40]) + 'deg' });
+  }, i * 70);
+}
 /* Le chat ne parle pas et ne fait aucun son : ses bulles ne contiennent que des bruits de chat, écrits. */
 function bulle(t, ms = 1700) {
   const e = document.createElement('div');
   e.className = 'bulle'; e.textContent = t;
   e.style.left = Math.max(70, Math.min(W - 70, x)) + 'px';
-  e.style.bottom = Math.min(H - 34, hauteur() + u(14) + (drag && drag.actif ? drag.lift : 0)) + 'px';
+  e.style.bottom = Math.min(H - 34, hauteur() + u(14) + hausse + (drag && drag.actif ? drag.lift : 0)) + 'px';
   scene.appendChild(e);
   setTimeout(() => e.remove(), ms);
 }
@@ -703,7 +775,13 @@ const ACTS = [
   { id: 'reclame', w: 1, nat: 1, ou: 'here', present: 1 },
   { id: 'gamelle', w: .8, nat: 1, ou: 'here', present: 1 },
   { id: 'stylo', w: .8, nat: 1, ou: 'here' },
-  { id: 'soleil', w: .8, nat: 1, ou: 'here' }
+  { id: 'soleil', w: .8, nat: 1, ou: 'here' },
+  // 1.8 : le poisson doré, et les clins d'œil (theme : coupé avec son thème dans « Ses petites phrases »)
+  { id: 'poisson', w: .8, ou: 'here' },
+  { id: 'de', w: .7, ou: 'here', theme: 'jeux' },
+  { id: 'mangas', w: .6, ou: 'here', theme: 'mangas' },
+  { id: 'haltere', w: .6, ou: 'here', theme: 'sport' },
+  { id: 'fusee', w: .5, ou: 'here', theme: 'bourse' }
 ];
 /* Son rythme (réglage « Son rythme ») : entre deux scènes, il se repose. Les actions calmes durent repos fois plus longtemps,
    la sieste dodo fois plus ; une scène (jouet, papillon, cache-cache…) au plus toutes les scene[0] à scene[1] minutes ;
@@ -727,8 +805,9 @@ function cible(ou) {
 }
 function choisir() {
   const actif = performance.now() - dernierMvt < 20000;
-  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')));
-  const poids = a => a.w * (nuit() ? (a.id === 'dort' ? 3 : a.id === 'piquer' ? 2 : a.id === 'folie' ? .5 : 1) : 1);
+  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')) && (!a.theme || theme(a.theme)));
+  const hu = humeur(), boost = a => (BOOST[hu].includes(a.id) ? (hu === 'affame' ? 4 : 2) : 1);
+  const poids = a => a.w * boost(a) * (nuit() ? (a.id === 'dort' ? 3 : a.id === 'piquer' ? 2 : a.id === 'folie' ? .5 : 1) : 1);
   // pas de nouvelle scène avant prochaineScene : il se repose
   const ok = performance.now() >= prochaineScene, choix = pool.filter(a => ok || CALMES.has(a.id));
   let t = choix.reduce((s, a) => s + poids(a), 0) * Math.random(), a = choix.find(a => (t -= poids(a)) < 0) || choix[0];
@@ -778,6 +857,11 @@ async function agir(a, g) {
   if (a.id === 'gamelle') return gamelle(g);
   if (a.id === 'stylo') return stylo(g);
   if (a.id === 'soleil') return soleil(g);
+  if (a.id === 'poisson') return poisson(g);
+  if (a.id === 'de') return de(g);
+  if (a.id === 'mangas') return mangas(g);
+  if (a.id === 'haltere') return haltere(g);
+  if (a.id === 'fusee') return fusee(g);
   if (a.id === 'bailler') { if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; } await bailler(g); action = 'assis'; return void await attendre(1500, g); }
   const tx = a.ou === 'any' && Math.random() < rythme().reste ? x : cible(a.ou);
   if (Math.abs(tx - x) > u(24)) { dire(MARCHE[a.ou] || MARCHE.any); if (!await marcher(tx, g)) return; }
@@ -900,7 +984,7 @@ async function cacheCache(g) {
   x = px; placer(); dir = C && C.x > x ? 1 : -1;
   if (nat()) { await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`; }
   await bondir('assis'); if (g !== gen) return;
-  if (res === 'trouve') { coeurs(3); bulle('Miaou !'); dire("Vous l'avez trouvé."); trouverSecret('trouve'); }
+  if (res === 'trouve') { coeurs(3); bulle('Miaou !'); dire("Vous l'avez trouvé."); trouverSecret('trouve'); amitie(2); }
   else { bulle('Mrrp ?'); dire('Personne ne le trouve : il ressort tout seul.'); }
   await attendre(1600, g);
 }
@@ -934,7 +1018,7 @@ async function sursaut(g) {
   await poser('assis'); action = 'assis'; await attendre(1800, g);
 }
 async function caresse(g) {
-  action = 'caresse'; compter('caresses'); repondu();
+  action = 'caresse'; compter('caresses'); repondu(); amitie(2);
   const now = performance.now(); caressesR = caressesR.filter(t => now - t < 120e3); caressesR.push(now);
   if (caressesR.length >= 5) debloquer('ronron', 3000);
   if (nat() && aPose('petrit-1') && aPose('petrit-2') && Math.random() < .5) {
@@ -1348,7 +1432,7 @@ function objet(nom, z, w0, { clic = false, temp = true } = {}) {
   return e;
 }
 function oter(e, ms = 400) { OBJ.delete(e); if (e.isConnected) anim(e, [{ opacity: 1 }, { opacity: 0 }], ms).then(() => e.remove()); }
-function ranger() { OBJ.forEach(e => { if (e.temp) oter(e, 250); }); chat.style.visibility = ''; bouche.hidden = true; peek.classList.remove('mi'); }
+function ranger() { OBJ.forEach(e => { if (e.temp) oter(e, 250); }); hausse = 0; chat.style.visibility = ''; bouche.hidden = true; peek.classList.remove('mi'); }
 const regarder = e => e.style.scale === '-1 1' ? -1 : 1;
 /* Déplace un objet de x0 à x1 à v px/s, en alternant ses images ; hFn(t) : hauteur au-dessus de la barre */
 function courir(e, x0, x1, v, g, images, msImage = 100, hFn = null) {
@@ -1392,13 +1476,13 @@ function lacher(nom, opts) {
 }
 function prendre(nom) { bouche.src = IM[nom] && IM[nom].naturalWidth ? IM[nom].src : SRC[nom] || `img/${nom}.png`; bouche.w0 = LARG[nom] || 50; bouche.hidden = false; majBouche(); }
 /* Bond : il se tasse, saute en arc jusqu'à (dx, dy) et pivote un peu ; l'image « bond » si elle existe, sinon « marche » */
-async function sauter(dx, dy, ms, haut) {
+async function sauter(dx, dy, ms, haut, h0 = 0) {
   const s = dir > 0 ? 1 : -1;
   trans = true; br.className = '';
   await anim(fx, [S(1, 1), S(1.12, .84)], 150, 'ease-in');
   setImg(L[vis], aPose('bond') ? 'bond' : 'marche');
   await Promise.all([
-    anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${dx * .55}px,${-haut}px)`, offset: .5 }, { transform: `translate(${dx}px,${-dy}px)` }], ms, 'ease-in-out'),
+    anim(mv, [{ transform: `translate(0,${-h0}px)` }, { transform: `translate(${dx * .55}px,${-haut}px)`, offset: .5 }, { transform: `translate(${dx}px,${-dy}px)` }], ms, 'ease-in-out'),
     anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-8 * s}deg)`, offset: .45 }, { transform: `rotate(${10 * s}deg)` }], ms)
   ]);
   mv.style.transform = ''; trans = false;
@@ -1839,6 +1923,7 @@ async function gamelle(g) {
   b.onclick = ev => {
     ev.stopPropagation(); if (plein) return;
     plein = true; b.src = SRC.gamelle; b.classList.remove('clic');
+    amitie(3); stats().gamelleT = Date.now(); R.humeur = { id: pick(['calin', 'fatigue']), fin: Date.now() + rnd([40, 70]) * 60e3 }; sauver(); majHumeur();
     anim(b, [{ translate: '0 0' }, { translate: `0 ${-u(8)}px`, offset: .4 }, { translate: '0 0' }], 380);
   };
   dire('Sa gamelle est vide…');
@@ -1944,6 +2029,324 @@ async function soleil(g) {
   await poser('assis'); if (g !== gen) return;
   action = 'assis'; await attendre(1500, g);
 }
+/* ---------- Le poisson doré (1.8) : son trésor, un clin d'œil à Flappy Ramsès, où il vaut +5 ---------- */
+/* Il saute hors de la barre des tâches, comme d'une rivière. Touchez-le pendant un saut : +5, et Ramsès le mange.
+   Sinon, Ramsès bondit dessus. partie : la partie de 30 secondes (menu « Jouer au poisson doré »), avec le score et le record. */
+function eclabousser(px) { if (RM) return; for (let i = 0; i < 4; i++) coller('pous', px + rnd([-12, 12]), 0, { '--dx': rnd([-26, 26]) + 'px', background: '#bfe3ff' }); }
+/* Un saut du poisson de xa à xb, à la hauteur haut : 'toi' si on l'a touché, 'chat' si Ramsès l'a eu, false sinon */
+function sautPoisson(f, xa, xb, haut, ms, g) {
+  return new Promise(res => {
+    const t0 = performance.now(), s = xb > xa ? 1 : -1, bas = -u(34);
+    f.style.scale = s < 0 ? '-1 1' : ''; f.style.opacity = '';
+    eclabousser(xa);
+    const tic = now => {
+      if (g !== gen || !f.isConnected || f.pris) return res(f.pris || false);
+      if (C) curseur(C.x, C.y);   // appli Windows : le poisson bouge sous une souris immobile, la fenêtre doit le savoir
+      const t = RM ? 1 : Math.min(1, Math.max(0, now - t0) / ms);
+      f.style.left = xa + (xb - xa) * t + 'px';
+      f.style.bottom = bas + (haut - bas) * 4 * t * (1 - t) + 'px';
+      f.style.rotate = `${s * (-55 + 110 * t)}deg`;
+      if (t >= 1) { eclabousser(xb); return res(false); }
+      requestAnimationFrame(tic);
+    };
+    requestAnimationFrame(tic);
+  });
+}
+async function poisson(g, partie = false) {
+  action = 'poisson';
+  if (!['assis', 'pain', 'tete'].includes(pose)) { await poser('assis'); if (g !== gen) return; }
+  const f = objet('poisson', 6, 84, { clic: true }), tapi = aPose('attaque') ? 'attaque' : 'pain';
+  f.style.transformOrigin = '0 50%'; f.style.bottom = -u(60) + 'px'; f.large = true;   // large : zone de clic généreuse
+  let score = 0;
+  f.onpointerdown = ev => {
+    ev.stopPropagation();
+    if (f.pris || g !== gen) return;
+    f.pris = 'toi'; score += 5;
+    const fx0 = parseFloat(f.style.left), fb = Math.max(0, parseFloat(f.style.bottom));
+    const e = coller('pts', fx0, fb + u(24)); e.textContent = '+5';
+    paillettes(fx0, fb + u(10), 9, true);
+    const st = stats(); st.score = (st.score || 0) + 5; st.poissons = (st.poissons || 0) + 1; sauver();
+    exploit('poissonsPris', 5, 'poisson'); amitie(2);
+    if (partie) annonce(`+5 · Score : ${score}`, 1400);
+  };
+  /* Il bondit sur le poisson au sommet de son saut ; chance : la probabilité de l'attraper */
+  const bondir = async (xa, xb, h, ms, chance) => {
+    const xm = (xa + xb) / 2, sd = xm > x ? 1 : -1;
+    if (!await attendre(Math.max(0, ms / 2 - 380), g) || f.pris) return;
+    dir = sd; forceFlip = sd > 0;
+    const ok = Math.random() < chance;
+    setTimeout(() => {
+      if (!ok || f.pris || g !== gen || !f.isConnected) return;
+      f.pris = 'chat'; paillettes(parseFloat(f.style.left), Math.max(0, parseFloat(f.style.bottom)), 7, true);
+      f.style.opacity = 0; f.classList.remove('clic');
+    }, 380);
+    const xl = clampX(xm + sd * u(40));
+    await sauter(xl - x, 0, 460, Math.max(u(50), h - hauteur() * .55));
+    if (g !== gen) return;
+    x = xl; placer(); pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+    anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
+  };
+  /* Touché : le poisson vole jusqu'à lui, et il le mange */
+  const manger = async () => {
+    const fx0 = parseFloat(f.style.left), fb = Math.max(0, parseFloat(f.style.bottom));
+    f.classList.remove('clic'); OBJ.delete(f);
+    forceFlip = null; dir = fx0 > x ? 1 : -1;
+    await anim(f, [{ left: fx0 + 'px', bottom: fb + 'px', rotate: '0deg', opacity: 1 }, { left: x + 'px', bottom: hauteur() * .45 + 'px', rotate: '540deg', opacity: .15 }], 520, 'ease-in');
+    f.remove(); if (g !== gen) return;
+    bulle('!', 700); dire('Tu as attrapé le poisson doré : +5 ! Ramsès le mange.');
+    await poser('pain', pose === 'pain' ? 'net' : 'installer'); if (g !== gen) return;
+    action = 'poisson';
+    for (let i = 0; i < 4; i++) { await anim(fx, [{ translate: '0 0' }, { translate: `${dir * u(3)}px ${u(3)}px` }, { translate: '0 0' }], 400); if (g !== gen) return; }
+    await poser('assis'); if (g !== gen) return;
+    coeurs(4); bulle('Prrr…', 1600);
+    await clignerLent(g); if (g !== gen) return;
+    action = 'assis'; await attendre(1200, g);
+  };
+  if (!partie) {
+    const s = x > W / 2 ? -1 : 1;
+    let xa = clampX(x + s * u(rnd([230, 300]))), xb = clampX(xa + s * u(rnd([40, 80])));
+    dire('Un poisson doré saute hors de la barre des tâches !');
+    // 1er saut : il le voit
+    let r = await sautPoisson(f, xa, xb, u(rnd([100, 130])), 950, g);
+    if (r === 'toi') return manger();
+    if (g !== gen) return;
+    dir = (xa + xb) / 2 > x ? 1 : -1; bulle('!', 800);
+    await poser(nat() ? 'tete' : 'assis'); if (g !== gen) return;
+    if (!await attendre(rnd([600, 1000]), g)) return;
+    // 2e saut, plus près : il se tapit
+    xa = xb; xb = clampX(xa - s * u(rnd([50, 80])));
+    const p2 = sautPoisson(f, xa, xb, u(rnd([90, 120])), 900, g);
+    forceFlip = xb > x; dir = xb > x ? 1 : -1;
+    await poser(tapi, 'installer');
+    r = await p2;
+    if (r === 'toi') return manger();
+    if (g !== gen) return;
+    dire('Il guette le poisson doré…');
+    for (let i = 0; i < 2; i++) { await anim(fx, [0, 1, -1, 1, -1, 0].map(v => ({ rotate: `${v * dir * 1.6}deg` })), 400, 'linear'); if (!await attendre(260, g)) return; }
+    // 3e saut : il bondit
+    xa = xb; xb = clampX(xa - s * u(rnd([60, 100])));
+    const h3 = u(rnd([130, 160])), ms3 = 1000, p3 = sautPoisson(f, xa, xb, h3, ms3, g);
+    await bondir(xa, xb, h3, ms3, .55);
+    r = await p3;
+    if (r === 'toi') return manger();
+    if (g !== gen) return;
+    forceFlip = null; oter(f, 0);
+    if (r === 'chat') {
+      await poser('assis'); if (g !== gen) return;
+      coeurs(3); bulle('Prrr…', 1600); dire('Attrapé ! Il savoure son trésor, le poisson doré.');
+      if (!await attendre(1500, g)) return;
+      await poser('toilette'); if (g !== gen) return;
+      action = 'toilette'; effet('lick'); dire('Il se lèche les babines.');
+      await attendre(3200, g); finEffets(); return;
+    }
+    bulle('?', 1200); dire('Plouf ! Le poisson doré a replongé.');
+    if (!await attendre(1300, g)) return;
+    await poser('assis'); if (g !== gen) return;
+    await lairDeRien(g); if (g !== gen) return;
+    action = 'assis'; return void await attendre(1200, g);
+  }
+  // la partie de 30 secondes
+  const st = stats(), fin = performance.now() + 30e3;
+  dire('Partie de poisson doré : 30 secondes. Touche le poisson quand il saute : +5 !');
+  annonce('Poisson doré : touche-le quand il saute (+5). 30 secondes !', 3200);
+  if (!await attendre(1400, g)) return;
+  let n = 0, xa = clampX(x + (x > W / 2 ? -1 : 1) * u(rnd([160, 260])));
+  while (performance.now() < fin) {
+    n++;
+    f.pris = false; f.classList.add('clic');
+    const xb = clampX(xa + (Math.random() < .5 ? -1 : 1) * u(rnd([50, 130]))), ms = rnd([800, 1100]), h = u(rnd([90, 160]));
+    dir = (xa + xb) / 2 > x ? 1 : -1; forceFlip = dir > 0;
+    const hop = sautPoisson(f, xa, xb, h, ms, g);
+    if (n % 3 === 0 && Math.abs((xa + xb) / 2 - x) < u(320)) await bondir(xa, xb, h, ms, .3);
+    const r = await hop;
+    if (g !== gen) return;
+    f.style.opacity = 0; f.classList.remove('clic');
+    if (r === 'toi') { coeurs(1); bulle(pick(['!', 'Mrrp ?']), 700); }
+    else if (r === 'chat') { bulle('Prrr…', 900); annonce(`Ramsès l'a eu ! Score : ${score}`, 1400); }
+    // pendant que le poisson plonge, Ramsès court là où il a disparu
+    const tx = clampX(x + Math.max(-u(200), Math.min(u(200), xb + (xb > x ? -1 : 1) * u(80) - x)));
+    if (Math.abs(tx - x) > u(30)) { if (!await marcher(tx, g, 2.4)) return; await poser(tapi, 'arreter'); if (g !== gen) return; }
+    else if (!await attendre(rnd([250, 550]), g)) return;
+    xa = Math.random() < .5 ? clampX(x + (Math.random() < .5 ? -1 : 1) * u(rnd([140, 260]))) : clampX(W * rnd([.1, .9]));
+  }
+  oter(f, 0); forceFlip = null;
+  const rec = st.record || 0;
+  if (score > rec) { st.record = score; sauver(); }
+  annonce(score > rec && rec ? `Fin de la partie : ${score} points. Nouveau record !` : `Fin de la partie : ${score} points.${rec && score <= rec ? ` Record : ${rec}.` : ''}`, 5200);
+  await poser('assis'); if (g !== gen) return;
+  if (score) { coeurs(4); bulle('Prrr…', 1600); } else bulle('Mrrp ?', 1500);
+  dire(`Fin de la partie : ${score} points.`);
+  action = 'assis'; await attendre(2400, g);
+}
+/* ---------- Le dé (thème jeux) : un dé tombe ; il le pousse d'un coup de patte et regarde le résultat ---------- */
+async function de(g) {
+  action = 'de';
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  const s = x > W / 2 ? -1 : 1;
+  let dx = clampX(x + s * u(95)), face = 1 + Math.floor(Math.random() * 6);
+  const d = objet('de' + face, 6, 58);
+  d.style.left = dx + 'px'; d.style.transformOrigin = '0 50%';
+  dire('Un dé tombe sur le bureau.');
+  await anim(d, [{ translate: `0 ${-(H + u(40))}px`, rotate: '0deg' }, { translate: '0 0', rotate: `${s * 270}deg`, offset: .72 }, { translate: `0 ${-u(16)}px`, rotate: `${s * 320}deg`, offset: .86 }, { translate: '0 0', rotate: `${s * 360}deg` }], 760, 'ease-in');
+  if (g !== gen) return;
+  [-1, 1].forEach(c => coller('pous', dx + c * u(16), 0, { '--dx': c * 18 + 'px' }));
+  dir = s; forceFlip = s > 0; bulle('!', 800);
+  await poser(nat() ? 'tete' : 'assis'); if (g !== gen) return;
+  if (!await attendre(1100, g)) return;
+  for (let lancer = 0; lancer < 2; lancer++) {
+    // un coup de patte : le dé roule et ses faces défilent
+    if (nat()) { await poser('coucou', 'pop'); if (g !== gen) return; }
+    anim(fx, [{ translate: '0 0' }, { translate: `${s * u(12)}px ${-u(4)}px`, offset: .35 }, { translate: '0 0' }], 300);
+    dire(lancer ? 'Encore un coup de patte…' : 'Un coup de patte…');
+    const x0 = dx, x1 = clampX(dx + s * u(rnd([70, 120])));
+    face = 1 + Math.floor(Math.random() * 6);
+    let vue = 0;
+    if (!await pendant(900, t => {
+      const e = 1 - (1 - t) ** 2, f = t < .96 ? 1 + Math.floor(t * 17) % 6 : face;
+      d.style.left = x0 + (x1 - x0) * e + 'px'; d.style.rotate = `${s * 720 * e}deg`; d.style.bottom = Math.abs(Math.sin(e * Math.PI * 3)) * u(14) * (1 - e) + 'px';
+      if (f !== vue) { vue = f; d.src = SRC['de' + f]; }
+    }, g)) return;
+    dx = x1; d.style.rotate = ''; d.style.bottom = '0px'; d.src = SRC['de' + face];
+    await poser(nat() ? 'tete' : 'assis'); if (g !== gen) return;
+    if (face === 6) { bulle('!', 1000); coeurs(3); dire('Six ! Il est très fier de lui.'); debloquer('six', 1600); break; }
+    bulle(face === 1 ? '…' : '?', 1100);
+    dire(face === 1 ? 'Un. Il fait comme si c\'était exprès.' : `${face}. Il regarde le dé, perplexe.`);
+    if (!await attendre(1700, g)) return;
+    if (lancer === 0) {
+      // il le rejoint pour le relancer
+      const tx = clampX(dx - s * u(95));
+      if (Math.abs(tx - x) > u(8)) { if (!await marcher(tx, g)) return; dir = s; forceFlip = s > 0; await poser('assis', 'arreter'); if (g !== gen) return; }
+    }
+  }
+  if (!await attendre(1500, g)) return;
+  forceFlip = null; oter(d, 600);
+  await poser('assis'); if (g !== gen) return;
+  await clignerLent(g); if (g !== gen) return;
+  action = 'assis'; await attendre(1200, g);
+}
+/* ---------- La pile de mangas (thème mangas) : il saute dessus et s'y endort, puis redescend d'un bond ---------- */
+async function mangas(g) {
+  action = 'mangas';
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  const s = x > W / 2 ? -1 : 1, w0 = 200, px = clampX(x + s * u(200));
+  const pile = objet('mangas', 4, w0);
+  pile.style.left = px + 'px';
+  dire('Une pile de mangas traîne sur le bureau.');
+  await anim(pile, [{ opacity: 0, translate: `0 ${-u(30)}px` }, { opacity: 1, translate: '0 0' }], 450, 'ease-in'); if (g !== gen) return;
+  [-1, 1].forEach(c => coller('pous', px + c * w0 * k * .4, 0, { '--dx': c * 22 + 'px' }));
+  dir = s; bulle('!', 800);
+  if (!await attendre(1300, g)) return;
+  const tx = clampX(px - s * u(150));
+  if (Math.abs(tx - x) > u(10)) { dire('Il s\'approche…'); if (!await marcher(tx, g)) return; }
+  dir = s; await poser('assis', 'arreter'); if (g !== gen) return;
+  if (!await attendre(600, g)) return;
+  // il se tasse et saute sur la pile
+  const ph = w0 * k * 13 / 16 - u(2);
+  dire('Hop, sur la pile !');
+  await sauter(px - x, ph, 560, ph + u(50));
+  if (g !== gen) return;
+  x = px; placer(); hausse = ph; mv.style.transform = `translateY(${-ph}px)`;
+  pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+  anim(fx, [S(1.15, .85), S(.97, 1.03), S(1, 1)], 300);
+  dire('Il s\'installe sur la pile de mangas.');
+  if (!await attendre(1300, g)) return;
+  await sendormir(nat() ? pick(['boule', 'allonge']) : 'dort', g); if (g !== gen) return;
+  action = 'mangas'; effet('zzz'); dire('Il fait la sieste sur la pile de mangas : le meilleur marque-page.');
+  if (!await attendre(rnd([20, 35]) * 1000 * rythme().repos, g)) return;
+  clearInterval(fxT); fxT = 0;
+  await poser('assis'); if (g !== gen) return;
+  debloquer('mangas', 1200);
+  if (!await attendre(900, g)) return;
+  // il redescend d'un bond
+  const xl = clampX(px + s * u(140));
+  dir = xl > x ? 1 : -1;
+  await sauter(xl - x, 0, 520, ph + u(30), ph);
+  if (g !== gen) return;
+  hausse = 0; x = xl; placer(); pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+  anim(fx, [S(1.22, .78), S(.96, 1.04), S(1, 1)], 300);
+  finEffets();
+  if (!await attendre(500, g)) return;
+  await poser('assis'); if (g !== gen) return;
+  oter(pile, 800);
+  action = 'assis'; await attendre(1500, g);
+}
+/* ---------- Le mini-haltère (thème sport) : il essaie de le soulever, renonce, et fait la sieste à côté ---------- */
+async function haltere(g) {
+  action = 'haltere';
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  const s = x > W / 2 ? -1 : 1, hx = clampX(x + s * u(88));
+  const h = objet('haltere', 6, 92);
+  h.style.left = hx + 'px';
+  dire('Un mini-haltère traîne sur le bureau.');
+  await anim(h, [{ opacity: 0, translate: `0 ${-u(24)}px` }, { opacity: 1, translate: '0 0' }], 400, 'ease-in'); if (g !== gen) return;
+  dir = s; forceFlip = s > 0;
+  await poser('assis'); if (g !== gen) return;
+  bulle('?', 1000);
+  if (!await attendre(1400, g)) return;
+  for (let i = 0; i < 2; i++) { await anim(fx, [{ translate: '0 0' }, { translate: `${s * u(8)}px ${u(3)}px`, offset: .5 }, { translate: '0 0' }], 480); if (!await attendre(200, g)) return; }
+  // il pousse de toutes ses forces : rien ne bouge
+  dire('Il essaie de le soulever…');
+  for (let i = 0; i < 3; i++) {
+    if (nat()) { await poser('coucou', i ? 'net' : 'pop'); if (g !== gen) return; }
+    await Promise.all([trembler(fx, 560), anim(h, [0, 1, -1, 1, 0].map(v => ({ translate: `${v * u(1)}px ${-Math.abs(v) * u(1.5)}px` })), 560, 'linear')]);
+    if (g !== gen) return;
+    if (i < 2) bulle(i ? 'Mrrr…' : '!', 800);
+    await poser('assis', 'net'); if (g !== gen) return;
+    if (!await attendre(550, g)) return;
+  }
+  bulle('…', 1400); dire('Trop lourd. Jour de repos, décide Ramsès.');
+  await anim(fx, [S(1, 1), S(1.03, .96), S(1, 1)], 700, 'ease-in-out');   // un soupir
+  if (g !== gen) return;
+  forceFlip = null;
+  await sendormir(nat() ? 'boule' : 'dort', g); if (g !== gen) return;
+  action = 'haltere'; effet('zzz');
+  if (!await attendre(rnd([12, 20]) * 1000 * rythme().repos, g)) return;
+  finEffets();
+  await poser('etire'); if (g !== gen) return;
+  dire('Il s\'étire : voilà, la séance est faite.');
+  debloquer('haltere', 1400);
+  if (!await attendre(2000, g)) return;
+  oter(h, 700);
+  await poser('assis'); if (g !== gen) return;
+  action = 'assis'; await attendre(1500, g);
+}
+/* ---------- La fusée (thème bourse) : elle file vers le ciel en traçant une courbe qui monte ; il la suit des yeux ---------- */
+async function fusee(g) {
+  action = 'fusee';
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  // toujours vers la droite : lue de gauche à droite, la courbe monte (jamais un krach)
+  const s = 1, span = Math.min(W * .5, u(460)), x0 = Math.max(u(60), Math.min(x - u(240), W - u(40) - span)), x1 = x0 + span, haut = H + u(90);
+  const f = objet('fusee', 7, 44); f.style.transformOrigin = '0 50%'; f.style.bottom = -u(30) + 'px'; f.style.left = x0 + 'px';
+  const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'), pl = document.createElementNS(ns, 'polyline');
+  sv.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:visible;pointer-events:none;z-index:3`;
+  pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#3f9d4a'); pl.setAttribute('stroke-width', u(4)); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('stroke-linecap', 'round');
+  sv.appendChild(pl); sv.temp = true; OBJ.add(sv); scene.appendChild(sv);
+  dire('Une fusée décolle de la barre des tâches…');
+  dir = x0 > x ? 1 : -1; bulle('!', 900);
+  lent = true; seq = null; varier('surpris');
+  const pts = []; let dernierPt = -1, leve = false;
+  const ok = await pendant(2600, t => {
+    const px = x0 + (x1 - x0) * t, py = -u(30) + haut * (.3 * t + .7 * t * t);
+    f.style.left = px + 'px'; f.style.bottom = py + 'px';
+    f.style.rotate = `${Math.atan2(x1 - x0, haut * (.3 + 1.4 * t)) * 180 / Math.PI}deg`;
+    const i = Math.floor(t * 18);
+    if (i !== dernierPt && py > 0) { dernierPt = i; pts.push(`${px.toFixed(1)},${(H - py + (i % 2 ? u(9) : -u(5))).toFixed(1)}`); pl.setAttribute('points', pts.join(' ')); }
+    if (!leve && t > .3 && nat()) { leve = true; lent = false; dir = px > x ? 1 : -1; poser('tete'); }
+  }, g);
+  lent = false;
+  if (!ok) return;
+  oter(f, 0);
+  dire('Elle file vers la Lune. Ramsès, lui, garde les pattes sur terre.');
+  debloquer('fusee', 1500);
+  if (!await attendre(1600, g)) return;
+  oter(sv, 1200);
+  await poser('pain'); if (g !== gen) return;
+  bulle('Prrr…', 1300);
+  if (!await attendre(1500, g)) return;
+  await sendormir(nat() ? 'boule' : 'dort', g); if (g !== gen) return;
+  action = 'fusee'; effet('zzz'); dire('Il fait une sieste : stratégie long terme.');
+  await attendre(rnd([10, 16]) * 1000 * rythme().repos, g); finEffets();
+}
 async function rappel(g) {
   action = 'rappel';
   const cote = bureau && R.zone === 'droite' ? 1 : bureau && R.zone === 'gauche' ? -1 : x > W / 2 ? 1 : -1;
@@ -1970,7 +2373,7 @@ async function rappel(g) {
   await attendre(2800, g); finEffets();
 }
 async function jouer(j, g) {
-  action = 'jouet'; actifDepuis = dernierRappel = performance.now();
+  action = 'jouet'; actifDepuis = dernierRappel = performance.now(); amitie(2);
   const jx = parseFloat(j.style.left), s = jx > x ? 1 : -1, tx = clampX(jx - s * u(64));
   if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.4)) return;
   dir = s; forceFlip = s > 0;
@@ -2031,17 +2434,17 @@ async function coeurDessin(g) {
     ctx.fillText(nom[i], x0 + ctx.measureText(nom.slice(0, i)).width, y0);
     if (!await attendre(170, g)) return;
   }
-  finEffets(); coeurs(4); bulle('Prrr…', 1500); trouverSecret('coeur');
+  finEffets(); coeurs(4); pluie(); bulle('Prrr…', 1500); trouverSecret('coeur'); amitie(2);
   if (!await attendre(3600, g)) return;
   await anim(cv, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `0 ${-u(20)}px` }], 700);
   OBJ.delete(cv); cv.remove();
 }
 let clics = [], caressesR = [], reclame = 0;   // clics de la dernière minute, caresses des deux dernières, depuis quand il réclame
-const repondu = () => { if (reclame && performance.now() - reclame < 45e3) { reclame = 0; debloquer('calin', 2600); } };
+const repondu = () => { if (reclame && performance.now() - reclame < 45e3) { reclame = 0; amitie(3); debloquer('calin', 2600); } };
 function clic() {
   const now = performance.now(); clics = clics.filter(t => now - t < 60e3); clics.push(now);
   reagir(async g => {
-    action = 'reaction'; repondu();
+    action = 'reaction'; repondu(); amitie(.2);
     if (clics.length >= 10) debloquer('agace', 2200);
     if (SOMMEIL.has(pose)) { exploit('reveils', 3, 'reveil', true); await poser('assis'); if (g !== gen) return; if (Math.random() < .5) return bouder(g); bulle('?'); dire("Vous l'avez réveillé."); }
     else { anim(mv, [{ transform: 'translateY(0)' }, { transform: `translateY(${-u(16)}px)`, offset: .45 }, { transform: 'translateY(0)' }], 330); coeurs(fete() === 'valentin' ? 4 : 1); bulle(pick(['Miaou !', 'Mrrp ?', 'Prrr…'])); dire('Il miaule.'); }
@@ -2088,7 +2491,7 @@ async function bisou(g) {
   if (!await attendre(400, g)) return;
   dire('Il vous regarde et cligne lentement des yeux : un bisou de chat.');
   await clignerLent(g); if (g !== gen) return;
-  coeurs(1); action = 'assis'; trouverSecret('bisou');
+  coeurs(1); action = 'assis'; trouverSecret('bisou'); amitie(1);
   await attendre(1800, g);
 }
 setInterval(() => {
@@ -2140,6 +2543,7 @@ const STK = [
   { id: 'lecture', im: 'naturel-pain', nom: 'Lecture du soir', rar: 'c', deco: [['livre', -20, 62, 30, -8]] },
   { id: 'mystere', im: 'carton-tete', nom: 'Boîte mystère', rar: 'r', deco: [['question', 74, -16, 17], ['eclat', 4, -4, 11], ['eclat', 94, 32, 8]] },
   { id: 'nothomb', im: 'naturel-assis', nom: 'Ramsès Nothomb', rar: 'r', deco: [['chapeau', 12, -11, 70], ['flute', -12, 50, 15, -10]] },
+  { id: 'roi', im: 'naturel-assis', nom: 'Ramsès roi', rar: 'o', deco: [['couronne', 22, -19, 50], ['eclat', 86, -8, 9], ['eclat', 2, 6, 7]] },
   // les exploits : gagnés en faisant des choses avec lui. comment : comment elle l'a obtenu (« Obtenu le 7 décembre, … ») ;
   // secret : l'album ne montre qu'un indice avant ; deco : accessoires dessinés par-dessus (DECO), [nom, gauche %, haut %, largeur %, rotation]
   { id: 'coeur', im: '@coeur', z: .78, nom: 'Le cœur d\'Alexis', comment: 'en cliquant trois fois de suite sur Ramsès', secret: 1, indice: 'Trois petits clics sur lui…' },
@@ -2179,6 +2583,37 @@ const STK = [
   { id: 'noel', t: 'noel', nom: 'Joyeux Noël', comment: 'en ouvrant un paquet entre le 24 et le 26 décembre', secret: 1, indice: 'Un paquet à une date spéciale.' },
   { id: 'nouvelan', t: 'nouvelan', nom: 'Bonne année', comment: 'en ouvrant le paquet du 1er janvier', secret: 1, indice: 'Un paquet à une date spéciale.' },
   { id: 'valentin', t: 'valentin', nom: 'Ma Valentine', comment: 'en ouvrant le paquet du 14 février', secret: 1, indice: 'Un paquet à une date spéciale.' },
+  // 1.8 : le poisson doré et les clins d'œil (theme : ne compte pour l'album complet que si le thème est activé)
+  { id: 'poisson', im: 'naturel-assis', nom: 'Chasseur de poisson doré', comment: 'en attrapant cinq poissons dorés (touche-le quand il saute)', deco: [['poisson', 56, 58, 48, -14], ['eclat', 92, 36, 8], ['eclat', 2, 18, 7]] },
+  { id: 'six', im: 'naturel-coucou', nom: 'Le six', theme: 'jeux', comment: 'en le regardant faire un six au dé', deco: [['de6', 72, 68, 28, 12]] },
+  { id: 'mangas', im: 'naturel-pain', nom: 'Le meilleur marque-page', theme: 'mangas', comment: 'en le laissant dormir sur la pile de mangas', deco: [['mangas', 64, 50, 42], ['z', 4, -4, 10], ['z', 14, -18, 7]] },
+  { id: 'haltere', im: 'naturel-pain', nom: 'Jour de repos', theme: 'sport', comment: 'en le regardant renoncer au mini-haltère', deco: [['haltere', 64, 70, 38, -8], ['z', 4, -4, 10]] },
+  { id: 'fusee', im: 'naturel-tete', nom: 'Vers la Lune', theme: 'bourse', comment: 'en le regardant suivre la fusée des yeux', deco: [['fusee', 76, -28, 14, 30], ['lune', 2, -18, 18]] },
+  // 1.8 : le calendrier de l'Avent (saison : à part dans l'album, hors album complet). Un par jour, dans le paquet du jour.
+  { id: 'avent1', im: 'naturel-assis', nom: 'Le premier flocon', avent: 1, saison: 1, deco: [['flocon', 78, -14, 18], ['flocon', 4, -4, 13], ['flocon', 90, 30, 10]] },
+  { id: 'avent2', im: 'naturel-assis', nom: 'Le bonnet rouge', avent: 2, saison: 1, deco: [['bonnet', 18, -16, 56, -8]] },
+  { id: 'avent3', im: 'naturel-pain', nom: 'Le sucre d\'orge', avent: 3, saison: 1, deco: [['sucre', 72, 26, 20, 12]] },
+  { id: 'avent4', im: 'naturel-tete', nom: 'La boule de Noël', avent: 4, saison: 1, deco: [['boule', 70, -26, 20]] },
+  { id: 'avent5', im: 'naturel-coucou', nom: 'Le houx', avent: 5, saison: 1, deco: [['houx', 66, 66, 32]] },
+  { id: 'avent6', im: 'naturel-pain', nom: 'Le chocolat au caramel', avent: 6, saison: 1, deco: [['chocolat', 66, 44, 32]] },
+  { id: 'avent7', im: 'naturel-assis-ferme', nom: 'La bougie', avent: 7, saison: 1, deco: [['bougie', 82, 40, 14]] },
+  { id: 'avent8', im: 'naturel-allonge', nom: 'La guirlande', avent: 8, saison: 1, deco: [['guirlande', 26, -6, 50, -4]] },
+  { id: 'avent9', im: 'naturel-coucou', nom: 'Le grelot', avent: 9, saison: 1, deco: [['cloche', 74, -14, 20, 14]] },
+  { id: 'avent10', im: 'naturel-dort-rond', nom: 'La chaussette', avent: 10, saison: 1, deco: [['chaussette', 74, -26, 22, -10]] },
+  { id: 'avent11', im: 'naturel-assis', nom: 'Le bonhomme de neige', avent: 11, saison: 1, deco: [['bonhomme', 74, 40, 30]] },
+  { id: 'avent12', im: 'naturel-pain', nom: 'Le paquet', avent: 12, saison: 1, deco: [['cadeau', 66, 38, 32]] },
+  { id: 'avent13', im: 'naturel-tete', nom: 'L\'étoile du sapin', avent: 13, saison: 1, deco: [['etoile', 72, -28, 22], ['eclat', 96, -10, 7]] },
+  { id: 'avent14', im: 'naturel-assis', nom: 'Le nœud rouge', avent: 14, saison: 1, deco: [['noeud', 30, 46, 32]] },
+  { id: 'avent15', im: 'naturel-pain', nom: 'Sous le sapin', avent: 15, saison: 1, deco: [['sapin', 70, -8, 36]] },
+  { id: 'avent16', im: 'naturel-assis', nom: 'Le marché de Noël', avent: 16, saison: 1, deco: [['sucre', 82, 30, 15, 10], ['boule', -2, 40, 16]] },
+  { id: 'avent17', im: 'naturel-ventre', nom: 'Le papier cadeau', avent: 17, saison: 1, deco: [['cadeau', 70, -20, 26, 10], ['noeud', 4, -14, 22]] },
+  { id: 'avent18', im: 'naturel-allonge', nom: 'Les lumières', avent: 18, saison: 1, deco: [['guirlande', 30, -8, 46, 5], ['etoile', 80, -30, 14]] },
+  { id: 'avent19', im: 'naturel-pain-ferme', nom: 'Le chocolat chaud', avent: 19, saison: 1, deco: [['chocolat', 70, 42, 30]] },
+  { id: 'avent20', im: 'naturel-dort-rond', nom: 'La neige', avent: 20, saison: 1, deco: [['flocon', 70, -22, 16], ['flocon', 88, 0, 11], ['flocon', 4, -14, 12]] },
+  { id: 'avent21', im: 'naturel-dort-rond', nom: 'Le solstice', avent: 21, saison: 1, deco: [['lune', 74, -22, 22], ['etoile', 6, -16, 12]] },
+  { id: 'avent22', im: 'naturel-assis', nom: 'Les paquets', avent: 22, saison: 1, deco: [['cadeau', 70, 50, 26], ['cadeau', -6, 58, 22]] },
+  { id: 'avent23', im: 'naturel-assis-ferme', nom: 'Le bonnet', avent: 23, saison: 1, deco: [['bonnet', 18, -16, 56, -8], ['flocon', 86, -6, 12]] },
+  { id: 'avent24', im: 'naturel-coucou', nom: 'Le réveillon', avent: 24, saison: 1, deco: [['sapin', 70, -10, 34], ['cadeau', -8, 58, 26], ['etoile', 2, -20, 12]] },
   { id: 'complet', t: 'complet', nom: 'Album complet', comment: 'en trouvant tous les autres stickers de l\'album' },
   // les paliers : ils se gagnent en passant du temps avec lui (pal : [compteur, seuil])
   { id: 'j3', t: 'palier', mot: '★ 3 jours', pal: ['jours', 3], nom: 'Trois jours', comment: 'en passant trois jours avec Ramsès' },
@@ -2193,12 +2628,18 @@ const STK = [
   { id: 'c500', t: 'palier', mot: '★ 500 caresses', pal: ['caresses', 500], holo: 1, nom: 'Cinq cents caresses', comment: 'en le caressant cinq cents fois' },
   { id: 'l5', t: 'palier', mot: '★ 5 lettres', pal: ['lettres', 5], nom: 'Cinq lettres', comment: 'en lisant cinq lettres d\'Alexis' },
   { id: 'l20', t: 'palier', mot: '★ 20 lettres', pal: ['lettres', 20], holo: 1, nom: 'Vingt lettres', comment: 'en lisant vingt lettres d\'Alexis' },
-  { id: 'p7', t: 'palier', mot: '★ 7 paquets', pal: ['paquets', 7], nom: 'Sept paquets', comment: 'en ouvrant sept paquets' }
+  { id: 'p7', t: 'palier', mot: '★ 7 paquets', pal: ['paquets', 7], nom: 'Sept paquets', comment: 'en ouvrant sept paquets' },
+  // 1.8 : premier sticker, sieste, amitié
+  { id: 's1', t: 'palier', mot: '★ Premier sticker', pal: ['stickers', 1], nom: 'Premier sticker', comment: 'en recevant ton tout premier sticker' },
+  { id: 'z8', t: 'palier', mot: '★ 8 h de sieste', pal: ['sommeil', 8], nom: 'Ramsès a dormi 8 heures', comment: 'en le laissant dormir huit heures en tout' },
+  { id: 'a1', t: 'palier', mot: '★ Copains', pal: ['amitie', 25], nom: 'Copains', comment: 'en devenant copains avec Ramsès (la jauge d\'amitié)' },
+  { id: 'a3', t: 'palier', mot: '★ Meilleurs amis', pal: ['amitie', 200], nom: 'Meilleurs amis', comment: 'en devenant ses meilleurs amis (la jauge d\'amitié)' },
+  { id: 'a4', t: 'palier', mot: '★ Inséparables', pal: ['amitie', 500], holo: 1, nom: 'Inséparables', comment: 'en devenant inséparables (la jauge d\'amitié)' }
 ];
 /* Un sticker dessiné à part (par Lilou) remplace l'assemblage : déposer img/sticker-<id>.png et ajouter l'id ici */
 const DESSINS_STK = new Set([]);
 /* Les accessoires des stickers, en pixel art : une lettre par pixel (. transparent) */
-const PALETTE = { k: '#2b1a0c', w: '#fffaf0', y: '#ffd34d', o: '#f0a030', r: '#e2483a', R: '#8f1d26', b: '#4f8fe0', g: '#9aa3ad', G: '#5b636b', m: '#b07a3e', M: '#6b4420', l: '#bfe3ff' };
+const PALETTE = { k: '#2b1a0c', w: '#fffaf0', y: '#ffd34d', o: '#f0a030', r: '#e2483a', R: '#8f1d26', b: '#4f8fe0', g: '#9aa3ad', G: '#5b636b', m: '#b07a3e', M: '#6b4420', l: '#bfe3ff', v: '#3f9d4a', V: '#23662f', p: '#f39bb2' };
 const PIXELS = {
   lune: ['..kkkk...', '.kyyyk...', 'kyyyk....', 'kyyk.....', 'kyyk.....', 'kyyyk....', '.kyyykkk.', '..kyyyyyk', '...kkkkk.'],
   z: ['kkkkkkk', 'kwwwwwk', 'kkkkwwk', '..kwwk.', '.kwwk..', 'kwwwwwk', 'kkkkkkk'],
@@ -2224,20 +2665,44 @@ const PIXELS = {
   chapeau: ['....kkkkkkk....', '...kGGGGGGGk...', '...kGGGGGGGk...', '...kRRRRRRRk...', '..kkGGGGGGGkk..', 'kkGGGGGGGGGGGkk', '.kkkkkkkkkkkkk.'],
   flute: ['kwwk', 'kyyk', 'kyyk', '.kk.', '.kk.', '.kk.', 'kkkk'],
   livre: ['..kkk...kkk..', '.kwwwkkkwwwk.', 'kwkkwwkwrwrwk', 'kwwwwwkwrrrwk', 'kwkkkwkwwrwwk', 'kwwwwwkwwwwwk', 'kkkkkkkkkkkkk', '.....kkk.....'],
-  question: ['.kkkk.', 'kwwwwk', 'kwkkwk', 'kk.kwk', '..kwk.', '..kwk.', '..kk..', '..kwk.', '..kk..']
+  question: ['.kkkk.', 'kwwwwk', 'kwkkwk', 'kk.kwk', '..kwk.', '..kwk.', '..kk..', '..kwk.', '..kk..'],
+  // 1.8 : le poisson doré (son trésor), le mini-haltère, la pile de mangas, la fusée
+  poisson: ['........kkkkk...', 'kk....kkyyyyykk.', 'kyk.kkyyywyyyyyk', 'kyykyyyoyyyywkyk', 'kyyyyyoyyyyyyyyk', 'kyykyyyoyyyyyyk.', 'kyk.kkyyyyyyykk.', 'kk....kkyyyyyk..', '........kkkkk...'],
+  haltere: ['.kk......kk.', 'kGgk....kGgk', 'kGGkkkkkkGGk', 'kGGkggggkGGk', 'kGGkkkkkkGGk', 'kGGk....kGGk', '.kk......kk.'],
+  mangas: ['..kkkkkkkkkkkk..', '..kbbbbwwbbbbk..', '..kbbbbbbbbbbk..', '.kkkkkkkkkkkkkk.', '.krrrrrwwwrrrrk.', '.krrrrrrrrrrrrk.', 'kkkkkkkkkkkkkkk.', 'kvvvvwwvvvvvvk..', 'kvvvvvvvvvvvvk..', 'kkkkkkkkkkkkkkk.', '.kyyyyyyywwyyyk.', '.kyyyyyyyyyyyyk.', '.kkkkkkkkkkkkkk.'],
+  fusee: ['...k...', '..kwk..', '.kwwwk.', '.kwbwk.', '.kwwwk.', '.kwwwk.', 'kkwrwkk', 'krkkkrk', 'kk.y.kk', '..yoy..', '...o...'],
+  // 1.8 : Noël (calendrier de l'Avent)
+  bonnet: ['.......kk.....', '......krrk....', '.....krrrrkkk.', '....krrrrrkwwk', '...krrrrrrkwwk', '..krrrrrrrrkk.', '.kkkkkkkkkkk..', 'kwwwwwwwwwwwk.', 'kwwwwwwwwwwwk.', '.kkkkkkkkkkk..'],
+  cadeau: ['..kk..kk..', '.krrkkrrk.', '..kkrrkk..', 'kkkkrrkkkk', 'kbbbrrbbbk', 'kkkkrrkkkk', '.kbbrrbbk.', '.kbbrrbbk.', '.kbbrrbbk.', '.kkkkkkkk.'],
+  flocon: ['...b...', '.b.b.b.', '..bwb..', 'bbwwwbb', '..bwb..', '.b.b.b.', '...b...'],
+  bougie: ['..o..', '.oyo.', '.oyo.', '..k..', 'kkkkk', 'kwrrk', 'kwrrk', 'krrrk', 'krrrk', 'kkkkk'],
+  sucre: ['..kkk..', '.kwrwk.', 'krk.krk', 'kwk.kwk', 'kk..krk', '....kwk', '....krk', '....kwk', '....krk', '....kwk', '....kk.'],
+  boule: ['..kkk..', '..kyk..', '.kkkkk.', 'krrrrrk', 'krwrrrk', 'krrrrrk', 'kRrrrRk', '.kRRRk.', '..kkk..'],
+  guirlande: ['kk..........kk', '..kk......kk..', '..k.kkkkkk.k..', '.kyk..k..kbk..', '.kyk.krk.kbk..', '......krk.....'],
+  houx: ['kk.....kk', 'kvk...kvk', 'kvvk.kvvk', '.kvvrvvk.', '..krrrk..', '...kkk...'],
+  sapin: ['.....y.....', '....kyk....', '....kvk....', '...kvvvk...', '..kvvrvvk..', '...kvvvk...', '..kvvvvyk..', '.kvvbvvvvk.', '..kvvvvvk..', '.kvvvvrvvk.', 'kvvyvvvvbvk', 'kkkkkmkkkkk', '....kmk....', '....kkk....'],
+  chocolat: ['.g.g.....', '..g.g....', 'kkkkkkk..', 'kMMMMMkkk', 'krrrrrk.k', 'krwrwrk.k', 'krrrrrkkk', '.kkkkk...'],
+  cloche: ['....k....', '...kyk...', '..kyyyk..', '..kyyyk..', '.kyyyyyk.', '.kyyyyyk.', 'kyyyyyyyk', 'kkkkkkkkk', '...kyk...'],
+  noeud: ['.kk.....kk.', 'krrk...krrk', 'krrrkkkrrrk', 'krrrkRkrrrk', 'krrk.k.krrk', '.kk.krk.kk.', '....k.k....'],
+  chaussette: ['kkkkkk..', 'kwwwwk..', 'kwwwwk..', 'kkkkkk..', 'krrrrk..', 'krrrrk..', 'krrrrkk.', 'krrrrrrk', 'krrrrrrk', '.kkkkkk.'],
+  bonhomme: ['...kkk...', '..kGGGk..', '.kkkkkkk.', '..kwwwk..', '.kwkwkwk.', '.kwwowwk.', '..kwwwk..', '.kwwwwwk.', 'kwwwkwwwk', 'kwwwwwwwk', 'kwwwkwwwk', '.kwwwwwk.', '..kkkkk..']
 };
+/* Les six faces du dé (le 1 en rouge) */
+const PIPS = { 1: [[4, 4]], 2: [[2, 2], [6, 6]], 3: [[2, 2], [4, 4], [6, 6]], 4: [[2, 2], [2, 6], [6, 2], [6, 6]], 5: [[2, 2], [2, 6], [4, 4], [6, 2], [6, 6]], 6: [[2, 2], [2, 6], [4, 2], [4, 6], [6, 2], [6, 6]] };
+for (let n = 1; n <= 6; n++) PIXELS['de' + n] = Array.from({ length: 9 }, (_, j) => Array.from({ length: 9 }, (_, i) => (
+  (i === 0 || i === 8) && (j === 0 || j === 8) ? '.' : i === 0 || i === 8 || j === 0 || j === 8 ? 'k' : PIPS[n].some(([a, b]) => a === j && b === i) ? (n === 1 ? 'r' : 'k') : 'w')).join(''));
 const pixels = rows => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(...rows.map(l => l.length)) * 8}" height="${rows.length * 8}" viewBox="0 0 ${Math.max(...rows.map(l => l.length))} ${rows.length}" shape-rendering="crispEdges">${rows.map((l, j) => [...l].map((c, i) => (PALETTE[c] ? `<rect x="${i}" y="${j}" width="1" height="1" fill="${PALETTE[c]}"/>` : '')).join('')).join('')}</svg>`);
 const DECO = Object.fromEntries(Object.entries(PIXELS).map(([n, rows]) => [n, pixels(rows)]));
 STK[0].nom = `${alexis()} & ${LILOU}`;
 STK.find(s => s.id === 'coeur').nom = `Le cœur ${deNom(alexis())}`;
 const stk = id => STK.find(s => s.id === id);
-const RAR = { c: 'commun', r: 'rare', b: 'brillant' }, POIDS = { c: 10, r: 4, b: 1.6 };
+const RAR = { c: 'commun', r: 'rare', b: 'brillant', o: 'ultra-rare' }, POIDS = { c: 10, r: 4, b: 1.6, o: .4 };
 const COEUR_IN = '<b class="ci" aria-hidden="true"></b>';
 function texteSticker(s) {
   return { amour: `${alexis()}${COEUR_IN}${LILOU}`, patapouf: 'Gros patapouf', pause: 'Pause câlin', artiste: `Dessiné par ${LILOU}`,
     noel: `Joyeux Noël, ${LILOU}`, nouvelan: 'Bonne année !', valentin: `Ma Valentine${COEUR_IN}`, complet: '★ Album complet ★' }[s.t] || s.mot || s.nom;
 }
-const brille = s => s.rar === 'b' || s.id === 'complet' || !!s.holo;
+const brille = s => s.rar === 'b' || s.rar === 'o' || s.id === 'complet' || !!s.holo;
 const srcSticker = s => (DESSINS_STK.has(s.id) ? `img/sticker-${s.id}.png` : s.im === '@coeur' ? srcCoeur() : s.im === 'naturel-ventre' && !R.ventreFin ? 'img/naturel-ventre-ancien.png' : `img/${s.im}.png`);
 const htmlDeco = s => (DESSINS_STK.has(s.id) ? '' : (s.deco || []).map(([n, l, t, w, rot]) =>
   `<img class="deco" src="${n.startsWith('img:') ? `img/${n.slice(4)}.png` : DECO[n]}" alt="" draggable="false" style="left:${l}%;top:${t}%;width:${w}%${rot ? `;rotate:${rot}deg` : ''}">`).join(''));
@@ -2246,7 +2711,7 @@ function htmlSticker(s, h, fs) {
   const reflet = m => (brille(s) ? `<i class="reflet"${m ? ` style="-webkit-mask-image:url('${m}');mask-image:url('${m}')"` : ''}></i>` : '');
   if (!s.im) return `<span class="stk txt t-${s.t}${brille(s) ? ' holo' : ''}" style="font-size:${Math.round(fs)}px">${texteSticker(s)}${reflet()}</span>`;
   const src = srcSticker(s);
-  return `<span class="stk${brille(s) ? ' holo' : ''}" style="height:${Math.round(h * (s.z || 1))}px"><img src="${src}" alt="" draggable="false">${htmlDeco(s)}${reflet(src)}</span>`;
+  return `<span class="stk${brille(s) ? ' holo' : ''}${s.rar === 'o' ? ' or' : ''}" style="height:${Math.round(h * (s.z || 1))}px"><img src="${src}" alt="" draggable="false">${htmlDeco(s)}${reflet(src)}${s.avent ? `<b class="num">${s.avent}</b>` : ''}</span>`;
 }
 /* Le sticker du cœur : le même cœur que celui que Ramsès dessine au triple-clic */
 let coeurSrc = '';
@@ -2288,7 +2753,7 @@ function tirer(n, force = []) {
 function gagner(ids, via = 'paquet') {
   const neufs = [];
   ids.forEach(id => { if (!R.album[id]) neufs.push(id); R.album[id] = (R.album[id] || 0) + 1; });
-  if (!R.album.complet && STK.every(s => s.id === 'complet' || s.pal || R.album[s.id] || !dispo(s))) { R.album.complet = 1; neufs.push('complet'); }
+  if (!R.album.complet && STK.every(s => s.id === 'complet' || s.pal || s.saison || (s.theme && !theme(s.theme)) || R.album[s.id] || !dispo(s))) { R.album.complet = 1; neufs.push('complet'); }
   // comment et quand elle l'a obtenu
   R.via = R.via || {}; R.quand = R.quand || {};
   neufs.forEach(id => { R.via[id] = id === 'complet' ? 'action' : via; R.quand[id] = aujourdhui(); });
@@ -2320,7 +2785,7 @@ function poserSticker(id, x0, b0, x1, b1, nouveau) {
     { translate: '0 0', scale: '1.3', rotate: `${r}deg`, offset: .84 },
     { translate: '0 0', scale: '.92', rotate: `${r}deg`, offset: .93 },
     { translate: '0 0', scale: '1', rotate: `${r}deg` }
-  ], 820, 'ease-out').then(() => { e.style.zIndex = ''; });
+  ], 820, 'ease-out').then(() => { e.style.zIndex = ''; if (nouveau) paillettes(x1, b1, s.rar === 'o' ? 16 : 10, s.rar === 'o'); });
 }
 function decoller(e) {
   if (!COLLES.has(e)) return;
@@ -2393,13 +2858,21 @@ async function deballer(p, c, bx, cote) {
 }
 /* Une fois par jour : un paquet tombe du ciel. Il le renifle, l'ouvre d'un coup de patte, les stickers jaillissent
    et se collent sur l'écran… puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton. */
+/* Le calendrier de l'Avent : le sticker du jour (1er – 24 décembre) et deux jours manqués au plus par paquet ;
+   le 25, Ramsès roi, en or */
+function avent(d = new Date()) {
+  if (d.getMonth() !== 11) return [];
+  const j = d.getDate(), res = j <= 24 ? ['avent' + j] : j === 25 ? ['roi'] : [], max = res.length + 2;
+  for (let n = 1; n < Math.min(j, 25) && res.length < max; n++) if (!R.album['avent' + n]) res.push('avent' + n);
+  return res;
+}
 async function cadeau(g) {
   action = 'cadeau';
-  const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : [])];
-  const ids = tirer(Math.max(force.length + 2, premier ? 4 : 3 + (Math.random() < .5) + (Math.random() < .2)), force);
+  const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : []), ...avent()];
+  const ids = tirer(Math.min(6, Math.max(force.length + 2, premier ? 4 : 3 + (Math.random() < .5) + (Math.random() < .2))), force);
   R.cadeauJour = aujourdhui();
   const neufs = gagner(ids);   // dans l'album tout de suite : rien ne se perd si on l'interrompt
-  compter('paquets');
+  compter('paquets'); amitie(1);
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
   const cote = x > W / 2 ? -1 : 1, bw = 279 * k, vrai = CARTON.every(neuve);
   const bx = Math.max(bw / 2 + u(8), Math.min(W - bw / 2 - u(8), x + cote * u(270)));
@@ -2450,7 +2923,7 @@ async function cadeau(g) {
   }
   lent = false;
   const nn = ids.filter(id => neufs.includes(id)).length;
-  annonce(`${ids.length} stickers pour toi, ${LILOU} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''}`, 4800);
+  annonce(`${ids.length} stickers ${pourToi()} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''}`, 4800);
   await poser('assis'); if (g !== gen) return;
   coeurs(3); bulle('Prrr…', 1500);
   if (!await attendre(1900, g)) return;
@@ -2501,17 +2974,227 @@ function texteMot() {
   const i = (R.mot || 0) % MOTS.length; R.mot = i + 1; sauver();
   return MOTS[i];
 }
+/* ----- Ses petites phrases (1.8) ----- */
+/* Une bulle de temps en temps : bonjour, bon appétit, bonne nuit (une fois par jour chacun), et des clins d'œil qui
+   partagent le créneau des lettres. AJOUTER UNE PHRASE : une ligne { c: 'thème', t: 'texte' } dans PHRASES, c'est tout.
+   c : un thème de THEMES ; pour : 'lilou' ou 'alexis' (sans pour : les deux) ; mo : 'matin', 'midi' ou 'soir' (thème moments) ;
+   date : 'MM-JJ' ; m : [mois, de 1 à 12] ; d : [du jour, au jour] du mois ; h : [de, à] heures ; j : 'semaine' ou 'weekend' ;
+   noel : du 1er au 24 décembre ; prive : retirée de la version publique en ligne.
+   Dans le texte : {prenom} (la personne pour qui est l'application), {alexis}, {lilou}, {noel} (jours avant Noël).
+   Humour bienveillant, que des prénoms, et pour la bourse que des clins d'œil, jamais de conseil. */
+const THEMES = { moments: 'Bonjour, bon appétit, bonne nuit', lilou: 'Stickers, livres et sorties', jeux: 'Jeux de société', mangas: 'Mangas',
+  bourse: 'Bourse (que des blagues)', sport: 'Sport', quotidien: 'Petits riens du quotidien', vacances: 'Vacances et famille', noel: 'Noël (en décembre)' };
+const PHRASES = [
+  // le matin (6 h – 11 h), à midi (12 h – 14 h), le soir (21 h – minuit) : une fois par jour chacun
+  { c: 'moments', mo: 'matin', t: 'Bonjour {prenom} ! Bien dormi ?' },
+  { c: 'moments', mo: 'matin', t: 'Bonjour {prenom}. Ramsès t\'a gardé ta place au chaud.' },
+  { c: 'moments', mo: 'matin', t: 'Bonjour ! Café d\'abord, le reste après.' },
+  { c: 'moments', mo: 'matin', t: 'Bonjour {prenom} ! Belle journée à toi.' },
+  { c: 'moments', mo: 'matin', j: 'weekend', t: 'Bonjour ! Pas de réveil aujourd\'hui : Ramsès approuve.' },
+  { c: 'moments', mo: 'matin', j: 'semaine', pour: 'lilou', t: 'Bonjour {prenom} ! Courage pour les cours : tes élèves ont de la chance.' },
+  { c: 'moments', mo: 'matin', j: 'semaine', pour: 'alexis', t: 'Bonjour {prenom} ! Un café concentré, et c\'est parti.' },
+  { c: 'moments', mo: 'matin', date: '12-25', t: 'Joyeux Noël, {prenom} ! Ramsès a mis son plus beau sourire.' },
+  { c: 'moments', mo: 'matin', date: '01-01', t: 'Bonne année, {prenom} ! Ramsès te souhaite plein de siestes réussies.' },
+  { c: 'moments', mo: 'matin', date: '02-14', pour: 'lilou', t: 'Bonne Saint-Valentin, {prenom}. Alexis t\'aime. Ramsès aussi.' },
+  { c: 'moments', mo: 'midi', t: 'Bon appétit, {prenom} !' },
+  { c: 'moments', mo: 'midi', t: 'Bon appétit ! Ramsès a déjà fini sa gamelle.' },
+  { c: 'moments', mo: 'midi', t: 'C\'est l\'heure de manger. Pense à faire une vraie pause.' },
+  { c: 'moments', mo: 'midi', t: 'Bon appétit ! Et un carré de chocolat pour le dessert ?' },
+  { c: 'moments', mo: 'soir', t: 'Bonne nuit, {prenom}. À demain !' },
+  { c: 'moments', mo: 'soir', t: 'Bonne nuit. Ramsès garde le bureau.' },
+  { c: 'moments', mo: 'soir', t: 'Il est tard : Ramsès va se coucher. Toi aussi ?' },
+  { c: 'moments', mo: 'soir', pour: 'lilou', t: 'Bonne nuit, {prenom}. Fais de beaux rêves, avec des dragons si tu veux.' },
+  // stickers, livres et sorties
+  { c: 'lilou', pour: 'lilou', m: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], t: 'Un sticker holographique, ça brille même les jours de pluie.' },
+  { c: 'lilou', pour: 'lilou', m: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], t: 'Ramsès rêve d\'une planche de stickers à paillettes.' },
+  { c: 'lilou', pour: 'lilou', t: 'Tu as vu ton album ? Ramsès en est très fier.' },
+  { c: 'lilou', pour: 'lilou', t: 'Skull Panda ou Ramsès ? Ramsès a voté. Pour Ramsès.' },
+  { c: 'lilou', pour: 'lilou', t: 'Une blind box, c\'est un carton avec une surprise dedans. Ramsès veut entrer dedans.' },
+  { c: 'lilou', pour: 'lilou', t: 'Un roman, un plaid, Ramsès sur les genoux : la soirée parfaite.' },
+  { c: 'lilou', pour: 'lilou', t: 'Ramsès a lu la fin de ton roman. Il ne dira rien.' },
+  { c: 'lilou', pour: 'lilou', t: 'Une expo ce week-end ? Ramsès vient, s\'il y a un carton.' },
+  { c: 'lilou', pour: 'lilou', t: 'Une vente aux enchères : Ramsès lève la patte. Adjugé, un carton !' },
+  { c: 'lilou', pour: 'lilou', t: 'Des fleurs pour toi. Ramsès les a à peine mordillées.' },
+  { c: 'lilou', pour: 'lilou', t: 'Un chocolat au caramel ? Ramsès n\'a rien vu.' },
+  { c: 'lilou', pour: 'lilou', t: 'Ton appartement a un nouveau colocataire. Il s\'appelle Ramsès.' },
+  { c: 'lilou', pour: 'lilou', j: 'semaine', h: [8, 19], t: 'Pause copies ! Ramsès a corrigé la marge : il s\'est couché dessus.' },
+  { c: 'lilou', pour: 'lilou', t: 'Ramsès a collé un sticker sur ton écran. Ne le dis pas à Alexis.' },
+  { c: 'lilou', pour: 'alexis', t: 'Lilou adore les stickers holographiques. Ramsès dit ça, il dit rien.' },
+  { c: 'lilou', pour: 'alexis', t: 'Une planche de stickers à paillettes pour Lilou ? Ramsès valide.' },
+  { c: 'lilou', pour: 'alexis', t: 'Lilou lit Fourth Wing. Depuis, Ramsès se prend pour un dragon.' },
+  { c: 'lilou', pour: 'alexis', t: 'Des fleurs pour Lilou ce soir ? Ramsès en mordillera une seule, promis.' },
+  { c: 'lilou', pour: 'alexis', t: 'Un chocolat au caramel pour Lilou : succès garanti.' },
+  { c: 'lilou', pour: 'alexis', t: 'Ramsès remplit l\'album de Lilou. Il a bon goût.' },
+  { c: 'lilou', pour: 'alexis', noel: 1, prive: 1, t: 'Psst : des planches de stickers holographiques pour Lilou, à Noël. Ramsès garde le secret.' },
+  // jeux de société
+  { c: 'jeux', t: 'Une partie de Micro Macro ce soir ? Ramsès a déjà repéré le coupable.' },
+  { c: 'jeux', t: 'Kronologic : Ramsès était sur le canapé à 21 h. Il a un alibi.' },
+  { c: 'jeux', t: 'Enquête façon Sherlock Holmes : c\'est le stylo rouge, dans le vide, avec la patte.' },
+  { c: 'jeux', t: 'Guilty ! Ramsès plaide non coupable.' },
+  { c: 'jeux', t: 'On cherche un quatrième joueur ? Ramsès est libre. Il triche un peu.' },
+  { c: 'jeux', t: 'Board Game Arena ce soir ? Ramsès garde ta place au chaud.' },
+  { c: 'jeux', t: 'Ramsès a lancé le dé. Il a fait 6. Enfin, il a dit 6.' },
+  // mangas
+  { c: 'mangas', pour: 'alexis', t: 'Nouveau chapitre de One Piece ? Ramsès fait semblant de ne pas savoir.' },
+  { c: 'mangas', pour: 'alexis', t: 'Ramsès a une prime sur sa tête : cinq poissons dorés.' },
+  { c: 'mangas', pour: 'alexis', t: 'Kingdom : Ramsès conquiert le bureau, case par case.' },
+  { c: 'mangas', pour: 'alexis', t: 'Kagurabachi : Ramsès aussi a un sabre. Bon, c\'est une plume.' },
+  { c: 'mangas', pour: 'alexis', t: 'Vinland Saga : Ramsès n\'a pas d\'ennemis. Juste le stylo rouge.' },
+  { c: 'mangas', pour: 'alexis', t: 'Berserk ? Ramsès a lu une page. Il a eu besoin d\'un câlin.' },
+  { c: 'mangas', pour: 'alexis', t: 'Dorohedoro : Ramsès réclame des gyozas.' },
+  { c: 'mangas', pour: 'alexis', t: 'ORV : Ramsès a lu la fin. Il gagne, évidemment.' },
+  { c: 'mangas', pour: 'alexis', t: 'Solo Max-Level Newbie : Ramsès est niveau max en sieste.' },
+  { c: 'mangas', pour: 'lilou', t: 'Alexis a-t-il lu le dernier chapitre de One Piece ? Question rhétorique.' },
+  { c: 'mangas', pour: 'lilou', t: 'Ramsès lit des mangas avec Alexis. Lui, il préfère les romances.' },
+  // bourse : des blagues, jamais un conseil
+  { c: 'bourse', pour: 'alexis', t: 'Une fusée passe ? Ramsès ne vend jamais ses gagnants. Ses croquettes non plus.' },
+  { c: 'bourse', pour: 'alexis', t: 'Ramsès a calculé son PEG à la main : Plaid, Envie, Gamelle.' },
+  { c: 'bourse', pour: 'alexis', prive: 1, t: 'Le virement du mois est parti ? Ramsès, lui, investit en siestes.' },
+  { c: 'bourse', pour: 'alexis', t: 'Le Nasdaq baisse ? Ramsès fait une sieste. Stratégie long terme.' },
+  { c: 'bourse', pour: 'alexis', t: 'Le portefeuille de Ramsès : deux souris, une plume, une boulette. Très diversifié.' },
+  { c: 'bourse', pour: 'alexis', t: 'Nvidia, TSMC, le PEA… Ramsès, lui, préfère son panier. Rempli de croquettes.' },
+  { c: 'bourse', pour: 'alexis', t: 'Rappel : Ramsès ne donne aucun conseil financier. Que des câlins.' },
+  { c: 'bourse', pour: 'lilou', t: 'Alexis regarde encore la bourse ? Ramsès, lui, regarde le soleil.' },
+  { c: 'bourse', pour: 'lilou', t: 'Ramsès investit en câlins. Rendement garanti.' },
+  // sport
+  { c: 'sport', pour: 'alexis', t: 'Séance de sport aujourd\'hui ? Ramsès s\'étire avec toi.' },
+  { c: 'sport', pour: 'alexis', t: '10 000 pas ? Ramsès en fait douze, de la gamelle au canapé.' },
+  { c: 'sport', pour: 'alexis', t: 'Bras de fer : Ramsès maîtrise le toproll. Il gagne toujours, avec les griffes.' },
+  { c: 'sport', pour: 'alexis', t: 'Ramsès a soulevé une plume. Record personnel.' },
+  { c: 'sport', pour: 'alexis', t: 'Jour de repos ? Ramsès est un spécialiste.' },
+  { c: 'sport', pour: 'lilou', t: 'Alexis est à la salle ? Ramsès garde le canapé pour vous deux.' },
+  { c: 'sport', pour: 'lilou', t: 'Ramsès a fait ses 10 000 pas : de la gamelle au canapé. Aller-retour.' },
+  // petits riens du quotidien
+  { c: 'quotidien', pour: 'alexis', j: 'semaine', t: 'Le RER A a du retard ? Ramsès t\'attend. Il a tout son temps.' },
+  { c: 'quotidien', pour: 'alexis', t: 'Un café bien serré, et c\'est reparti.' },
+  { c: 'quotidien', pour: 'alexis', h: [6, 12], t: 'Kéfir du matin : Ramsès approuve. Il préfère le lait, mais bon.' },
+  { c: 'quotidien', pour: 'alexis', t: 'Un carré de chocolat à 70 % ? Ramsès n\'a rien vu.' },
+  { c: 'quotidien', pour: 'alexis', h: [18, 23], t: 'Deliveroo ce soir ? Pas de jugement. Ramsès commande aussi.' },
+  { c: 'quotidien', pour: 'alexis', t: 'Ramsès propose un plat maison ce soir. Il ne sait pas cuisiner, mais il t\'encourage.' },
+  { c: 'quotidien', pour: 'lilou', j: 'semaine', t: 'Les transports sont en retard ? Ramsès, jamais.' },
+  { c: 'quotidien', pour: 'lilou', t: 'Une pause thé ? Ramsès s\'occupe du plaid.' },
+  { c: 'quotidien', pour: 'lilou', t: 'Ramsès te garde une place au chaud sur le canapé.' },
+  { c: 'quotidien', t: 'Bois un verre d\'eau. Ramsès, lui, préfère le robinet.' },
+  { c: 'quotidien', t: 'Pense à t\'étirer. Ramsès montre l\'exemple.' },
+  // vacances et famille
+  { c: 'vacances', t: 'Un coquillage sur le bureau : Ramsès l\'écoute. On entend la mer.' },
+  { c: 'vacances', prive: 1, t: 'Ramsès rêve de Pornic, de la plage des Sablons et des coquillages.' },
+  { c: 'vacances', m: [6, 7, 8], prive: 1, t: 'Cet été, Pornic ? Ramsès prépare déjà son carton de voyage.' },
+  { c: 'vacances', prive: 1, t: 'Vroum. Une Harley passe au loin : Ramsès fait le gros dos.' },
+  { c: 'vacances', prive: 1, t: 'Ramsès a trouvé « Sous les toits de Paris » sur l\'étagère. Il s\'est endormi dessus.' },
+  // Noël
+  { c: 'noel', noel: 1, t: 'Plus que {noel} jours avant Noël. Ramsès compte sur ses griffes.' },
+  { c: 'noel', noel: 1, t: 'Noël dans {noel} jours. Ramsès a déjà repéré le meilleur carton.' },
+  { c: 'noel', m: [12], t: 'Un marché de Noël ce week-end ? Pas celui des Tuileries : Ramsès est d\'accord.' },
+  { c: 'noel', m: [12], t: 'Ramsès a mis son bonnet rouge. Dans sa tête, en tout cas.' },
+  { c: 'noel', m: [12], t: 'Une guirlande, des lumières : Ramsès veut grimper dans le sapin.' },
+  { c: 'noel', m: [12], t: 'Les cadeaux sont emballés ? Ramsès garde le papier : c\'est le meilleur.' },
+  { c: 'noel', m: [12], d: [26, 31], t: 'Noël est passé, mais Ramsès garde le carton du cadeau.' },
+  { c: 'noel', m: [12], pour: 'lilou', noel: 1, t: 'Le calendrier de l\'Avent de Ramsès : un sticker par jour, jusqu\'au 25.' }
+];
+const MOMENTS = { matin: [6, 11], midi: [12, 14], soir: [21, 24] };
+const pourAlexis = () => R.pour === 'alexis';
+const prenomUtil = () => (pourAlexis() ? alexis() : LILOU);
+const pourToi = () => (pourAlexis() ? `pour ${LILOU}` : `pour toi, ${LILOU}`);
+const theme = c => !R.cats || R.cats[c] !== false;
+const avantNoel = (d = new Date()) => Math.round((new Date(d.getFullYear(), 11, 25) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+function phraseOk(p, d = new Date(), sansTheme = false) {
+  const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, h = d.getHours(), we = [0, 6].includes(d.getDay());
+  return (sansTheme || theme(p.c)) && (!p.pour || p.pour === (pourAlexis() ? 'alexis' : 'lilou')) && (!p.date || p.date === md)
+    && (!p.m || p.m.includes(d.getMonth() + 1)) && (!p.d || (d.getDate() >= p.d[0] && d.getDate() <= p.d[1]))
+    && (!p.h || (h >= p.h[0] && h < p.h[1])) && (!p.j || (p.j === 'weekend') === we) && (!p.noel || (d.getMonth() === 11 && d.getDate() <= 24));
+}
+const texteDe = p => p.t.replace(/\{prenom\}/g, prenomUtil()).replace(/\{alexis\}/g, alexis()).replace(/\{lilou\}/g, LILOU).replace(/\{noel\}/g, avantNoel());
+const cle = t => { let h = 5381; for (const ch of t) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h.toString(36); };
+/* Une phrase au hasard parmi celles du moment, sans redire les mêmes ; essai : bouton « Essayer », même si son thème est coupé */
+function choisirPhrase(essai = false) {
+  let ok = PHRASES.filter(p => !p.mo && phraseOk(p));
+  if (!ok.length && essai) ok = PHRASES.filter(p => !p.mo && phraseOk(p, new Date(), true));
+  if (!ok.length) return null;
+  const dites = new Set(R.dites || []);
+  let neuves = ok.filter(p => !dites.has(cle(p.t)));
+  if (!neuves.length) { R.dites = (R.dites || []).slice(-3); neuves = ok.filter(p => !R.dites.includes(cle(p.t))); if (!neuves.length) neuves = ok; }
+  const p = pick(neuves);
+  R.dites = [...(R.dites || []), cle(p.t)].slice(-150); sauver();
+  return texteDe(p);
+}
+const momentActuel = (h = new Date().getHours()) => Object.keys(MOMENTS).find(m => h >= MOMENTS[m][0] && h < MOMENTS[m][1]) || null;
+/* Bonjour, bon appétit, bonne nuit : une fois par jour chacun (une phrase du jour d'abord : Noël, Nouvel An, Saint-Valentin) */
+function momentTexte(mo, essai = false) {
+  const d = new Date(), toutes = PHRASES.filter(p => p.mo === mo && phraseOk(p, d, essai)), du = toutes.filter(p => p.date);
+  const pool = du.length ? du : toutes.filter(p => !p.date);
+  return pool.length ? texteDe(pick(pool)) : null;
+}
+function momentDuJour() {
+  const mo = momentActuel();
+  if (!mo || !theme('moments') || R.phrases === 'jamais' || (R.moments || {})[mo] === aujourdhui()) return null;
+  const t = momentTexte(mo);
+  R.moments = Object.assign({}, R.moments, { [mo]: aujourdhui() }); sauver();
+  return t;
+}
+/* Le créneau des lettres, toutes les demi-heures environ : une lettre, ou une phrase (rares : une fois sur deux ; très rares : sur trois).
+   Pour Alexis, pas de lettres : le créneau d'une lettre reste vide. */
+function surprise() {
+  const n = R.creneau = (R.creneau || 0) + 1; sauver();
+  const tous = { rares: 2, tresrares: 3 }[R.phrases], t = tous && n % tous === 0 && choisirPhrase();
+  if (t) return g => phrase(g, t);
+  return pourAlexis() ? null : lettre;
+}
+/* La bulle des phrases : sur plusieurs lignes, elle le suit s'il bouge */
+function parler(t, ms) {
+  scene.querySelectorAll('.bulle.mot').forEach(e => e.remove());
+  const e = document.createElement('div');
+  e.className = 'bulle mot'; e.textContent = fr(t); e.setAttribute('role', 'status');
+  scene.appendChild(e);
+  const placerBulle = () => {
+    const w = e.offsetWidth, l = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x));
+    e.style.left = l + 'px'; e.style.setProperty('--q', Math.max(-w / 2 + 14, Math.min(w / 2 - 14, x - l)) + 'px');
+    e.style.bottom = Math.max(0, Math.min(H - e.offsetHeight - 10, hauteur() + u(16) + hausse + (drag && drag.actif ? drag.lift : 0))) + 'px';
+  };
+  placerBulle();
+  const suivre = () => { if (!e.isConnected) return; placerBulle(); requestAnimationFrame(suivre); };
+  requestAnimationFrame(suivre);
+  setTimeout(() => anim(e, [{ opacity: 1 }, { opacity: 0 }], 400).then(() => e.remove()), ms);
+}
+let derniereSurprise = -1e9;
+async function phrase(g, t) {
+  if (!t) return;
+  action = 'phrase'; derniereSurprise = performance.now();
+  if (!['assis', 'pain', 'tete'].includes(pose)) { await poser('assis'); if (g !== gen) return; }
+  if (C) dir = C.x > x ? 1 : -1;
+  const ms = Math.max(5500, t.length * 85);
+  if (nat()) { forceFlip = null; await poser('coucou'); if (g !== gen) return; effet('wave'); }
+  parler(t, ms); dire(`Ramsès : « ${fr(t)} »`);
+  if (!await attendre(1600, g)) return;
+  finEffets();
+  if (pose === 'coucou') { await poser('assis'); if (g !== gen) return; }
+  if (!await attendre(ms - 1600, g)) return;
+  action = 'assis'; await attendre(800, g);
+}
+/* Vos phrases à vous (application Windows) : le fichier phrases.json, ouvert depuis l'icône près de l'horloge (« Mes phrases ») */
+if (location.protocol === 'chat:') fetch('perso/phrases.json').then(r => (r.ok ? r.json() : null)).then(j => {
+  const l = Array.isArray(j) ? j : j && Array.isArray(j.phrases) ? j.phrases : [];
+  l.forEach(q => {
+    if (!q || typeof q.texte !== 'string' || !q.texte.trim()) return;
+    const th = String(q.theme || '');
+    PHRASES.push({ c: MOMENTS[th] ? 'moments' : THEMES[th] ? th : 'quotidien', mo: MOMENTS[th] ? th : undefined, t: q.texte.trim().slice(0, 220),
+      pour: ['lilou', 'alexis'].includes(q.pour) ? q.pour : undefined, perso: 1 });
+  });
+}).catch(() => {});
+
 /* Une enveloppe, avec un cœur en guise de cachet (dessinée ici en SVG) */
 const SRC = { enveloppe: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="44" viewBox="0 0 64 44"><rect x="2" y="2" width="60" height="40" rx="3" fill="#fffaf0" stroke="#2b1a0c" stroke-width="3"/><path d="M4 40 25 22M60 40 39 22" stroke="#d8c4a0" stroke-width="2"/><path d="M3.5 4 32 26 60.5 4" fill="none" stroke="#2b1a0c" stroke-width="3" stroke-linejoin="round"/><path d="M32 35c-7-5-9-9-7-12 1.6-2.4 5-2 7 .8 2-2.8 5.4-3.2 7-.8 2 3 0 7-7 12z" fill="#d9472f" stroke="#8f1d26" stroke-width="1.6"/></svg>') };
 IM.enveloppe = new Image(); IM.enveloppe.src = SRC.enveloppe; LARG.enveloppe = 58;
 /* Sa gamelle, ton stylo rouge (pixel art, comme les accessoires des stickers) et un rayon de soleil */
 Object.assign(SRC, { gamelle: DECO.gamelle, gamelleVide: DECO.gamelleVide, stylo: DECO.stylo,
   rayon: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="260" height="220" viewBox="0 0 260 220"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0"/><stop offset="1" stop-color="#ffd45c" stop-opacity=".5"/></linearGradient><radialGradient id="b"><stop offset="0" stop-color="#ffd45c" stop-opacity=".65"/><stop offset="1" stop-color="#ffd45c" stop-opacity="0"/></radialGradient></defs><polygon points="150,0 205,0 258,214 22,214" fill="url(#a)"/><ellipse cx="140" cy="214" rx="128" ry="12" fill="url(#b)"/></svg>') });
+/* 1.8 : le poisson doré, le dé, la pile de mangas, le mini-haltère, la fusée (pixel art) */
+['poisson', 'haltere', 'mangas', 'fusee', 'de1', 'de2', 'de3', 'de4', 'de5', 'de6'].forEach(n => { SRC[n] = DECO[n]; });
 let prochainMot = performance.now() + (datePerso() || fete() ? 2 : rnd([20, 30])) * 60e3;
 let prochainCadeau = performance.now() + (R.cadeauJour ? rnd([4, 30]) * 60e3 : 25e3);
 const tirageMot = () => rnd([25, 35]) * 60e3;   // une lettre toutes les demi-heures environ (25 à 35 min)
 async function lettre(g) {
-  action = 'lettre';
+  action = 'lettre'; derniereSurprise = performance.now();
   const cote = bureau && R.zone === 'droite' ? 1 : bureau && R.zone === 'gauche' ? -1 : x > W / 2 ? 1 : -1;
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
   bulle('!', 900); dire('Il a une idée…');
@@ -2551,7 +3234,7 @@ function ouvrirLettre(env, mot) {
   anim(e, [{ opacity: 0, transform: 'scale(.15,.06)' }, { opacity: 1, transform: 'scale(1,.08)', offset: .35 }, { opacity: 1, transform: 'scale(1,1)' }], 560, 'cubic-bezier(.3,1.2,.5,1)');
   e.onclick = ev => { ev.stopPropagation(); fermerLettre(); };
   e.t = setTimeout(fermerLettre, Math.max(12000, mot.length * 120));
-  R.lues = (R.lues || 0) + 1; sauver(); paliers();
+  R.lues = (R.lues || 0) + 1; sauver(); paliers(); amitie(1);
   dire(`Une lettre ${deNom(alexis())} : « ${mot} »`);
   if (demarre && !cache && !trans) { coeurs(3); bulle('Prrr…', 1600); }
 }
@@ -2572,11 +3255,40 @@ setInterval(() => {
   scene.appendChild(e); setTimeout(() => e.remove(), t * 1000);
 }, 650);
 
+/* Décembre (thème « Noël ») : un petit sapin en pixel art et sa guirlande, près de son coin, sur la barre des tâches.
+   Ils ne prennent pas les clics. */
+var sapin = null, guirl = null, jourDec = '';
+SRC.sapin = DECO.sapin;
+function majDecembre() {
+  if (jourDec !== aujourdhui()) { jourDec = aujourdhui(); majAlbum(); majTray(); }
+  const on = demarre && W > 0 && new Date().getMonth() === 11 && theme('noel');
+  if (!on) { if (sapin) { OBJ.delete(sapin); sapin.remove(); guirl.remove(); sapin = guirl = null; } return; }
+  if (!sapin) { sapin = objet('sapin', 2, 82, { temp: false }); guirl = document.createElement('div'); guirl.className = 'guirlande'; scene.appendChild(guirl); }
+  const gauche = bureau && R.zone === 'gauche', tx = gauche ? u(36) : W - u(36), lg = Math.min(W * .4, u(320));
+  sapin.style.left = tx + 'px';
+  guirl.style.width = lg + 'px'; guirl.style.left = (gauche ? tx : tx - lg) + 'px';
+}
+setInterval(majDecembre, 5000);
+new ResizeObserver(() => majDecembre()).observe(scene);
+
 /* ----- Son rythme ----- */
 document.querySelectorAll('[name=rythme]').forEach(e => {
   e.checked = e.value === (RYTHMES[R.rythme] ? R.rythme : 'calme');
   e.addEventListener('change', () => { R.rythme = e.value; sauver(); prochaineScene = performance.now() + rnd(rythme().scene) * 60e3; });
 });
+/* ----- Pour qui, ses petites phrases ----- */
+function majPour() {
+  $('#albumTitre').textContent = pourAlexis() ? `Les stickers pour ${LILOU}` : `L'album de ${LILOU}`;
+  document.querySelectorAll('[name=pour]').forEach(e => { e.checked = e.value === (pourAlexis() ? 'alexis' : 'lilou'); });
+  document.querySelectorAll('[name=phrases]').forEach(e => { e.checked = e.value === ({ rares: 1, tresrares: 1, jamais: 1 }[R.phrases] ? R.phrases : 'rares'); });
+  document.querySelectorAll('#cats input').forEach(e => { e.checked = theme(e.dataset.cat); });
+}
+$('#cats').innerHTML = Object.entries(THEMES).map(([c, l]) => `<label><input type="checkbox" data-cat="${c}"> ${l}</label>`).join('');
+document.querySelectorAll('[name=pour]').forEach(e => e.addEventListener('change', () => { R.pour = e.value; sauver(); majPour(); majReactions(); majAlbum(); majTray(); }));
+document.querySelectorAll('[name=phrases]').forEach(e => e.addEventListener('change', () => { R.phrases = e.value; sauver(); majTray(); }));
+$('#cats').addEventListener('change', e => { const c = e.target.dataset.cat; if (!c) return; R.cats = Object.assign({}, R.cats, { [c]: e.target.checked }); sauver(); majTray(); majDecembre(); majAlbum(); });
+function phrasesReglage(v) { R.phrases = v; sauver(); majPour(); majTray(); }
+function themeReglage(c) { R.cats = Object.assign({}, R.cats, { [c]: !theme(c) }); sauver(); majPour(); majTray(); majDecembre(); majAlbum(); }
 
 /* ----- Les dessins à l'essai : interrupteurs et « Voir » ----- */
 function majEssais() {
@@ -2616,12 +3328,14 @@ majEssais();
 const TROUVAILLE_MIN = 30, TROUVAILLE_MAX = 4;
 const jourDe = t => { const [a, m, j] = t.split('-').map(Number); return new Date(a, m - 1, j); };
 const stats = () => (R.stats && typeof R.stats === 'object' ? R.stats : (R.stats = {}));
-const VALEUR = { jours: () => stats().jours || 0, heures: () => (stats().actif || 0) / 60, caresses: () => stats().caresses || 0, lettres: () => R.lues || 0, paquets: () => stats().paquets || 0 };
-const UNITE = { jours: 'jours', caresses: 'caresses', lettres: 'lettres lues', paquets: 'paquets ouverts' };
+const VALEUR = { jours: () => stats().jours || 0, heures: () => (stats().actif || 0) / 60, caresses: () => stats().caresses || 0, lettres: () => R.lues || 0, paquets: () => stats().paquets || 0,
+  stickers: () => STK.filter(s => !s.pal && s.id !== 'complet' && R.album[s.id]).length, sommeil: () => (stats().sommeil || 0) / 60, amitie: () => Math.floor(stats().amitie || 0) };
+const UNITE = { jours: 'jours', caresses: 'caresses', lettres: 'lettres lues', paquets: 'paquets ouverts', stickers: 'sticker', amitie: 'points d\'amitié' };
 const duree = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
 function progres(s) {
   const [cle, obj] = s.pal;
   if (cle === 'heures') return `${duree(Math.min(stats().actif || 0, obj * 60))} sur ${obj} h`;
+  if (cle === 'sommeil') return `${duree(Math.min(stats().sommeil || 0, obj * 60))} de sieste sur ${obj} h`;
   return `${Math.min(VALEUR[cle](), obj)} sur ${obj} ${UNITE[cle]}`;
 }
 function compter(cle, n = 1) { const st = stats(); st[cle] = (st[cle] || 0) + n; sauver(); paliers(); }
@@ -2637,7 +3351,7 @@ function paliers() {
 /* Le sticker du palier jaillit de lui et se colle sur l'écran (après la lettre ou la cachette, s'il le faut) */
 function montrerPalier(id, essais = 0) {
   if (!demarre) return;
-  if ((LETTRE || cache || trans) && essais < 30) return void setTimeout(() => montrerPalier(id, essais + 1), 2000);
+  if ((LETTRE || cache || trans || action === 'cadeau') && essais < 30) return void setTimeout(() => montrerPalier(id, essais + 1), 2000);
   if (cache) return;
   const [sx, sb] = places(1)[0];
   poserSticker(id, x, hauteur() * .8, sx, sb, true);
@@ -2691,12 +3405,55 @@ async function trouvaille(g) {
   }
   forceFlip = null; bulle('!', 800);
   if (nat()) { dir = cote; await poser('tete'); if (g !== gen) return; }
-  annonce(`Une trouvaille pour toi, ${LILOU} : ${stk(id).nom}${neuf ? ' (nouveau)' : ''} !`, 4200);
+  annonce(`Une trouvaille ${pourToi()} : ${stk(id).nom}${neuf ? ' (nouveau)' : ''} !`, 4200);
   if (!await attendre(1500, g)) return;
   await poser('assis'); if (g !== gen) return;
   coeurs(2); bulle('Prrr…', 1400);
   await attendre(1800, g);
 }
+
+/* ----- Amitié et humeur (1.8) ----- */
+/* L'amitié grandit avec les caresses, les jeux, la gamelle, les poissons dorés et les lettres ; chaque niveau s'annonce */
+const NIVEAUX = [[0, 'Nouveaux amis'], [25, 'Copains'], [75, 'Amis'], [200, 'Meilleurs amis'], [500, 'Inséparables'], [1000, 'Pour la vie']];
+const niveau = (a = stats().amitie || 0) => NIVEAUX.reduce((n, l, i) => (a >= l[0] ? i : n), 0);
+function amitie(n) {
+  if (gen === essaiGen) return;
+  const st = stats(), avant = niveau();
+  st.amitie = Math.round(((st.amitie || 0) + n) * 10) / 10; sauver();
+  const apres = niveau();
+  if (apres > avant && demarre) setTimeout(() => { if (!cache) { annonce(`Amitié avec Ramsès : ${NIVEAUX[apres][1]} !`, 5000); coeurs(4); } }, 1600);
+  paliers(); majAmitie();
+}
+function majAmitie() {
+  if (bureau || !$('#amitieTxt')) return;
+  const a = stats().amitie || 0, n = niveau(a), [s0, nom] = NIVEAUX[n], suiv = NIVEAUX[n + 1];
+  $('#amitieTxt').textContent = fr(`Amitié avec Ramsès : ${nom} (${Math.floor(a)} point${a >= 2 ? 's' : ''}).${suiv ? ` Prochain niveau : ${suiv[1]}, à ${suiv[0]} points.` : ' Le plus haut niveau.'} Caresses, jeux, gamelle, poissons dorés et lettres la font grandir.`);
+  $('#amitieBar').style.width = (suiv ? Math.min(100, (a - s0) / (suiv[0] - s0) * 100) : 100) + '%';
+}
+/* Son humeur : joueuse, câline, fatiguée ou affamée. Elle change toutes les heures environ, selon le moment de la journée,
+   et rend certaines scènes plus fréquentes (BOOST). */
+const HUMEURS = { joueur: ['joueuse', 'il joue plus souvent'], calin: ['câline', 'il réclame plus de caresses'], fatigue: ['fatiguée', 'il dort plus souvent'], affame: ['affamée', 'il pense surtout à sa gamelle'] };
+const BOOST = { joueur: ['papier', 'sourisJouet', 'plume', 'papillon', 'laser', 'folie', 'poisson', 'de', 'cache'], calin: ['reclame', 'ventre', 'coucou', 'petrir'], fatigue: ['dort', 'piquer', 'bailler', 'mangas', 'soleil'], affame: ['gamelle'] };
+function humeur() {
+  const now = Date.now();
+  if (R.humeur && HUMEURS[R.humeur.id] && R.humeur.fin > now) return R.humeur.id;
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, repas = (h >= 11.5 && h < 13) || (h >= 18.5 && h < 20);
+  const poids = { joueur: h < 12 ? 3 : 2, calin: 2, fatigue: nuit() || (h >= 13.5 && h < 15.5) ? 3.5 : 1, affame: repas && now - (stats().gamelleT || 0) > 3 * 3600e3 ? 4 : .4 };
+  let t = Object.values(poids).reduce((a, b) => a + b) * Math.random();
+  const id = Object.keys(poids).find(c => (t -= poids[c]) < 0) || 'joueur';
+  R.humeur = { id, fin: now + rnd([40, 80]) * 60e3 }; sauver();
+  majHumeur();
+  return id;
+}
+function majHumeur() {
+  if (!$('#humeurTxt')) return;
+  const h = HUMEURS[R.humeur && HUMEURS[R.humeur.id] ? R.humeur.id : humeur()];
+  $('#humeurTxt').textContent = fr(`En ce moment, il est d'humeur ${h[0]} : ${h[1]}. Son humeur change toutes les heures environ, selon le moment de la journée.`);
+  majTray();
+}
+/* Ses siestes, en minutes (palier « 8 heures de sieste ») */
+setInterval(() => { if (!demarre || cache || !SOMMEIL.has(pose)) return; const st = stats(); st.sommeil = (st.sommeil || 0) + 1; sauver(); paliers(); }, 60e3);
+setInterval(() => { if (demarre) humeur(); }, 5 * 60e3);
 
 /* ----- L'album, dans la page de réglages ----- */
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -2713,15 +3470,87 @@ function obtenu(s) {
   const q = quand(s.id), c = s.comment || VIA[(R.via || {})[s.id]] || 'dans un paquet ou une trouvaille';
   return `Obtenu ${q ? q + ', ' : ''}${c}.`;
 }
+/* Le bouton sous chaque sticker obtenu : une image PNG du sticker, à garder ou à envoyer */
+const boutonImage = s => `<button class="lien sauve" type="button" data-sauve="${s.id}" title="Une image PNG du sticker, avec son contour blanc">${pourAlexis() ? `Envoyer à ${LILOU}` : 'Enregistrer l\'image'}</button>`;
+const charger = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+async function imageSticker(s) {
+  const P = 26, rayon = 9;                     // marge, épaisseur du contour blanc
+  const A = document.createElement('canvas'), ctx = A.getContext('2d');
+  if (s.im) {
+    const chat = await charger(srcSticker(s)), h = 360 * (s.z || 1), w = h * chat.naturalWidth / chat.naturalHeight;
+    const decos = await Promise.all((DESSINS_STK.has(s.id) ? [] : s.deco || []).map(async ([n, l, t, wd, rot]) => {
+      const im = await charger(n.startsWith('img:') ? `img/${n.slice(4)}.png` : DECO[n]), dw = wd / 100 * w;
+      return { im, x: l / 100 * w, y: t / 100 * h, w: dw, h: dw * im.naturalHeight / im.naturalWidth, rot: rot || 0 };
+    }));
+    const x0 = Math.min(0, ...decos.map(d => d.x)) - (s.avent ? 30 : 0), y0 = Math.min(0, ...decos.map(d => d.y)) - (s.avent ? 30 : 0);
+    const x1 = Math.max(w, ...decos.map(d => d.x + d.w)), y1 = Math.max(h, ...decos.map(d => d.y + d.h));
+    A.width = Math.ceil(x1 - x0 + 2 * P); A.height = Math.ceil(y1 - y0 + 2 * P);
+    const ox = P - x0, oy = P - y0;
+    if (s.rar === 'o') ctx.filter = 'sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) contrast(1.06)';
+    ctx.drawImage(chat, ox, oy, w, h); ctx.filter = 'none';
+    ctx.imageSmoothingEnabled = false;
+    decos.forEach(d => { ctx.save(); ctx.translate(ox + d.x + d.w / 2, oy + d.y + d.h / 2); ctx.rotate(d.rot * Math.PI / 180); ctx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); ctx.restore(); });
+    if (s.avent) {
+      ctx.beginPath(); ctx.arc(ox + 4, oy + 4, 30, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(ox + 4, oy + 4, 25, 0, Math.PI * 2); ctx.fillStyle = '#c8202f'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 30px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.avent, ox + 4, oy + 6);
+    }
+  } else {
+    // les stickers en texte : la pastille, avec ses couleurs de l'album
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-9999px;top:0';
+    tmp.innerHTML = htmlSticker(s, 84, 15); document.body.appendChild(tmp);
+    const cs = getComputedStyle(tmp.firstChild), fond = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : '#fff', encre = cs.color || '#2b1a0c';
+    tmp.remove();
+    const texte = texteSticker(s).replace(COEUR_IN, ' ♥ ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), fs = 64;
+    ctx.font = `700 ${fs}px "Pixelify Sans", monospace`;
+    const tw = ctx.measureText(texte).width, w = tw + fs * 1.6, h = fs * 1.78;
+    A.width = Math.ceil(w + 2 * P); A.height = Math.ceil(h + 2 * P);
+    ctx.font = `700 ${fs}px "Pixelify Sans", monospace`;
+    ctx.beginPath(); ctx.roundRect(P, P, w, h, h / 2); ctx.fillStyle = fond; ctx.fill();
+    ctx.lineWidth = fs * 2 / 15; ctx.strokeStyle = '#2b1a0c';
+    ctx.beginPath(); ctx.roundRect(P + ctx.lineWidth / 2, P + ctx.lineWidth / 2, w - ctx.lineWidth, h - ctx.lineWidth, h / 2); ctx.stroke();
+    ctx.fillStyle = encre; ctx.textBaseline = 'middle'; ctx.fillText(texte, P + fs * .8, P + h / 2 + fs * .04);
+  }
+  // un reflet doux sur les brillants
+  if (brille(s)) {
+    ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+    const gr = ctx.createLinearGradient(0, 0, A.width, A.height);
+    (s.rar === 'o' ? [[.3, 'rgba(255,250,205,0)'], [.45, 'rgba(255,250,205,.35)'], [.55, 'rgba(255,214,90,.25)'], [.68, 'rgba(255,214,90,0)']]
+      : [[.28, 'rgba(255,110,210,0)'], [.42, 'rgba(255,110,210,.22)'], [.5, 'rgba(110,230,255,.22)'], [.58, 'rgba(255,245,120,.22)'], [.72, 'rgba(255,245,120,0)']]).forEach(([o, c]) => gr.addColorStop(o, c));
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, A.width, A.height); ctx.restore();
+  }
+  // le contour blanc des stickers, et une ombre légère
+  const O = document.createElement('canvas'); O.width = A.width; O.height = A.height;
+  const oc = O.getContext('2d');
+  for (let i = 0; i < 24; i++) oc.drawImage(A, Math.cos(i * Math.PI / 12) * rayon, Math.sin(i * Math.PI / 12) * rayon);
+  oc.globalCompositeOperation = 'source-in'; oc.fillStyle = '#fff'; oc.fillRect(0, 0, O.width, O.height);
+  const F = document.createElement('canvas'); F.width = A.width; F.height = A.height + 8;
+  const fc = F.getContext('2d');
+  fc.shadowColor = 'rgba(0,0,0,.28)'; fc.shadowBlur = 10; fc.shadowOffsetY = 4; fc.drawImage(O, 0, 0);
+  fc.shadowColor = 'transparent'; fc.drawImage(A, 0, 0);
+  const blob = await new Promise(res => F.toBlob(res, 'image/png'));
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(blob); lien.download = `ramses-${s.id}.png`;
+  document.body.appendChild(lien); lien.click(); lien.remove();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 10e3);
+  return F;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-sauve]');
+  if (!b) return;
+  const s = stk(b.dataset.sauve);
+  if (s && R.album[s.id]) imageSticker(s).catch(() => { b.textContent = 'Image impossible, désolé'; });
+});
 function carte(s, neufs) {
   const a = R.album[s.id], cache = !a && s.secret;
-  const txt = a ? obtenu(s) : s.rar ? 'Dans les paquets du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
-  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption><span class="rar ${s.rar || (s.secret ? '' : 'e')}">${s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
+  const txt = a ? obtenu(s) : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Dans le paquet du ${s.avent} décembre. Patience !` : 'Dans un prochain paquet du jour.')
+    : s.rar === 'o' ? 'Ultra-rare : dans les paquets du jour, et à coup sûr le 25 décembre.' : s.rar ? 'Dans les paquets du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
+  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
 }
 function majAlbum() {
   const el = $('#album');
   if (!el) return;
-  const A = R.album, base = STK.filter(s => s.rar), exps = STK.filter(s => !s.rar && !s.pal), pals = STK.filter(s => s.pal), tous = [...base, ...exps], n = tous.filter(s => A[s.id]).length, neufs = R.neufs || [];
+  const A = R.album, base = STK.filter(s => s.rar), exps = STK.filter(s => !s.rar && !s.pal && !s.saison), pals = STK.filter(s => s.pal), tous = [...base, ...exps], n = tous.filter(s => A[s.id]).length, neufs = R.neufs || [];
   $('#albumBar').style.width = n / tous.length * 100 + '%';
   $('#albumTxt').textContent = fr(`Chaque jour, Ramsès apporte un paquet de 3 à 5 stickers, et il en trouve d'autres au fil du temps passé avec toi. Les exploits se gagnent en faisant des choses avec lui. Chaque sticker se colle sur l'écran, puis rejoint cet album, qui dit comment tu l'as obtenu. ${n} sur ${tous.length} trouvés. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`);
   const ne = exps.filter(s => A[s.id]).length;
@@ -2736,9 +3565,14 @@ function majAlbum() {
   $('#paliersTxt').textContent = fr(`Ils se gagnent en passant du temps avec Ramsès : ${np} sur ${pals.length}. Ensemble depuis ${st.jours || 0} jour${(st.jours || 0) > 1 ? 's' : ''}, ${duree(st.actif || 0)} de compagnie, ${st.caresses || 0} caresse${(st.caresses || 0) > 1 ? 's' : ''}.`);
   $('#paliers').innerHTML = pals.map(s => {
     const a = A[s.id], [cle, obj] = s.pal, v = Math.min(VALEUR[cle](), obj);
-    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : progres(s))}</p></figcaption>${a ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : progres(s))}</p></figcaption>${a ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
   }).join('');
   el.innerHTML = base.map(s => carte(s, neufs)).join('');
+  // le calendrier de l'Avent : en décembre, ou dès qu'elle en a un
+  const av = STK.filter(s => s.avent), d = new Date(), dec = d.getMonth() === 11, na = av.filter(s => A[s.id]).length, j = avantNoel(d);
+  $('#aventBloc').hidden = !dec && !na;
+  $('#aventTxt').textContent = fr(`${na} sur 24. Du 1er au 24 décembre, le paquet du jour contient le sticker du jour ; un jour manqué arrive dans un prochain paquet (deux au plus par paquet). Le 25 : Ramsès roi, en or.${dec && j > 0 ? ` Noël dans ${j} jour${j > 1 ? 's' : ''}.` : ''}`);
+  $('#avent').innerHTML = av.map(s => carte(s, neufs)).join('') + carte(stk('roi'), neufs);
 }
 $('#albumZero').addEventListener('click', () => {
   if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés, les paliers et les compteurs seront effacés, et le paquet de bienvenue reviendra.')) return;
@@ -2750,7 +3584,7 @@ $('#albumZero').addEventListener('click', () => {
 if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });
 
 /* ---------- Pointeur ---------- */
-const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'gamelle', 'stylo', 'soleil']);   // le pointeur ne les interrompt pas
+const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'gamelle', 'stylo', 'soleil', 'poisson', 'de', 'mangas', 'haltere', 'fusee', 'phrase']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -2765,7 +3599,7 @@ function touche(cx, cy) {
     if (!el.getAttribute('src') || !el.naturalWidth) return false;
     const r = el.getBoundingClientRect(), lx = cx + sr.left - r.left, ly = cy + sr.top - r.top;
     if (lx < 0 || ly < 0 || lx >= r.width || ly >= r.height) return false;
-    const a = alphaDe(el);
+    const a = el.large ? null : alphaDe(el);
     if (!a) return true;
     let px = Math.floor(lx / r.width * el.naturalWidth);
     const py = Math.floor(ly / r.height * el.naturalHeight);
@@ -2836,7 +3670,7 @@ chat.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.actif && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
-    drag.actif = true; gen++; finEffets(); fermerMenu(); action = 'porte';
+    drag.actif = true; gen++; finEffets(); fermerMenu(); action = 'porte'; hausse = 0;
     poser('assis', 'net'); trans = true; br.className = '';
     if (nat()) {
       // au naturel : tenu par la peau du cou, les yeux écarquillés, il se balance (le dessin « porte » de Lilou, s'il arrive)
@@ -2910,6 +3744,9 @@ function modele() {
     { label: 'Jouer à cache-cache', enabled: nat(), click: () => reagir(cacheCache) },
     { label: 'Jouer avec…', enabled: nat(), submenu: [['Sa boulette de papier', papier, 'jouet-papier'], ['Une de ses souris', sourisJouet, 'jouet-souris-verte'], ['Sa longue plume', plume, 'jouet-plume']].map(([l, f, n]) => ({ label: l, enabled: nat() && !!neuve(n), click: () => reagir(f) })) },
     { label: 'Lui donner un carton', enabled: nat(), click: () => reagir(carton) },
+    { label: 'Jouer au poisson doré (30 s)', click: () => reagir(g => poisson(g, true)) },
+    { label: 'Ses petites phrases', submenu: [...[['rares', 'Rares'], ['tresrares', 'Très rares'], ['jamais', 'Jamais']].map(([v, l]) => ({ label: l, type: 'radio', checked: (R.phrases || 'rares') === v, click: () => phrasesReglage(v) })),
+      { type: 'separator' }, ...Object.entries(THEMES).map(([c, l]) => ({ label: l, type: 'checkbox', checked: theme(c), click: () => themeReglage(c) }))] },
     { label: `L'album de stickers de ${LILOU}`, click: () => { R.ouvrirAlbum = true; sauver(); quitterBureau(); } },
     { label: 'Rappel de pause : il rapporte son jouet après 1 h', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); majTray(); } },
     { type: 'separator' },
@@ -2930,6 +3767,7 @@ function menuHTML(e) {
     ['Une de ses souris', () => reagir(sourisJouet), nat() && !!neuve('jouet-souris-verte')],
     ['Sa longue plume', () => reagir(plume), nat() && !!neuve('jouet-plume')],
     ['Lui donner un carton', () => reagir(carton), nat()],
+    ['Jouer au poisson doré', () => reagir(g => poisson(g, true)), true],
     [`L'album de ${LILOU}`, () => $('#albumSec').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }), !bureau],
     ['Masquer le chat', masquer, true]
   ];
@@ -2957,12 +3795,15 @@ const REACTIONS = [
   ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
   ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 à 5 stickers jaillissent et se collent sur l'écran (touchez-en un pour le décoller). Ils rejoignent l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
-  ['Environ toutes les demi-heures', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire.`, () => reagir(lettre)],
+  ['Environ toutes les demi-heures, à tour de rôle avec ses petites phrases', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire. (Quand l'application est pour ${alexis()}, pas de lettre : ce sont les siennes.)`, () => reagir(lettre)],
+  ['Le matin, à midi et le soir (une fois chacun)', '« Bonjour ! », « Bon appétit ! », « Bonne nuit, à demain » : il vous fait coucou, avec une bulle.', () => reagir(g => phrase(g, momentTexte(momentActuel() || pick(Object.keys(MOMENTS)), true)))],
+  ['Une surprise sur deux (réglable)', 'Une petite phrase dans une bulle : stickers, livres, jeux de société, mangas, sport, bourse (que des blagues, jamais de conseil)… Chaque thème se coupe dans « Ses petites phrases », plus haut.', () => reagir(g => phrase(g, choisirPhrase(true)))],
   ['Toutes les 30 min passées avec lui (4 fois par jour au plus)', 'Il était assis sur un sticker, ou il en cachait un dans sa fourrure : une trouvaille, qui se colle sur l\'écran et rejoint l\'album.', () => reagir(trouvaille)],
   ['Au fil des jours', 'Des stickers de palier : 3 jours, 1 semaine, 1 mois et 100 jours avec lui ; 1, 10 et 50 heures ; 10, 100 et 500 caresses ; 5 et 20 lettres lues ; 7 paquets ouverts.', null],
   ['En faisant des choses avec lui', 'Des exploits : le laisser dormir, le laisser vous attraper, remplir sa gamelle, venir le voir à minuit ou sept jours de suite… Chaque sticker gagné se colle sur l\'écran, et l\'album dit comment vous l\'avez obtenu.', null],
+  ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le paquet du jour contient le sticker du jour, numéroté (un jour manqué arrive dans un prochain paquet). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Un petit sapin et sa guirlande s\'installent près de son coin, et l\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
   ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
-  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause, album de stickers.', null],
+  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, partie de poisson doré, petites phrases, rappel de pause, album de stickers.', null],
   ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
   ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],
@@ -2989,6 +3830,13 @@ const REACTIONS = [
   ['De temps en temps, quand vous êtes là (au naturel)', 'Sa gamelle est vide : il la fixe, vous regarde, « Miaou ! ». Touchez la gamelle pour la remplir : il mange, ronronne et fait sa toilette.', () => auNaturel(gamelle)],
   ['De temps en temps (au naturel)', 'Votre stylo rouge traîne près de lui : il le regarde, vous regarde… et le pousse dans le vide, d\'un coup de patte. L\'air innocent.', () => auNaturel(stylo)],
   ['De temps en temps (au naturel)', 'Un rayon de soleil se pose sur le bureau : il va s\'y coucher de tout son long, se roule sur le dos, puis s\'étire quand le soleil tourne.', () => auNaturel(soleil)],
+  ['De temps en temps', 'Le poisson doré, son trésor (il vaut +5, comme dans Flappy Ramsès), saute hors de la barre des tâches. Touchez-le pendant un saut : +5, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus.', () => reagir(poisson)],
+  ['Clic droit, « Jouer au poisson doré »', 'Une partie de 30 secondes : chaque poisson touché rapporte 5 points, mais Ramsès bondit aussi. Le record est gardé.', () => reagir(g => poisson(g, true))],
+  ['De temps en temps (thème « Jeux de société »)', 'Un dé tombe : il le pousse d\'un coup de patte et regarde le résultat, perplexe. Sur un six, il est très fier.', () => reagir(de)],
+  ['De temps en temps (thème « Mangas »)', 'Une pile de mangas : il saute dessus, s\'y endort (le meilleur marque-page), puis redescend d\'un bond.', () => reagir(mangas)],
+  ['De temps en temps (thème « Sport »)', 'Un mini-haltère : il essaie trois fois de le soulever, renonce, et fait la sieste à côté. Jour de repos.', () => reagir(haltere)],
+  ['De temps en temps (thème « Bourse »)', 'Une fusée décolle de la barre des tâches en traçant une courbe qui monte. Il la suit des yeux, puis fait la sieste : stratégie long terme.', () => reagir(fusee)],
+  ['En vous occupant de lui', 'Une jauge d\'amitié monte avec les caresses, les câlins, la gamelle et les jeux : Nouveaux amis, Copains, Amis, Meilleurs amis, Inséparables, Pour la vie. Son humeur change dans la journée (joueur, câlin, fatigué ou affamé) et guide ce qu\'il fait. Les deux s\'affichent dans « Son rythme », plus haut.', null],
   ['Très rarement (toutes les 3 h en moyenne)', 'Un oiseau se pose : il se tapit, le fixe, les yeux grands ouverts, et claque des mâchoires (« kr-kr-kr »), puis râle contre le vilain oiseau (« Mrrrr… »).', () => reagir(oiseau)],
   ['Très rarement (toutes les 3 h en moyenne)', 'Une souris passe : il a très peur, se sauve et se cache en tremblant jusqu\'à ce qu\'elle parte.', () => reagir(souris)],
   ['Raccourci Alt+Maj+C', 'Il plonge derrière la barre des tâches, ou en ressort.', () => basculer()],
@@ -3128,9 +3976,14 @@ function icone(cote) {
   }
   return c.toDataURL('image/png');
 }
+function infobulle() {
+  const d = new Date(), j = avantNoel(d), h = HUMEURS[humeur()];
+  const noel = d.getMonth() === 11 && theme('noel') ? (j > 1 ? `Noël dans ${j} jours` : j === 1 ? 'Noël, c\'est demain' : j === 0 ? 'Joyeux Noël !' : '') : '';
+  return [`Ramsès, d'humeur ${h[0]}`, noel, 'clic droit : réglages'].filter(Boolean).join(' · ');
+}
 function majTray() {
   if (!bureau || !trayOk) return;
-  D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : 'Clic droit sur le chat pour les réglages', menu: modele() }).catch(() => { trayOk = false; });
+  D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : infobulle(), menu: modele() }).catch(() => { trayOk = false; });
 }
 async function entrerBureau(ps) {
   const o = await D.window.getOptions().catch(() => null);
@@ -3241,12 +4094,13 @@ setInterval(() => {
   const reveillable = !trans && action === 'dort' && now - dernierMvt < 60e3;
   if ((libre || reveillable) && R.cadeauJour !== aujourdhui() && now > prochainCadeau && new Date().getHours() >= 6) { prochainCadeau = now + 10 * 60e3; reagir(cadeau); return; }
   if (libre && trouvaillePrete() && now - dernierMvt < 60e3) { const st = stats(); st.trouv = 0; st.trouvN = (st.trouvN || 0) + 1; sauver(); reagir(trouvaille); return; }
-  if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); reagir(lettre); return; }
+  if (libre && now - dernierMvt < 60e3 && now > 20e3 && now - derniereSurprise > 5 * 60e3) { const t = momentDuJour(); if (t) { prochainMot = Math.max(prochainMot, now + 10 * 60e3); reagir(g => phrase(g, t)); return; } }
+  if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); const s = surprise(); if (s) { reagir(s); return; } }
   if (now > prochainVisiteur && !trans && VISITABLE.has(action) && !SOMMEIL.has(pose)) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? async g => { await oiseau(g); if (g === gen) exploit('kr', 2, 'kr'); } : async g => { await souris(g); if (g === gen) debloquer('peur'); }); }
 }, 1000);
 const horloge = () => { $('#heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 horloge(); setInterval(horloge, 20000);
-majTenues(); majReactions(); majAlbum(); paliers();
+majTenues(); majPour(); majReactions(); majAlbum(); paliers(); majHumeur(); majAmitie();
 setTimeout(() => { if (!bureau) html.classList.remove('attente'); }, 2500);
 
 (async () => {

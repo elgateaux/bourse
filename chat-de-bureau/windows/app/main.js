@@ -83,8 +83,21 @@ function demarrer() {
   }
 
   /* ---------- Menus : la page envoie un modèle, les clics lui reviennent par numéro ---------- */
+  /* Vos phrases à vous : un fichier simple, gardé avec vos réglages (jamais d'adresse, de téléphone ni de mot de passe) */
+  const PHRASES = () => path.join(app.getPath('userData'), 'phrases.json');
+  const MODELE = {
+    aide: "Vos petites phrases pour Ramsès. Ajoutez des lignes dans « phrases », sur le modèle de « exemple ». Thèmes : matin, midi, soir, lilou, jeux, mangas, bourse, sport, quotidien, vacances, noel. « pour » (facultatif) : lilou ou alexis. Que des prénoms : jamais d'adresse, de téléphone ni de mot de passe. Enregistrez, puis relancez l'application (icône près de l'horloge, Quitter).",
+    exemple: { theme: 'jeux', texte: 'Une partie de Kronologic ce soir ? Ramsès garde les cartes.', pour: 'lilou' },
+    phrases: []
+  };
+  function ouvrirPhrases() {
+    const f = PHRASES();
+    try { if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(MODELE, null, 2), 'utf-8'); } catch (e) { return; }
+    shell.openPath(f);
+  }
   const fin = () => [
     { type: 'separator' },
+    { label: 'Mes phrases (fichier à modifier)', click: ouvrirPhrases },
     { label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin,
       click: mi => app.setLoginItemSettings({ openAtLogin: mi.checked }) },
     { label: 'Quitter', click: () => { quitter = true; app.quit(); } }
@@ -160,6 +173,8 @@ function demarrer() {
 
   app.whenReady().then(() => {
     protocol.handle('chat', req => {
+      // vos phrases : le fichier phrases.json, à côté de vos réglages
+      if (new URL(req.url).pathname === '/perso/phrases.json') return fs.existsSync(PHRASES()) ? net.fetch(pathToFileURL(PHRASES()).toString()) : new Response('[]', { headers: { 'content-type': 'application/json' } });
       const p = path.normalize(path.join(PAGE, decodeURIComponent(new URL(req.url).pathname)));
       if (!p.startsWith(PAGE)) return new Response('Interdit', { status: 403 });
       // la page sonde des fichiers qui peuvent manquer (dessins attendus, miaulements) : simple 404, sans erreur

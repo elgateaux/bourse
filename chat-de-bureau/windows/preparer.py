@@ -35,14 +35,16 @@ rep("""$('#installer').innerHTML = '<p>Vous êtes dans l\\'application installé
     """$('#installer').innerHTML = '<p>Application Windows autonome : ni compte, ni connexion Internet.</p>';""")
 rep("""zone.innerHTML = '<p>Pour l\\'installer, ouvrez cette page dans l\\'application Claude pour Windows.</p>';""",
     """zone.innerHTML = '<p>Application Windows autonome.</p>';""")
+rep('''<p class="note" id="phrasesNote">Pour ajouter une phrase&#8239;: le tableau <code>PHRASES</code> de <code>page/index.html</code>, une ligne par phrase (voir le README).</p>''',
+    '''<p class="note" id="phrasesNote">Pour ajouter vos phrases&#8239;: icône près de l'horloge, «&#8239;Mes phrases (fichier à modifier)&#8239;». Le fichier s'ouvre dans le Bloc-notes&#8239;; une ligne par phrase, puis relancez l'application.</p>''')
 debut = html.index('<section class="bloc vitrine" aria-labelledby="t-inst">')
 fin = html.index('</section>', debut) + len('</section>')
 html = html[:debut] + '''<section class="bloc vitrine" aria-labelledby="t-inst">
   <h2 id="t-inst">Sur votre PC</h2>
   <ol class="etapes">
     <li>Le chat vit dans le coin droit de l'écran, juste au-dessus de la barre des tâches. Les clics passent au travers, sauf sur lui.</li>
-    <li>Clic droit sur le chat, ou sur son icône près de l'horloge : tenue, taille, place, sieste, cache-cache, rappel de pause. <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd> le masque ou le fait revenir.</li>
-    <li>Dans le même menu : « Lancer au démarrage de Windows » pour qu'il revienne à chaque allumage, et « Quitter » pour le fermer.</li>
+    <li>Clic droit sur le chat, ou sur son icône près de l'horloge : tenue, taille, place, sieste, cache-cache, partie de poisson doré, petites phrases, rappel de pause. <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd> le masque ou le fait revenir.</li>
+    <li>Dans le même menu : « Mes phrases » pour ajouter vos clins d'œil, « Lancer au démarrage de Windows » pour qu'il revienne à chaque allumage, et « Quitter » pour le fermer.</li>
   </ol>
   <p class="note">L'application ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran, et elle n'utilise pas Internet. Vos réglages restent sur ce PC.</p>
 </section>''' + html[fin:]

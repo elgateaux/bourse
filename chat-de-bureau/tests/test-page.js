@@ -104,7 +104,11 @@ const { chromium } = require('playwright');
   await ligne('Un paquet tombe du ciel'); { const t = Date.now(); let n = 0;
     while (Date.now() - t < 26000) { n = await pg.evaluate(() => document.querySelectorAll('.colle').length); if (n >= 3 && /carton/.test(await cap())) break; await pg.waitForTimeout(250); }
     await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-cadeau.png` });
-    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} collés, album : ${Object.keys(a).join(' ')}`); }
+    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} collés, album : ${Object.keys(a).join(' ')}`);
+    // 1.8 : en décembre, le sticker de l'Avent du jour est dans le paquet (et deux jours manqués au plus)
+    const d = new Date(); if (d.getMonth() === 11 && d.getDate() <= 24) { const av = Object.keys(a).filter(k => /^avent\d+$/.test(k));
+      const np = await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).stats || {}).paquets || 1);   // le jour même, et deux jours manqués au plus par paquet
+      console.log('calendrier de l\'Avent', a['avent' + d.getDate()] && av.length <= 1 + 2 * np ? 'OK ' : 'ÉCHEC', av.join(' '), `(${np} paquet${np > 1 ? 's' : ''})`, '|', await pg.evaluate(() => document.querySelector('#aventBloc').hidden ? 'planche cachée' : document.querySelector('#aventTxt').textContent.slice(0, 40))); } }
   await pg.waitForTimeout(6000);
   await ligne('une enveloppe'); { const t = Date.now(); let env = null;
     while (Date.now() - t < 20000 && !(env = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(250);
@@ -149,7 +153,7 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(1500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-gamelle.png` });
     console.log('gamelle remplie     ', gm && vu ? 'OK ' : 'ÉCHEC', vu); await pg.waitForTimeout(8000); }
   { const ex = await pg.evaluate(() => [...document.querySelectorAll('#exploits figure')].map(f => f.textContent));
-    console.log('album des exploits  ', ex.length === 38 && ex.some(t => /Le cœur.*Obtenu le .*cliquant trois fois/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes'); }
+    console.log('album des exploits  ', ex.length === 43 && ex.some(t => /Le cœur.*Obtenu le .*cliquant trois fois/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes'); }
   // porté par la peau du cou : les yeux ronds, puis l'air blasé
   { await pg.locator('#apercu').scrollIntoViewIfNeeded(); await pg.waitForTimeout(500); const c = await centre(); await pg.mouse.move(c.x, c.y); await pg.mouse.down();
     for (let i = 1; i <= 10; i++) { await pg.mouse.move(c.x, c.y - i * 16); await pg.waitForTimeout(30); }
@@ -160,6 +164,25 @@ const { chromium } = require('playwright');
   // le temps passé avec lui est compté (une minute compte si la souris a bougé)
   { const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
     console.log('temps compté        ', st.jours === 1 && st.actif >= 1 ? 'OK ' : 'ÉCHEC', JSON.stringify(st), '|', await pg.evaluate(() => document.querySelector('#trouvTxt').textContent)); }
+  // 1.8 : les clins d'œil (dé, mangas, haltère, fusée), les petites phrases, la partie de poisson doré
+  for (const [q, re, ms] of [['Un dé tombe', /dé tombe/, 8000], ['Une pile de mangas', /pile de mangas/, 9000], ['Un mini-haltère', /mini-haltère/, 8000], ['Une fusée décolle', /fusée décolle/, 8000], ['Une surprise sur deux', /^Ramsès : « /, 8000]]) {
+    await ligne(q); const t = Date.now(); let vu = '';
+    while (Date.now() - t < ms) { const c = await cap(); if (re.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
+    await pg.waitForTimeout(1800); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.8-${q.split(' ').pop()}.png` });
+    const bulle = await pg.evaluate(() => document.querySelector('.bulle.mot') ? document.querySelector('.bulle.mot').textContent : '');
+    console.log(q.padEnd(22), vu && (!/surprise/.test(q) || bulle) ? 'OK ' : 'ÉCHEC', vu.slice(0, 90), '| objets :', await pg.evaluate(() => document.querySelectorAll('#scene img.objet').length));
+  }
+  await ligne('Une partie de 30 secondes'); { const t = Date.now(); let touches = 0, essais = 0;
+    while (Date.now() - t < 29000) {
+      const bb = await pg.evaluate(() => { const f = [...document.querySelectorAll('#scene img.objet.clic')].find(e => e.getBoundingClientRect().width > 0 && parseFloat(e.style.bottom) > 30 && e.style.opacity !== '0'); if (!f) return null; const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      if (bb) { essais++; await pg.mouse.click(bb.x, bb.y); if (await pg.evaluate(() => !!document.querySelector('.pts'))) { touches++; await pg.waitForTimeout(500); } }
+      await pg.waitForTimeout(bb ? 60 : 120);
+    }
+    await pg.waitForTimeout(4000); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.8-partie.png` });
+    const fin = await pg.evaluate(() => (document.querySelector('.annonce') || {}).textContent || ''), st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
+    console.log('partie poisson doré ', touches && /Fin de la partie : \d+ points/.test(fin) && st.record >= 5 ? 'OK ' : 'ÉCHEC', `${touches} touché(s) en ${essais} essais |`, fin, '| record', st.record); }
+  { const a = await pg.evaluate(() => [...document.querySelectorAll('[data-sauve]')].length), p = await pg.evaluate(() => [...document.querySelectorAll('#paliers .case h3')].map(e => e.textContent).filter(t => /Premier sticker|8 heures|Copains|Meilleurs amis|Inséparables/.test(t)).length);
+    console.log('album 1.8           ', a > 0 && p === 5 ? 'OK ' : 'ÉCHEC', `${a} boutons « Enregistrer l'image », ${p} paliers nouveaux`, '|', await pg.evaluate(() => document.querySelector('#humeurTxt').textContent.slice(0, 60)), '|', await pg.evaluate(() => document.querySelector('#amitieTxt').textContent.slice(0, 70))); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();

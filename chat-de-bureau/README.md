@@ -3,7 +3,103 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.7.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.6.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.8.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.7.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.8 : « Ramsès, le chat de bureau »
+
+Cahier des charges d'Alexis du 7 décembre 2026 (« Prompt à envoyer à une IA »). La 1.8 l'intègre à l'application existante, sans la refaire, et garde les règles déjà posées : chat muet, textes rares, aucune pose fabriquée, que des prénoms.
+
+### Installer en 5 étapes (Windows)
+
+1. Télécharger `Installer Chat de bureau.exe`.
+2. Double-cliquer. Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires », puis « Exécuter quand même » (le fichier n'est pas signé).
+3. Suivre l'installeur : pas de droits administrateur, cocher « Lancer au démarrage » si on veut.
+4. Ramsès arrive dans le coin droit de l'écran, au-dessus de la barre des tâches. Les clics passent au travers, sauf sur lui.
+5. Clic droit sur lui, ou sur son icône près de l'horloge : réglages, poisson doré, petites phrases, « Mes phrases », Quitter.
+
+### Pour qui
+
+Nouveau réglage, dans « Ses petites phrases » : « L'application est pour Lilou » (par défaut) ou « pour Alexis ». Pour Lilou : les lettres d'Alexis et les phrases qui lui parlent. Pour Alexis : pas de lettres (ce sont les siennes), l'album s'appelle « Les stickers pour Lilou », et le bouton d'image devient « Envoyer à Lilou ». En mode Lilou, aucune phrase ne dévoile son cadeau de Noël.
+
+### Les petites phrases
+
+- **Bonjour, bon appétit, bonne nuit** : une fois par jour chacun, le matin (6 h – 11 h), à midi (12 h – 14 h) et le soir (21 h – minuit). Il vous fait coucou, avec une bulle. Le 25 décembre, le 1er janvier et le 14 février, la phrase du jour passe d'abord.
+- **Une surprise sur deux** : le créneau des lettres (environ toutes les demi-heures) donne, à tour de rôle, une lettre d'Alexis ou une petite phrase. Réglage « Rares » (une sur deux, par défaut), « Très rares » (une sur trois) ou « Jamais ». Jamais deux fois la même avant d'avoir fait le tour.
+- **Neuf thèmes**, chacun avec sa case à cocher : bonjour, bon appétit, bonne nuit ; stickers, livres et sorties ; jeux de société ; mangas ; bourse (que des blagues) ; sport ; petits riens du quotidien ; vacances et famille ; Noël (en décembre). Au total, 97 phrases.
+- **Humour bienveillant uniquement.** Aucune moquerie, aucun jugement. La bourse n'apparaît qu'en clins d'œil (« Ramsès ne donne aucun conseil financier. Que des câlins. »), jamais en conseil.
+
+### Les scènes clins d'œil
+
+Toutes ont un bouton « Essayer » dans le tableau des réactions. Les objets sont en pixel art ; le chat garde les dessins de Lilou.
+
+- **Le poisson doré**, son trésor (il vaut +5, comme dans Flappy Ramsès). Il saute hors de la barre des tâches, comme d'une rivière, trois fois. Touchez-le pendant un saut : « +5 », des paillettes dorées, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus : attrapé (et il se lèche les babines) ou « Plouf ».
+- **La partie de poisson doré** (clic droit, « Jouer au poisson doré (30 s) ») : 30 secondes, 5 points par poisson touché ; Ramsès bondit aussi, de temps en temps. Le record est gardé.
+- **Le dé** (thème jeux) : un dé tombe ; il le pousse d'un coup de patte, deux fois au plus. Sur un six, il est très fier.
+- **La pile de mangas** (thème mangas) : il saute dessus, s'y endort, puis redescend d'un bond.
+- **Le mini-haltère** (thème sport) : trois essais pour le soulever, il renonce et fait la sieste à côté.
+- **La fusée** (thème bourse) : elle décolle de la barre des tâches en traçant une courbe qui monte, toujours de gauche à droite. Il la suit des yeux, puis fait la sieste : stratégie long terme.
+
+Couper un thème coupe aussi sa scène.
+
+### Amitié et humeurs
+
+- **La jauge d'amitié** monte avec les caresses (+2), les câlins accordés (+3), la gamelle remplie (+3), les jeux (+2), le cache-cache trouvé (+2), le cœur du triple-clic (+2), une lettre lue, un paquet ouvert ou un bisou de chat (+1), et chaque clic (+0,2). Six niveaux : Nouveaux amis, Copains (25), Amis (75), Meilleurs amis (200), Inséparables (500), Pour la vie (1 000). Elle s'affiche dans « Son rythme ».
+- **Son humeur** change toutes les heures environ : joueuse (le matin surtout), câline, fatiguée (la nuit et après le déjeuner) ou affamée (à l'heure des repas, si la gamelle n'a pas été remplie depuis 3 heures). Elle double les chances des scènes qui vont avec, et quadruple celle de la gamelle quand il a faim. Remplir la gamelle le rend câlin ou fatigué. L'humeur s'affiche dans « Son rythme » et dans l'infobulle de l'icône.
+
+### Décembre
+
+- **Le calendrier de l'Avent** : 24 stickers numérotés (« Le premier flocon », « Le bonnet rouge », « Le chocolat au caramel »… « Le réveillon »), une nouvelle planche de l'album. Du 1er au 24, le paquet du jour contient le sticker du jour ; un jour manqué arrive dans un prochain paquet, deux au plus par paquet. Ils ne comptent pas pour l'album complet.
+- **Ramsès roi**, en or, avec sa couronne : ultra-rare dans les paquets et les trouvailles (moins d'une chance sur 200 par sticker tiré), et à coup sûr le 25 décembre. Paillettes dorées quand il se colle.
+- **Un petit sapin et sa guirlande** clignotante s'installent près de son coin, sur la barre des tâches, tout le mois (thème « Noël »). Ils ne prennent pas les clics.
+- **Le compte à rebours** : « Noël dans 18 jours » dans l'infobulle de l'icône, dans l'album et dans deux phrases.
+- Comme avant : la neige et le paquet de fête du 24 au 26 décembre.
+
+### Succès, paillettes et image
+
+- **Nouveaux paliers** : « Premier sticker », « Ramsès a dormi 8 heures » (ses siestes, cumulées), « Copains », « Meilleurs amis » et « Inséparables » (la jauge d'amitié). « 100 caresses » existait déjà. Nouvel exploit : « Chasseur de poisson doré » (cinq poissons touchés), et quatre clins d'œil : « Le six », « Le meilleur marque-page », « Jour de repos », « Vers la Lune ».
+- **Paillettes** : chaque nouveau sticker qui se colle sur l'écran jaillit avec des paillettes (dorées pour Ramsès roi). Le cœur du triple-clic finit en pluie de cœurs.
+- **Enregistrer l'image** : sous chaque sticker obtenu de l'album, un bouton enregistre une image PNG du sticker, avec son contour blanc, ses accessoires et son reflet (`ramses-<id>.png`). Pour Alexis, le bouton s'appelle « Envoyer à Lilou ».
+
+### Les clins d'œil, par catégorie
+
+| Catégorie | Phrases | Exemples |
+|---|---|---|
+| Bonjour, bon appétit, bonne nuit | 18 | « Bonjour ! Café d'abord, le reste après. » ; « Bonne nuit. Ramsès garde le bureau. » |
+| Stickers, livres et sorties | 21 | stickers holographiques, romances, Amélie Nothomb, Fourth Wing, expos, ventes aux enchères, fleurs, chocolat au caramel, premier appartement |
+| Jeux de société | 7 | Micro Macro, Kronologic, Sherlock Holmes, Guilty, Board Game Arena, le quatrième joueur |
+| Mangas | 11 | One Piece, Kingdom, Kagurabachi, Vinland Saga, Berserk, Dorohedoro, ORV, Solo Max-Level Newbie |
+| Bourse (que des blagues) | 9 | « Ramsès a calculé son PEG à la main : Plaid, Envie, Gamelle. » ; il ne vend jamais ses gagnants |
+| Sport | 7 | la salle, 10 000 pas, le toproll, le jour de repos |
+| Petits riens du quotidien | 11 | RER A, café concentré, kéfir, chocolat à 70 %, Deliveroo |
+| Vacances et famille | 5 | un coquillage ; Pornic et la plage des Sablons, la Harley, « Sous les toits de Paris » (phrases privées) |
+| Noël | 8 | compte à rebours, marché de Noël (pas celui des Tuileries), le bonnet, le papier cadeau |
+
+S'y ajoutent les scènes (poisson doré, dé, mangas, haltère, fusée), les stickers de l'Avent et les exploits.
+
+### Ajouter un clin d'œil en 2 minutes
+
+- **Dans l'application Windows** : icône près de l'horloge, « Mes phrases (fichier à modifier) ». Le fichier `phrases.json` s'ouvre dans le Bloc-notes. Ajouter une ligne dans `phrases`, sur le modèle de `exemple` :
+  ```json
+  { "theme": "jeux", "texte": "Une partie de Kronologic ce soir ? Ramsès garde les cartes.", "pour": "lilou" }
+  ```
+  Thèmes : `matin`, `midi`, `soir`, `lilou`, `jeux`, `mangas`, `bourse`, `sport`, `quotidien`, `vacances`, `noel`. `pour` est facultatif (`lilou` ou `alexis`). `{prenom}` est remplacé par le prénom de la personne. Enregistrer, puis relancer l'application (icône, Quitter, puis la rouvrir). Le fichier reste sur le PC, à côté des réglages.
+- **Dans le code** (pour tout le monde) : une ligne dans le tableau `PHRASES` de `page/index.html` :
+  ```js
+  { c: 'jeux', t: 'Une partie de Kronologic ce soir ? Ramsès garde les cartes.' },
+  ```
+  Options : `pour: 'lilou'` ou `'alexis'` ; `m: [12]` (mois) ; `d: [1, 24]` (jours du mois) ; `h: [18, 21]` (heures) ; `j: 'weekend'` ; `mo: 'matin'` (bonjour, bon appétit, bonne nuit) ; `prive: 1` (retirée de la page publique). Puis `cd windows && npm run construire`.
+
+### Vie privée et page publique
+
+Que des prénoms (Alexis, Lilou, Ramsès). Ni adresse, ni téléphone, ni montant, ni mot de passe, nulle part. La page publique (l'artifact) est publiée sans les phrases marquées `prive: 1` ni les trois lettres privées ; l'application Windows les garde.
+
+### Ce qui n'est pas dans la 1.8, et pourquoi
+
+- **Miaous et ronrons sonores, volume, bouton muet** : le chat reste muet, comme demandé le 6 décembre. De vrais enregistrements de Ramsès pourraient s'ajouter, avec un bouton muet.
+- **Dormir sur les fenêtres** : il dort sur la barre des tâches. Se poser sur la fenêtre active demande de lire la position des fenêtres de Windows ; c'est une piste pour plus tard.
+- **Le bonnet rouge sur le chat vivant** : il faudrait le caler sur chaque pose. Il est sur les stickers de l'Avent.
+- **Mac** : l'application est pour Windows.
+- **Bonus possibles** : le bonnet sur le chat vivant, une scène de plage (Pornic), la Harley qui passe, l'étagère de livres, la sieste sur la fenêtre active, les sons si de vrais enregistrements arrivent, une version Mac.
 
 ## Nouveautés de la version 1.7 : un chat plus calme, des exploits et les lettres d'Alexis
 
@@ -253,7 +349,7 @@ Les autres tenues : astronaute (combinaison spatiale blanche et casque rond), gr
 `windows/app/main.js` crée la fenêtre avec Electron. `windows/app/preload.js` donne à la page les mêmes fonctions de bureau que l'application Claude (`window.claude.use('desktop')`). La page ne change donc pas entre l'artifact et l'application.
 
 Ce que l'application ajoute :
-- les entrées « Lancer au démarrage de Windows » et « Quitter » dans les menus ;
+- les entrées « Mes phrases (fichier à modifier) », « Lancer au démarrage de Windows » et « Quitter » dans les menus. « Mes phrases » crée au besoin `phrases.json` dans le dossier des réglages (`%APPDATA%\Chat de bureau`), l'ouvre, et la page le lit au lancement (`chat://app/perso/phrases.json`) ;
 - le démarrage direct sur le bureau ;
 - la fenêtre de réglages, qui remet le chat sur le bureau quand on la ferme ;
 - les polices embarquées, pour marcher hors ligne.
@@ -288,7 +384,8 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
-  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, la gamelle remplie d'un clic, les 38 cartes des exploits (avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
+  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, la gamelle remplie d'un clic, les cartes des exploits (43 depuis la 1.8, avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
+  - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
