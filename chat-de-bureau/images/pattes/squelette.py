@@ -82,6 +82,7 @@ def masque_poly(poly, W, H):
 
 def preparer(im, tenue):
     A = np.array(im.convert('RGBA'))
+    A[A[..., 3] < 12] = 0                          # poussière invisible du détourage : elle suivrait les jambes
     Hh, W = A.shape[:2]
     rep = REPERES[tenue]
     yy, xx = np.mgrid[0:Hh, 0:W]
@@ -111,6 +112,17 @@ def preparer(im, tenue):
         reste = reste & (lab < 0)
     for k, nom in enumerate(noms):
         jambes[nom]['m'] = jambes[nom]['m'] | ((lab == k) & (yy >= ybas))
+    # là où une autre jambe ou le corps cachait la jambe, son bord n'a pas de trait : quand elle s'écarte, il
+    # apparaît (haut de patte coupé net). On le dessine dans la jambe, s'il n'y a pas déjà un trait foncé, sauf
+    # le long de la coupe sous le corps (le_long < 3), qui reste cachée. Tenues seulement : au naturel, la
+    # fourrure n'a pas de trait à l'intérieur de la silhouette.
+    fonce = (A[..., 3] > 150) & (_lum(A) < SOMBRE)
+    plein = A[..., 3] > 100
+    traits = {}
+    for nom, j in jambes.items():
+        m = j['m']
+        traits[nom] = (m & _croix(plein & ~m) & (j['le_long'] >= 3) & (A[..., 3] > 200)
+                       & (_lum(A) > SOMBRE + 15) & ~_gonfler(fonce, 1) & (tenue != 'naturel'))
     for nom, j in jambes.items():
         corps[j['m']] = 0
     # intérieur du corps (sans le bord) : seul lui sert de cape, pour ne pas dédoubler le contour
@@ -122,6 +134,7 @@ def preparer(im, tenue):
         m = j['m']
         spr = np.zeros_like(A)
         spr[m] = A[m]
+        spr[traits[nom], :3] = CONTOUR[:3]
         t_cut = np.abs(j['travers'][m & (j['le_long'] < 3)])
         demi = (t_cut.max() if t_cut.size else 8) + 1
         # cape : le corps juste au-dessus de la coupe ; elle suit la jambe mais ne sort jamais de la silhouette
@@ -197,8 +210,14 @@ def poser_jambe(j, Hn, An, patte, W, Hh, ss=4, sub=8, spr=None):
     ok = (gx >= 0) & (gx < W * ss) & (gy >= 0) & (gy < Hh * ss)
     idx = gy[ok] * (W * ss) + gx[ok]
     N = Hh * ss * W * ss
+    # quand la patte se plie, elle passe devant la manche (et la jambe devant son haut caché) au lieu de se
+    # mélanger avec : sinon le bord de la manche laisse une trace grise ou verte au milieu de la patte
+    prio = np.where(w3 > .5, 2, np.where(w1 > .5, 0, 1))[ok]
+    haut = np.zeros(N, np.int64); np.maximum.at(haut, idx, prio)
+    garde = prio == haut[idx]
+    idx, val = idx[garde], val[ok][garde]
     cnt = np.bincount(idx, minlength=N).astype(np.float32)
-    acc = np.stack([np.bincount(idx, weights=val[ok, c], minlength=N) for c in range(4)], 1).astype(np.float32)
+    acc = np.stack([np.bincount(idx, weights=val[:, c], minlength=N) for c in range(4)], 1).astype(np.float32)
     acc = acc / np.maximum(cnt, 1)[:, None]
     out = acc.reshape(Hh, ss, W, ss, 4).mean((1, 3))
     return boucher(out)
@@ -264,6 +283,86 @@ def nettoyer(arr, bas=75, mini=25):
                 for v, u in comp: a[v, u] = 0
     out = arr.copy(); out[..., 3] = a.astype(np.uint8); out[a == 0] = 0
     return out
+
+SOMBRE = 80                                # luminance sous laquelle un pixel fait partie d'un trait de contour
+
+def _lum(A):
+    return A[..., 0] * .3 + A[..., 1] * .59 + A[..., 2] * .11
+
+def _croix(m):
+    """Vrai là où au moins un des 4 voisins directs est vrai."""
+    P = np.pad(m, 1); r = np.zeros(m.shape, bool)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        r |= P[1 + dy:1 + dy + m.shape[0], 1 + dx:1 + dx + m.shape[1]]
+    return r
+
+def _gonfler(m, n=1):
+    for _ in range(n):
+        r = m.copy()
+        for v in _voisins(m): r |= v
+        m = r
+    return m
+
+def _bords_clairs(A):
+    a = A[..., 3]
+    return (a > 40) & _croix(a < 40) & (_lum(A) > SOMBRE + 15)
+
+def _aretes(A, sombre):
+    """Patte claire (crème ou blanche) collée à un tissu coloré sans trait foncé entre les deux."""
+    a = A[..., 3]; L = _lum(A)
+    r, g, b = (A[..., c].astype(np.int16) for c in range(3))
+    patte = (a > 200) & (L > 175) & (r >= g) & (g >= b - 4)          # crème ou blanc, teinte chaude
+    tissu = (a > 200) & (L < 165) & (L >= SOMBRE) & ((g > r + 6) | (b > r + 6))   # vert ou bleu : jamais une ombre de patte
+    return patte & _croix(tissu) & ~_gonfler(sombre, 1)
+
+def retoucher(out, ref, zone, aretes=False):
+    """Sous le ventre, là où les jambes ont bougé (zone) : lisse le bord (retire les pointes, bouche les encoches),
+    puis ferme d'un trait de contour les coupes restées claires (bord sans trait foncé juste à côté).
+    ref : le dessin d'origine au même décalage, dont les bords clairs voulus (poils de la queue…) sont gardés."""
+    A = out.copy()
+    a = A[..., 3].astype(np.int16)
+    # ouverture 5×5 : retire les pointes et les dents de scie de moins de 5 px de large laissées par la coupe
+    o = a > 100
+    er = o
+    for _ in range(2):
+        e2 = er.copy()
+        for v in _voisins(er): e2 &= v
+        er = e2
+    ouv = _gonfler(er, 2)
+    a[zone & o & ~ouv] = 0
+    a[zone & (a <= 100) & ~_gonfler(a > 100, 1)] = 0       # frange restée seule
+    # fermeture 3×3 : bouche les encoches de 1 ou 2 px dans le bord (et entre deux mèches de poils), de la
+    # couleur des pixels voisins ; le trait de contour est posé ensuite s'il manque
+    o = a > 100
+    fe = _gonfler(o, 1)
+    for v in _voisins(_gonfler(o, 1)): fe &= v
+    enc = zone & fe & ~o
+    if enc.any():
+        s = np.zeros(a.shape + (3,), np.float32); nb = np.zeros(a.shape, np.float32)
+        Pc = np.pad(A[..., :3].astype(np.float32), ((1, 1), (1, 1), (0, 0))); Po = np.pad(o, 1)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if not (dy or dx): continue
+                ov = Po[1 + dy:1 + dy + a.shape[0], 1 + dx:1 + dx + a.shape[1]]
+                s += Pc[1 + dy:1 + dy + a.shape[0], 1 + dx:1 + dx + a.shape[1]] * ov[..., None]; nb += ov
+        A[enc, :3] = (s[enc] / np.maximum(nb[enc], 1)[:, None] + .5).astype(np.uint8); a[enc] = 255
+    A[..., 3] = a.astype(np.uint8); A[a == 0] = 0
+    L = _lum(A)
+    sombre = (a > 150) & (L < SOMBRE)
+    cru = _bords_clairs(A) & zone & ~_gonfler(sombre, 1) & ~_gonfler(_bords_clairs(ref), 2)
+    if not aretes: cru &= a > 200                        # au naturel, les mèches à demi transparentes restent claires
+    # trait de 2 px, comme le dessin : le bord en contour plein, le pixel juste à l'intérieur un peu moins foncé
+    dedans = _croix(cru) & ~cru & (a > 200) & (L > SOMBRE + 15) & zone
+    c = CONTOUR[:3].astype(np.float32)
+    A[dedans, :3] = (A[dedans, :3] * .35 + c * .65 + .5).astype(np.uint8)
+    A[cru, :3] = CONTOUR[:3]
+    A[cru, 3] = np.maximum(A[cru, 3], 235)
+    if aretes:                                           # costumes : la patte qui sort de la manche a son trait
+        sombre = (A[..., 3] > 150) & (_lum(A) < SOMBRE)
+        rs = (ref[..., 3] > 150) & (_lum(ref) < SOMBRE)
+        ar = _aretes(A, sombre) & zone & ~_gonfler(_aretes(ref, rs), 2)
+        A[ar, :3] = CONTOUR[:3]
+    return A
 
 def coller(fond, calque):
     fs = calque[..., 3:4].astype(np.float32) / 255
@@ -345,18 +444,29 @@ def cycle(im, tenue, n=8, demarche='marche', foulee=26, lever=8, duree_appui=.62
         corps = decaler(corps, dyc)
         sil = decaler(P['A'], dyc)[..., 3] > 0
         out = np.zeros_like(P['A'])
+        mobile = np.zeros((Hh, W), bool)                 # tout ce qui a bougé : moignons, capes, jambes,
+        for nom in ORDRE:                                # et la place des jambes au repos (le corps y est coupé)
+            mobile |= decaler(P['jambes'][nom]['m'].astype(np.uint8), dyc) > 0
         for nom in ORDRE:
-            out = coller(out, decaler(P['jambes'][nom]['moignon'], dyc))
+            moi = decaler(P['jambes'][nom]['moignon'], dyc)
+            out = coller(out, moi); mobile |= moi[..., 3] > 0
+        deja = np.zeros((Hh, W), bool)                   # jambes déjà posées
         for nom in ORDRE:
             j = P['jambes'][nom]
             Ac, pl, appui = poses[nom]
             Hn = j['H'] + np.array([0, dyc])
             cape = poser_jambe(j, Hn, Ac, pl, W, Hh, spr=j['cape'])
             cape[~sil] = 0
+            if propre: cape[deja] = 0                   # la cape ne déborde jamais sur la patte d'une autre jambe
             out = coller(out, cape)
-            out = coller(out, poser_jambe(j, Hn, Ac, pl, W, Hh))
+            jb = poser_jambe(j, Hn, Ac, pl, W, Hh)
+            out = coller(out, jb)
+            deja |= jb[..., 3] > 0
+            mobile |= (cape[..., 3] > 0) | deja
         out = coller(out, corps)
-        if propre: out = nettoyer(out)
+        if propre:
+            out = nettoyer(out)
+            out = retoucher(out, decaler(P['A'], dyc), _gonfler(mobile, 2), aretes=tenue != 'naturel')
         images.append(Image.fromarray(out))
         dys.append(dyc)
     return images, dys
