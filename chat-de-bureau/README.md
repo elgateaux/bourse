@@ -3,13 +3,13 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.2.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.2.1 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 
 ## Nouveautés de la version 1.2
 
 - **Le chat ne parle plus.** Ses bulles ne contiennent que des bruits de chat : « Miaou ! », « Mrrp ? », « Prrr… », « Mrrrr… », « ! », « ? ». Les textes de la page de réglages restent en phrases.
-- **On l'entend miauler** à chaque « Miaou ! ». Sans enregistrement, le miaou est synthétisé dans la page. Pour utiliser la voix de Ramsès, déposer `page/sons/miaou.mp3` (ou `.ogg`, `.wav`, `.m4a`) et, si l'on veut de la variété, `miaou-2.mp3` à `miaou-6.mp3`. La page les cherche au démarrage et en tire un au hasard. Conseils : un miaulement par fichier, 0,5 à 1,5 s, sans blanc au début, volume normalisé. `windows/preparer.py` copie `page/sons/` dans l'application.
-- **Devant l'oiseau**, il claque des mâchoires : « kr-kr-kr » (bulle et son), au lieu de « ek-ek-ek ».
+- **Aucun son** (1.2.1). Le chat est muet : ni miaou, ni bruit d'oiseau ou de souris. Ses bruits de chat s'écrivent seulement dans les bulles ; le reste passe par les yeux et le corps. Le miaou de la 1.2.0, les sons de la 1.1 et la case « Sons » du menu sont supprimés. Ne pas en remettre sans demande.
+- **Devant l'oiseau**, il claque des mâchoires : « kr-kr-kr » dans une bulle, au lieu de « ek-ek-ek ».
 - **Ses vrais jouets remplacent la pelote**, que Ramsès ne touche jamais (au naturel, de temps en temps, ou par le menu « Jouer avec… ») :
   - la **boulette de papier** : il la pousse à coups de patte ; elle roule et rebondit sur le bord de l'écran ;
   - **ses deux souris**, la verte en feutre et la rose en tricot à queue de plumes : il en guette une en position d'attaque (l'arrière-train qui frétille), bondit dessus, puis la promène dans sa gueule ;
@@ -33,14 +33,14 @@ Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la b
   - Une souris passe : il a très peur, se sauve, se cache en tremblant derrière la barre des tâches et ressort quand elle est partie.
 - **Rappel de pause.** Après une heure d'activité continue, il part chercher son jouet (un poisson en peluche ; une de ses souris depuis la 1.2), le rapporte dans la gueule et le pose devant vous : « Stop ! Une pause ? » (« Miaou ! » depuis la 1.2). Un clic sur le jouet, et il joue avec vous. Le jouet disparaît seul au bout de 3 minutes. Désactivable dans le menu. Remplace l'ancien étirement.
 - **Triple-clic au naturel** : il dessine un cœur rouge, case par case, et écrit le prénom dedans. Le prénom est le réglage `prenom` (stockage local `chat-bureau`) ; « Alexis » par défaut. Attention : ce prénom apparaît aussi dans la page publique.
-- **Sons discrets**, synthétisés dans la page (aucun fichier son en 1.1) : claquement de dents et grognement du chat, pépiement de l'oiseau, couinement de la souris. Case « Sons » dans le menu.
+- **Sons discrets**, synthétisés dans la page (aucun fichier son en 1.1) : claquement de dents et grognement du chat, pépiement de l'oiseau, couinement de la souris. Case « Sons » dans le menu. Supprimés en 1.2.1 : le chat est muet.
 - **Corrigé** : un triple-clic changeait deux fois de tenue.
 
 ## Contenu
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 130 images. `sons/` (miaulements de Ramsès) s'il est fourni. |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 130 images. |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -148,9 +148,10 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le sommeil en boule (`naturel-dort-rond`) ;
   - les scènes papier, souris en jouet, plume, carton, oiseau, souris et rappel de pause ;
   - le rangement des objets quand on les interrompt ;
-  - le cœur du triple-clic.
+  - le cœur du triple-clic ;
+  - aucun son : la page ne crée ni son ni lecteur audio.
 
-  Les fichiers sondés exprès (dessins attendus, `sons/miaou*`) peuvent manquer sans erreur. Captures dans `tests/captures/`.
+  Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
 - **Application Electron, sous Linux.** Lancer `xvfb-run -a node tests/test-electron.js` après `npm install` dans `windows/`. Le test vérifie :
   - la fenêtre transparente en bas à droite, toujours au premier plan ;
   - les polices ;

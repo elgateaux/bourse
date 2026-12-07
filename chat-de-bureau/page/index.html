@@ -218,7 +218,7 @@ const TAILLES = { petit: .42, moyen: .58, grand: .78 };
 const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 };
 
 const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
-const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, son: true, prenom: 'Alexis', mode: 'fenetre' }, lire());
+const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre' }, lire());
 if (!NOMS[R.tenue]) R.tenue = 'naturel';
 let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
 const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} };
@@ -506,9 +506,8 @@ function pouf() {
   const couleurs = ['#fff', '#d9472f', '#4f8fe0', '#ffd34d'];
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = u(110 + Math.random() * 50); coller('pf', x, cy, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % 4] }); }
 }
-/* Le chat ne parle pas : ses bulles ne contiennent que des bruits de chat. « Miaou » s'entend. */
+/* Le chat ne parle pas et ne fait aucun son : ses bulles ne contiennent que des bruits de chat, écrits. */
 function bulle(t, ms = 1700) {
-  if (/^Miaou/.test(t)) miauler();
   const e = document.createElement('div');
   e.className = 'bulle'; e.textContent = t;
   e.style.left = Math.max(70, Math.min(W - 70, x)) + 'px';
@@ -817,104 +816,6 @@ function rouler(e, x0, x1, ms, saut = 0, diam = 30) {
 }
 const trembler = (el = fx, ms = 420) => anim(el, [0, 1, -1, 1, -1, .5, 0].map(v => ({ translate: `${v * u(1.6)}px 0` })), ms, 'linear');
 const posee = (e, b) => { const de = e.style.bottom || '0px'; e.style.bottom = b + 'px'; return anim(e, [{ bottom: de }, { bottom: b + 'px' }], 420, 'cubic-bezier(.3,1.4,.6,1)'); };
-
-/* ---------- Sons (synthétisés, discrets) ---------- */
-let AC = null;
-function audio() {
-  if (!R.son) return null;
-  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-  if (AC.state !== 'running') { AC.resume().catch(() => {}); return null; }
-  return AC;
-}
-document.addEventListener('pointerdown', () => { if (R.son) audio(); }, true);
-function bip(a, t, { f0, f1 = f0, d = .05, type = 'sine', vol = .05, filtre = 0 }) {
-  const o = a.createOscillator(), gn = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
-  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + Math.min(.008, d / 4)); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
-  let n = o;
-  if (filtre) { const b = a.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = filtre; o.connect(b); n = b; }
-  n.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + d + .02);
-}
-let BRUIT = null;
-function bruit(a) {
-  if (BRUIT && BRUIT.sampleRate === a.sampleRate) return BRUIT;
-  BRUIT = a.createBuffer(1, Math.round(a.sampleRate * .2), a.sampleRate);
-  const d = BRUIT.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return BRUIT;
-}
-/* Un « k » : petit claquement de souffle, filtré dans les aigus */
-function clac(a, t, vol = .5) {
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  s.buffer = bruit(a); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.4;
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .03);
-  s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + .05);
-}
-/* Miaou synthétisé : une voix (dent de scie + vibrato) passée dans deux formants qui glissent de « i » à « a » puis à « ou » */
-function miaouSynth(a, t, haut = 1) {
-  const d = (.55 + Math.random() * .2) / Math.sqrt(haut), f = (520 + Math.random() * 90) * haut;
-  const o = a.createOscillator(), vib = a.createOscillator(), vg = a.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(f * .8, t); o.frequency.linearRampToValueAtTime(f * 1.15, t + d * .32); o.frequency.linearRampToValueAtTime(f * .72, t + d);
-  vib.frequency.value = 5.5; vg.gain.value = f * .018; vib.connect(vg); vg.connect(o.frequency);
-  const g = a.createGain();
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .05); g.gain.setValueAtTime(.32, t + d * .55); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  [[[380, 850, 420], 5, 1], [[2300, 1250, 800], 7, .55]].forEach(([fr, q, v]) => {
-    const b = a.createBiquadFilter(), gv = a.createGain();
-    b.type = 'bandpass'; b.Q.value = q; gv.gain.value = v;
-    b.frequency.setValueAtTime(fr[0], t); b.frequency.linearRampToValueAtTime(fr[1], t + d * .38); b.frequency.linearRampToValueAtTime(fr[2], t + d);
-    o.connect(b); b.connect(gv); gv.connect(g);
-  });
-  g.connect(a.destination);
-  o.start(t); vib.start(t); o.stop(t + d + .05); vib.stop(t + d + .05);
-}
-/* Miaulement : l'enregistrement de Ramsès s'il est dans sons/ (miaou.mp3, .ogg, .wav ou .m4a ; puis miaou-2,
-   miaou-3… pour varier), sinon le miaou synthétisé */
-const MIAOUS = [];
-function chercherMiaous(n = 1) {
-  if (n > 6) return;
-  const base = n === 1 ? 'miaou' : `miaou-${n}`, exts = ['mp3', 'ogg', 'wav', 'm4a'];
-  let i = 0;
-  const essai = () => {
-    if (i >= exts.length) return;
-    const el = new Audio();
-    el.preload = 'auto';
-    el.addEventListener('canplaythrough', () => { MIAOUS.push(el.src); chercherMiaous(n + 1); }, { once: true });
-    el.addEventListener('error', () => { i++; essai(); }, { once: true });
-    el.src = `sons/${base}.${exts[i]}`;
-  };
-  essai();
-}
-chercherMiaous();
-function miauler() {
-  if (!R.son) return;
-  if (MIAOUS.length) {
-    const el = new Audio(pick(MIAOUS));
-    el.volume = .7;
-    el.play().catch(() => { const a = audio(); if (a) miaouSynth(a, a.currentTime + .02); });
-    return;
-  }
-  const a = audio();
-  if (a) miaouSynth(a, a.currentTime + .02);
-}
-function son(type) {
-  const a = audio();
-  if (!a) return;
-  const t = a.currentTime + .02;
-  if (type === 'kr') {                // le « kr-kr-kr » du chat qui voit un oiseau : il claque des mâchoires en gazouillant
-    for (let i = 0; i < 3; i++) {
-      const t0 = t + i * .16;
-      clac(a, t0);
-      for (let j = 0; j < 3; j++) bip(a, t0 + .012 + j * .028, { f0: 300 + i * 18, f1: 250, d: .024, type: 'sawtooth', vol: .07, filtre: 1500 });
-    }
-  } else if (type === 'grogne') {     // « mrrrr » : il râle
-    for (let i = 0; i < 14; i++) bip(a, t + i * .04, { f0: 230 - i * 3, f1: 210 - i * 3, d: .035, type: 'sawtooth', vol: .045, filtre: 900 });
-  } else if (type === 'couic') {
-    bip(a, t, { f0: 2400, f1: 3400, d: .07, vol: .045 }); bip(a, t + .12, { f0: 2600, f1: 3600, d: .06, vol: .04 });
-  } else if (type === 'piou') {
-    bip(a, t, { f0: 3000, f1: 4200, d: .08, vol: .03 }); bip(a, t + .11, { f0: 4200, f1: 3400, d: .07, vol: .026 }); bip(a, t + .26, { f0: 3200, f1: 4400, d: .07, vol: .026 });
-  }
-}
 
 /* ---------- Ses vrais jouets (au naturel) : la boulette de papier, ses deux souris, la longue plume ---------- */
 const LARG = { 'jouet-souris-verte': 70, 'jouet-souris-rose': 76, 'jouet-papier': 40, 'jouet-plume': 116, jouet: 50 };   // largeur à l'écran, en px du dessin
@@ -1231,7 +1132,7 @@ async function oiseau(g) {
   const s = x > W / 2 ? -1 : 1, lx = Math.max(u(40), Math.min(W - u(40), x + s * u(200)));
   const o = objet('oiseau-1', 7, 52), x0 = s > 0 ? W + u(30) : -u(30), y0 = Math.min(H - u(40), hauteur() + u(70));
   o.style.left = x0 + 'px'; o.style.bottom = y0 + 'px';
-  dire('Un oiseau !'); son('piou');
+  dire('Un oiseau !');
   dir = s; if (nat()) poser('tete');
   // il vole en ondulant, puis se pose sur la barre des tâches
   if (!await courir(o, x0, lx, u(150), g, ['oiseau-1', 'oiseau-2'], 110, t => Math.max(0, y0 * (1 - t * t) + Math.sin(t * 9) * u(8) * (1 - t)))) return;
@@ -1246,15 +1147,14 @@ async function oiseau(g) {
     anim(o, [{ translate: '0 0' }, { translate: `0 ${-u(9)}px`, offset: .5 }, { translate: '0 0' }], 260);
     if (!await attendre(520, g)) return;
     anim(o, [{ rotate: '0deg' }, { rotate: `${regarder(o) * 28}deg`, offset: .5 }, { rotate: '0deg' }], 320);
-    bulle('Kr-kr-kr !', 1200); son('kr'); trembler(); dire('Il claque des mâchoires contre le vilain oiseau : « kr-kr-kr ».');
+    bulle('Kr-kr-kr !', 1200); trembler(); dire('Il claque des mâchoires contre le vilain oiseau : « kr-kr-kr ».');
     if (!await attendre(1500, g)) return;
   }
   // l'oiseau s'envole ; lui râle encore un peu
-  son('piou');
   const xo = lx < W / 2 ? -u(60) : W + u(60);
   courir(o, lx, xo, u(230), g, ['oiseau-1', 'oiseau-2'], 90, t => t * Math.min(H - u(30), u(170))).then(() => oter(o, 0));
   if (!await attendre(700, g)) return;
-  bulle('Mrrrr…', 2300); son('grogne'); trembler(fx, 600); dire("L'oiseau s'est envolé. Il râle encore un peu.");
+  bulle('Mrrrr…', 2300); trembler(fx, 600); dire("L'oiseau s'est envolé. Il râle encore un peu.");
   if (!await attendre(2500, g)) return;
   lent = false; varier(''); forceFlip = null;
   await poser('assis'); if (g !== gen) return;
@@ -1284,7 +1184,7 @@ async function souris(g) {
   const s = x > W / 2 ? -1 : 1, mx = x + s * u(150);
   const m = objet('souris-1', 6, 70), x0 = s > 0 ? W + u(30) : -u(30);
   m.style.left = x0 + 'px';
-  dire('Une souris !'); son('couic');
+  dire('Une souris !');
   if (!await courir(m, x0, mx, u(260), g, ['souris-1', 'souris-2'], 80)) return;
   m.src = 'img/souris-1.png';
   anim(m, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '0deg' }], 600);
@@ -1305,7 +1205,6 @@ async function souris(g) {
   const partie = (async () => {
     await new Promise(r => setTimeout(r, 500));
     if (g !== gen) return;
-    son('couic');
     await courir(m, mx, s > 0 ? -u(50) : W + u(50), u(170), g, ['souris-1', 'souris-2'], 90);
     oter(m, 0);
   })();
@@ -1589,7 +1488,6 @@ function modele() {
     { label: 'Jouer avec…', enabled: nat(), submenu: [['Sa boulette de papier', papier, 'jouet-papier'], ['Une de ses souris', sourisJouet, 'jouet-souris-verte'], ['Sa longue plume', plume, 'jouet-plume']].map(([l, f, n]) => ({ label: l, enabled: nat() && !!neuve(n), click: () => reagir(f) })) },
     { label: 'Lui donner un carton', enabled: nat(), click: () => reagir(carton) },
     { label: 'Rappel de pause : il rapporte son jouet après 1 h', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); majTray(); } },
-    { label: 'Sons (miaou, oiseau, souris)', type: 'checkbox', checked: R.son, click: () => { R.son = !R.son; sauver(); majTray(); } },
     { type: 'separator' },
     { label: cache ? 'Afficher le chat (Alt+Maj+C)' : 'Masquer le chat (Alt+Maj+C)', click: basculer },
     { label: 'Réglages et aperçu', click: quitterBureau }
@@ -1633,7 +1531,7 @@ const REACTIONS = [
   ['Clic', 'Petit bond, un bruit de chat (« Miaou ! », qui s\'entend, « Mrrp ? » ou « Prrr… ») et un cœur. S\'il dort, il se réveille.', clic],
   ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
-  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause, sons.', null],
+  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, rappel de pause.', null],
   ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
   ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],

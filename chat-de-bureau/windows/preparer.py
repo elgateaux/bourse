@@ -54,8 +54,6 @@ os.makedirs(PAGE)
 open(os.path.join(PAGE, 'index.html'), 'w', encoding='utf-8').write(html)
 shutil.copytree(os.path.join(SRC, 'img'), os.path.join(PAGE, 'img'))
 shutil.copytree(os.path.join(ICI, 'polices'), os.path.join(PAGE, 'polices'))
-if os.path.isdir(os.path.join(SRC, 'sons')):      # miaulements de Ramsès, s'ils ont été fournis
-    shutil.copytree(os.path.join(SRC, 'sons'), os.path.join(PAGE, 'sons'))
 
 # 3. icônes : même dessin que l'icône générée par la page (le chat qui dépasse, sur fond safran)
 cache = Image.open(os.path.join(SRC, 'img', 'naturel-cache.png')).convert('RGBA')

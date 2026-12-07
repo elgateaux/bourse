@@ -38,7 +38,7 @@ function demarrer() {
     const wa = screen.getPrimaryDisplay().workArea;
     const c = lireConf().bornes;
     const b = c && c.width ? c : { width: 520, height: 275, x: wa.x + wa.width - 520, y: wa.y + wa.height - 275 };
-    const prefs = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' };   // miaou, sons de l'oiseau et de la souris
+    const prefs = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false };
     const w = new BrowserWindow(bureau ? {
       ...b, ...OPTS_BUREAU, backgroundColor: '#00000000', skipTaskbar: true, show: false,
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab

@@ -2,9 +2,16 @@ const { chromium } = require('playwright');
 (async () => {
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur)\.png|sons\/miaou/;
+  // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
+  const SONDE = /img\/naturel-(etire-croissant|attaque|bond|peur|course-\d|cache-peur)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
+  // le chat est muet : on compte tout ce qui pourrait faire du son
+  await pg.addInitScript(() => {
+    window.__sons = 0;
+    const compte = C => C && function (...a) { window.__sons++; return new C(...a); };
+    window.AudioContext = compte(window.AudioContext); window.webkitAudioContext = compte(window.webkitAudioContext); window.Audio = compte(window.Audio);
+    const jouer = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__sons++; return jouer.call(this); };
+  });
   await pg.goto('http://127.0.0.1:8766/index.html'); await pg.waitForTimeout(3500);
   const shot = n => pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/${n}.png` });
   const src = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') + ' w=' + e.style.width : '?'; });
@@ -56,5 +63,7 @@ const { chromium } = require('playwright');
   const toile = await pg.evaluate(() => { const c = document.querySelector('canvas.dessin'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let rouge = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 80 && d[i + 3] > 200) rouge++; return { w: c.width, h: c.height, rouge }; });
   console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());
   await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-coeur.png` });
+  const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
+  console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();
 })();
