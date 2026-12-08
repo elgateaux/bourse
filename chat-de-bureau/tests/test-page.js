@@ -183,6 +183,35 @@ const { chromium } = require('playwright');
     console.log('partie poisson doré ', touches && /Fin de la partie\s*:\s*\d+ points/.test(fin) && st.record >= 5 ? 'OK ' : 'ÉCHEC', `${touches} touché(s) en ${essais} essais |`, fin, '| record', st.record); }
   { const a = await pg.evaluate(() => [...document.querySelectorAll('[data-sauve]')].length), p = await pg.evaluate(() => [...document.querySelectorAll('#paliers .case h3')].map(e => e.textContent).filter(t => /Premier sticker|8 heures|Copains|Meilleurs amis|Inséparables/.test(t)).length);
     console.log('album 1.8           ', a > 0 && p === 5 ? 'OK ' : 'ÉCHEC', `${a} boutons « Enregistrer l'image », ${p} paliers nouveaux`, '|', await pg.evaluate(() => document.querySelector('#humeurTxt').textContent.slice(0, 60)), '|', await pg.evaluate(() => document.querySelector('#amitieTxt').textContent.slice(0, 70))); }
+  // 1.9 : six tenues (grenouille, fantôme et ourson retirés), marche du naturel et du roi en 3 images, le roi cligne des yeux
+  { const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p9 = await ctx.newPage();
+    p9.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push('1.9 : ' + m.text() + ' ' + (m.location().url || '')); }); p9.on('pageerror', e => err.push('1.9 : ' + e));
+    // une tenue retirée enregistrée, et des stickers de tenues retirées dans l'album
+    await p9.addInitScript(() => { if (!localStorage.getItem('chat-bureau')) localStorage.setItem('chat-bureau', JSON.stringify({ tenue: 'grenouille', album: { ours: 1, grenouille: 2, fantome: 1, astronaute: 1 }, cadeauJour: (d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)(new Date()), moments: { matin: 'x', midi: 'x', soir: 'x' } })); });
+    await p9.goto('http://127.0.0.1:8766/index.html'); await p9.waitForTimeout(3500);
+    const e9 = await p9.evaluate(() => ({ tenue: JSON.parse(localStorage.getItem('chat-bureau')).tenue, garde: [...document.querySelectorAll('#tenues button')].map(b => b.dataset.id).join(), noms: [...document.querySelectorAll('#album h3')].map(h => h.textContent) }));
+    console.log('1.9 tenue retirée     ', e9.tenue === 'naturel' ? 'OK ' : 'ÉCHEC', '« grenouille » enregistrée →', e9.tenue);
+    console.log('1.9 garde-robe        ', e9.garde === 'naturel,astronaute,requin,dino,sorcier,roi' ? 'OK ' : 'ÉCHEC', e9.garde);
+    const retires = e9.noms.filter(n => /grenouille|fantôme|ourson/i.test(n)), rois = e9.noms.filter(n => /roi/i.test(n));
+    console.log('1.9 album             ', !retires.length && rois.includes('Ramsès roi') && rois.includes('Ramsès roi d\'or') ? 'OK ' : 'ÉCHEC', 'retirés :', retires.join(' / ') || 'aucun', '| roi :', rois.join(' / '));
+    const s9 = () => p9.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') : '?'; });
+    // la marche se lit 4t3 → 4t2 → 4t1 : chaque image suit la précédente dans ce sens
+    const suite = async t => { await p9.click('#transitions button[data-d="pas4"]'); await p9.waitForTimeout(1300);
+      const q = []; const t0 = Date.now();
+      while (Date.now() - t0 < 2500) { const m = (await s9()).match(new RegExp(t + '-(4t\\d)')); if (m && q[q.length - 1] !== m[1]) q.push(m[1]); await p9.waitForTimeout(15); }
+      const ok = q.length >= 4 && q.every((v, i) => !i || ({ '4t3': '4t2', '4t2': '4t1', '4t1': '4t3' })[q[i - 1]] === v) && !q.includes('4t4');
+      console.log(`1.9 marche ${t.padEnd(11)}`, ok ? 'OK ' : 'ÉCHEC', q.join(' ')); await p9.waitForTimeout(5000); };
+    await suite('naturel');
+    await p9.click('#tenues button[data-id="roi"]'); { const t0 = Date.now(); while (Date.now() - t0 < 30000 && !(await s9()).includes('roi-')) await p9.waitForTimeout(200); }
+    await p9.waitForTimeout(2500);
+    const im9 = await p9.evaluate(() => Promise.all(['assis', 'assis-mi', 'assis-ferme', 'assis-surpris', 'pain', 'pain-mi', 'pain-ferme', 'dort', 'marche', '4t1', '4t2', '4t3'].map(p => new Promise(r => { const i = new Image(); i.onload = () => r(''); i.onerror = () => r(p); i.src = `img/roi-${p}.png`; }))));
+    console.log('1.9 images du roi     ', im9.every(x => !x) ? 'OK ' : 'ÉCHEC', im9.filter(Boolean).join(' ') || '12 images');
+    await suite('roi');
+    await p9.click('#transitions button[data-d="cligne"]'); { const vus = new Set(); const t0 = Date.now();
+      while (Date.now() - t0 < 3500) { vus.add((await s9()).replace(/.*img\//, '')); await p9.waitForTimeout(20); }
+      console.log('1.9 le roi cligne     ', [...vus].some(v => /roi-(assis|pain)-(mi|ferme)/.test(v)) ? 'OK ' : 'ÉCHEC', [...vus].join(' ')); }
+    await p9.locator('#apercu').screenshot({ path: `${__dirname}/captures/roi.png` });
+    await ctx.close(); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();

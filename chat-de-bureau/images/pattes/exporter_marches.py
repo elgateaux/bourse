@@ -33,9 +33,10 @@ tout = json.load(open(fic)) if os.path.exists(fic) else {}
 tout = {k: v for k, v in tout.items() if k in ('quatre_temps', 'huit_images')}
 out = {}
 def dessinee(tenue):
-    """Marche en 4 temps dessinée à la main : cadre différent de celui de l'image « marche »."""
+    """Marche dessinée à la main : cadre différent de celui de l'image « marche », ou marche en 3 images
+    (pas de 4t4 : le naturel depuis la 1.9, dont l'image « marche » est 4t1 elle-même)."""
     f = f'{IMG}/{tenue}-4t1.png'
-    return os.path.exists(f) and Image.open(f).size != Image.open(f'{IMG}/{tenue}-marche.png').size
+    return os.path.exists(f) and (not os.path.exists(f'{IMG}/{tenue}-4t4.png') or Image.open(f).size != Image.open(f'{IMG}/{tenue}-marche.png').size)
 for tenue in s3.TENUES:
     if not HUIT and '--force' not in sys.argv and dessinee(tenue):
         print(tenue, ': marche dessinée à la main, gardée telle quelle'); out[tenue] = tout.get('quatre_temps', {}).get('tenues', {}).get(tenue); continue

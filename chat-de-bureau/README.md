@@ -3,7 +3,28 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.8.0 du 7 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.7.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.9.0 du 8 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 1.9 : la nouvelle marche, le roi, trois tenues en moins
+
+Demande d'Alexis du 8 décembre 2026, avec les dessins de Lilou (faits avec Gemini, PNG détourés). Ils sont arrivés en images jointes, sans les deux archives annoncées ; les noms de fichiers étaient ceux qu'attend le code.
+
+Les tenues sont maintenant : **naturel, astronaute, requin, dino, sorcier et roi.** La sirène est abandonnée.
+
+- **Nouvelle marche du naturel, en 3 images.** `naturel-4t1` (pattes écartées), `-4t2` (patte avant levée) et `-4t3` (patte arrière levée), même cadre de 300 × 201 px. Elles remplacent les 4 anciennes, où les images 1 et 3 étaient presque identiques : il avait l'air de patiner. `naturel-4t4.png` est supprimée.
+  - **Ordre joué : 4t3 → 4t2 → 4t1.** Mesure des pattes au sol : dans l'ordre 4t1 → 4t2 → 4t3, les pattes posées avancent de 15 à 32 px par image dans le cadre, et le chat a l'air de glisser en arrière. Dans l'ordre inverse, la patte arrière visible reste au même endroit du sol : 74, 58 puis 42 px dans le cadre, soit 16 px de recul par image, compensés par l'avance du chat. Pour revenir à l'ordre 1-2-3, une ligne : `T3 = ['4t1', '4t2', '4t3']` dans `page/index.html`.
+  - **Rythme** : 160 ms par image, soit un cycle de 480 ms (`ms: 480`). **Vitesse** : 16 px du dessin par image, soit `v: 100` px du dessin par seconde (87 avant). **Corps** : les dessins gardent le dos à la même hauteur ; le code le monte de 2 px sur 4t3, de 1 px sur 4t2 (`bob: [2, 1, 0]`).
+  - **Image fixe** : `naturel-marche.png` est remplacée par une copie de `naturel-4t1.png`. L'ancienne (faite avec ChatGPT) était environ 15 % plus petite, et la tête sautait au passage. `BOUCHE.naturel` est remesurée sur la nouvelle image : `[283, 82]` (5 px derrière le bout du nez, 14 px plus bas, comme avant). Le jouet tombe bien dans la gueule (vérifié sur captures).
+- **Nouvelle tenue : le roi** (`roi`). Couronne dorée, cape rouge bordée de fourrure blanche, à la même échelle que le naturel.
+  - Dessins : `roi-assis`, `roi-pain`, `roi-dort`, `roi-marche` (identique à `roi-4t1`), `roi-4t1` à `4t3` (cadre de 300 × 202 px).
+  - Marche : la même que le naturel (même ordre, `ms: 480`, `v: 100`, même `bob`). `BOUCHE.roi` : `[282, 81]`.
+  - Yeux : aucune variante n'était fournie. `clignement.py` et `surpris.py` les ont fabriquées, comme pour les autres costumes, puis relues : `roi-assis-mi`, `-ferme`, `-surpris`, `roi-pain-mi`, `-ferme`. Il cligne donc des yeux comme les autres. Sur `roi-pain`, `yeux.py` prenait la pierre rouge de la couronne pour un œil : les deux yeux y sont donnés à la main (`MAIN` dans `yeux.py`).
+  - Album : le sticker **« Ramsès roi »** (identifiant `tenue-roi`, rare), comme les autres tenues. L'identifiant `roi` était déjà pris par l'ultra-rare de Noël : il s'appelle maintenant **« Ramsès roi d'or »** et montre le vrai dessin du roi, passé à l'or (avant : le naturel avec une couronne dessinée par-dessus).
+- **Trois tenues retirées : grenouille, fantôme et ourson** (Lilou ne les aime pas).
+  - Retirées de `NOMS`, `CYCLE`, `BOUCHE`, de la garde-robe et de l'album (« Ramsès grenouille », « Ramsès fantôme », « Ramsès ourson »). Leurs 39 images sont supprimées de `page/img/`.
+  - Si l'une d'elles était la tenue enregistrée, il revient au naturel.
+  - Un sticker déjà gagné pour l'une d'elles reste dans le stockage local, mais il ne s'affiche plus et ne compte plus : les compteurs et « album complet » ne parcourent que la liste des stickers existants.
+- **Les scripts d'images** suivent : `yeux.py`, `clignement.py` et `surpris.py` connaissent les 6 tenues ; `clignement.py` et `surpris.py` acceptent une liste de tenues (`python3 images/clignement.py roi`). `images/pattes/` est désormais une archive : toutes les tenues ont leur marche dessinée, et `exporter_marches.py` ne réécrit pas une marche dessinée (il la reconnaît à son cadre, ou à l'absence de `4t4`).
 
 ## Nouveautés de la version 1.8 : « Ramsès, le chat de bureau »
 
@@ -242,7 +263,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
   - la **longue plume bleu foncé** : couché sur le dos, il la tape quand elle descend au-dessus de lui, puis l'attrape.
 - **Rappel de pause** : il rapporte une de ses souris, la verte une fois, la rose la fois suivante (réglage `jouet` du stockage local).
 - **Dessins de Lilou** (reçus le 7 décembre 2026, détourés sur fond transparent) :
-  - la marche en 4 temps dessinée à la main pour le naturel, l'astronaute, le dino et le sorcier. Elle remplace la marche fabriquée à partir d'un seul dessin, qui donnait des pattes coupées. Le grenouille, le fantôme et l'ourson gardent la leur jusqu'à leurs dessins ; le requin garde sa planche ;
+  - la marche en 4 temps dessinée à la main pour le naturel, l'astronaute, le dino et le sorcier. Elle remplace la marche fabriquée à partir d'un seul dessin, qui donnait des pattes coupées. Le grenouille, le fantôme et l'ourson gardent la leur jusqu'à leurs dessins ; le requin garde sa planche. *En 1.9 : le naturel passe à 3 images, et ces trois tenues sont retirées* ;
   - `naturel-dort-rond` : roulé en boule, une patte sur les yeux. C'est sa pose de sommeil au naturel, à la place de `boule` ;
   - les 4 jouets ;
   - le carton en 4 images complètes, où le chat et le carton sont dessinés ensemble : vide, saut, oreilles, tête. Elles remplacent les deux calques et le chat superposé.
@@ -266,7 +287,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 137 images. |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 109 images (1.9). |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -275,16 +296,16 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 ## Les images
 
-Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`. Le chat naturel en a 12. Les scripts de `images/` en tirent les autres images (Python 3 et Pillow ; `numpy` pour les deux derniers) :
+Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`, plus sa marche dessinée (`4t1` à `4t4`, ou `4t1` à `4t3` pour le naturel et le roi ; la planche `marche` à `marche4` pour le requin). Le chat naturel a en plus ses poses de scène. Les scripts de `images/` en tirent les autres images (Python 3 et Pillow ; `numpy` pour les deux derniers) :
 
 | Script | Produit |
 |---|---|
-| `yeux.py` | Repère les yeux par leur couleur bleue (utilisé par les deux suivants). |
-| `clignement.py` | `-mi` et `-ferme` : yeux mi-clos et fermés, pour `assis`, `pain` et le `cache` du chat naturel. |
-| `surpris.py` | `assis-surpris` : yeux écarquillés. |
+| `yeux.py` | Repère les yeux par leur couleur bleue (utilisé par les deux suivants). Pour une image où il se trompe, les boîtes des yeux se donnent à la main dans `MAIN` (1.9 : `roi-pain`, à cause de la pierre de la couronne). |
+| `clignement.py` | `-mi` et `-ferme` : yeux mi-clos et fermés, pour `assis`, `pain` et le `cache` du chat naturel. Sans argument, toutes les tenues ; sinon, celles qu'on nomme (`python3 images/clignement.py roi`). |
+| `surpris.py` | `assis-surpris` : yeux écarquillés. Même choix de tenues que `clignement.py`. |
 | `marche4.py` | Découpe une planche de 4 temps de marche, la met à l'échelle de votre dessin, aligne la tête et les pieds, et écrit `marche` à `marche4`. |
 | `recolore.py` | Ramène le bleu d'un costume généré sur celui de vos dessins, sans toucher aux yeux. |
-| `pattes/exporter_marches.py` | La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
+| `pattes/exporter_marches.py` | *Archive depuis la 1.9 : toutes les tenues ont leur marche dessinée.* La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
 | `accessoires/accessoires.py` | Dessine la pelote (plus utilisée depuis la 1.2), le carton en deux calques (le chat passe entre les deux ; secours si une image complète du carton manque), le jouet poisson (secours du rappel), l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
 
 `clignement.py` et `surpris.py` écrivent dans `images/sortie/`. On relit les images, puis on les copie dans `page/img/`.
@@ -295,7 +316,9 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 
 | Fichier | Rôle | Sens | Reçu |
 |---|---|---|---|
-| `<tenue>-4t1.png` à `4t4.png` | Marche : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. | Vers la droite | naturel, astronaute, dino, sorcier |
+| `<tenue>-4t1.png` à `4t4.png` | Marche : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. | Vers la droite | astronaute, dino, sorcier |
+| `naturel-4t1.png` à `4t3.png`, `roi-4t1.png` à `4t3.png` | Marche en 3 images : pattes écartées, patte avant levée, patte arrière levée. Jouées 4t3 → 4t2 → 4t1 (voir la 1.9). `<tenue>-marche.png` en est une copie de `4t1`. | Vers la droite | oui (1.9) |
+| `roi-assis.png`, `roi-pain.png`, `roi-dort.png`, `roi-marche.png` | Les poses du roi : couronne dorée, cape rouge bordée de fourrure blanche. | Comme les autres tenues | oui (1.9) |
 | `naturel-dort-rond.png` | Sommeil : roulé en boule, une patte sur les yeux (remplace `boule`). | Tête à gauche | oui |
 | `jouet-souris-verte.png`, `jouet-souris-rose.png`, `jouet-papier.png`, `jouet-plume.png` | Ses jouets (largeur à l'écran : `LARG` dans `index.html`). | Nez des souris à droite, plume à plat | oui |
 | `carton-vide.png`, `carton-saut.png`, `carton-oreilles.png`, `carton-tete.png` | Le carton, chat et carton dessinés ensemble, tous les 4 sur le même cadre. Il faut les 4 ; sinon, l'ancienne version en calques. | Saut dessiné pour un chat qui arrive par la droite (retourné sinon) | oui |
@@ -326,7 +349,7 @@ La marche dessinée à part a un cadre plus large que l'image `marche`. Au charg
 3. Comparer les images de `images/sortie/` avec les autres poses de la tenue (même chat, même costume, même taille de tête), puis les copier dans `page/img/`.
 4. Dans `page/index.html`, remplacer l'entrée de la tenue dans `const CYCLE` par `{ im: ['marche', 'marche2', 'marche3', 'marche4'], ms: 600, v: 110, bob: 2 }`, comme pour le requin (`ms` : durée d'un cycle ; `v` : vitesse en px du dessin par seconde ; `bob` : de combien le corps monte sur les images 2 et 4).
 
-Toutes les tenues ont déjà une marche en 4 temps, calculée par `images/pattes/exporter_marches.py`. Une planche ChatGPT ne sert que si l'on préfère des dessins faits à la main, comme pour le requin.
+Depuis la 1.9, toutes les tenues ont leur marche dessinée (4 images, ou 3 pour le naturel et le roi). Cette méthode ne sert que pour une nouvelle tenue sans marche dessinée.
 
 Prompt ChatGPT (remplacer le passage entre crochets ; pour le chat naturel, le supprimer) :
 
@@ -342,7 +365,7 @@ Prompt ChatGPT (remplacer le passage entre crochets ; pour le chat naturel, le s
 > – Les 4 chats sont bien séparés, avec de l'espace vide entre eux.
 > – Pas de décor, pas d'ombre, pas de texte, pas de numéro, pas de cadre. Format paysage très large.
 
-Les autres tenues : astronaute (combinaison spatiale blanche et casque rond), grenouille (combinaison verte à capuche avec de gros yeux), fantôme (drap blanc troué), dino (combinaison verte à capuche avec des piques jaunes), ourson (combinaison marron à capuche avec des oreilles), sorcier (chapeau pointu et cape bleu nuit étoilés).
+Les autres tenues : astronaute (combinaison spatiale blanche et casque rond), dino (combinaison verte à capuche avec des piques jaunes), sorcier (chapeau pointu et cape bleu nuit étoilés), roi (couronne dorée et cape rouge bordée de fourrure blanche).
 
 ## L'application Windows
 
@@ -386,6 +409,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
   - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, la gamelle remplie d'un clic, les cartes des exploits (43 depuis la 1.8, avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
   - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
+  - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.

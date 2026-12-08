@@ -1,9 +1,12 @@
 from PIL import Image, ImageDraw
 import os
 I=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','page','img')+'/'
-T=['naturel','astronaute','grenouille','fantome','requin','dino','ours','sorcier']
+T=['naturel','astronaute','requin','dino','sorcier','roi']   # grenouille, fantôme et ourson retirés en 1.9
+# Yeux donnés à la main quand la détection se trompe (roi-pain : la pierre bleue de la couronne passe pour un œil)
+MAIN={'roi-pain':[(40,72,56,88),(83,77,101,92)]}
 def bleu(p): r,g,b,a=p; return a>200 and b>90 and b-r>40 and b-g>12
-def yeux(im):
+def yeux(im,nom=None):
+    if nom in MAIN: return MAIN[nom]
     W,H=im.size; P=im.load(); vu=set(); comps=[]
     M={(x,y) for y in range(H) for x in range(W) if bleu(P[x,y])}
     D={(x+dx,y+dy) for (x,y) in M for dx in range(-2,3) for dy in range(-2,3)}   # dilatation : recolle les morceaux d'un même œil
@@ -34,7 +37,7 @@ if __name__=='__main__':
     for t in T:
         for pose in ('assis','pain'):
             n=('boule' if False else pose)
-            im=Image.open(I+f'{t}-{pose}.png').convert('RGBA'); e=yeux(im)
+            im=Image.open(I+f'{t}-{pose}.png').convert('RGBA'); e=yeux(im,f'{t}-{pose}')
             z=im.resize((im.width*k,im.height*k),Image.NEAREST); d=ImageDraw.Draw(z)
             for bb in e: d.rectangle([bb[0]*k-2,bb[1]*k-2,bb[2]*k+k+2,bb[3]*k+k+2],outline=(255,0,0,255),width=2)
             print(t,pose,e); tiles.append(z)

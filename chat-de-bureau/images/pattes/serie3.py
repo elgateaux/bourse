@@ -12,7 +12,7 @@ import squelette as sq
 
 IMG = os.path.join(ICI, '..', '..', 'page', 'img')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ICI, 'validation')
-TENUES = ['naturel', 'astronaute', 'grenouille', 'fantome', 'dino', 'ours', 'sorcier']
+TENUES = ['naturel', 'astronaute', 'dino', 'sorcier']   # 1.9 : grenouille, fantôme et ourson retirés ; le roi a sa marche dessinée
 TAU = 2 * math.pi
 # (nom, démarche, n images, ms par cycle, foulée ×, lever ×, durée d'appui, queue(t), texte)
 SERIE3 = [

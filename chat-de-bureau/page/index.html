@@ -372,28 +372,33 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 const $ = s => document.querySelector(s);
 const html = document.documentElement;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NOMS = { naturel: 'Naturel', astronaute: 'Astronaute', grenouille: 'Grenouille', fantome: 'Fantôme', requin: 'Requin', dino: 'Dino', ours: 'Ourson', sorcier: 'Sorcier' };
+const NOMS = { naturel: 'Naturel', astronaute: 'Astronaute', requin: 'Requin', dino: 'Dino', sorcier: 'Sorcier', roi: 'Roi' };   // 1.9 : grenouille, fantôme et ourson retirés (Lilou ne les aime pas)
 const IDS = Object.keys(NOMS);
 const NAT = ['assis', 'tete', 'marche', 'etire', 'coucou', 'dos', 'boule', 'pain', 'ventre', 'allonge', 'toilette', 'cache'];
 const BASE = ['assis', 'marche', 'pain', 'dort'];
 const posesDe = id => id === 'naturel' ? NAT : BASE;
 /* Images intermédiaires dérivées de vos dessins : yeux mi-clos, fermés et écarquillés. */
 const EXTRA = ['assis-mi', 'assis-ferme', 'pain-mi', 'pain-ferme', 'assis-surpris'];
-/* Cycles de marche : toutes les tenues marchent en 4 temps (pattes écartées, rassemblées, écartées dans l'autre sens,
-   rassemblées), et le corps monte d'un cheveu quand les pattes passent sous lui. Le requin : votre planche de
-   4 dessins. Naturel, astronaute, dino et sorcier : les 4 dessins de Lilou (7 décembre 2026), recalés au chargement
-   (voir DX). Grenouille, fantôme et ourson : les mêmes 4 temps, tirés de leur dessin (chaque jambe entière bouge ;
-   images/pattes/exporter_marches.py), en attendant leurs dessins. ms : durée d'un cycle ; v : vitesse en px du dessin par
-   seconde, calculée pour que les pattes posées ne glissent pas (images/pattes/marches.json). */
-const T4 = ['4t1', '4t2', '4t3', '4t4'];
+/* Cycles de marche. Le requin : votre planche de 4 dessins. Astronaute, dino et sorcier : les 4 dessins de Lilou
+   (7 décembre 2026 : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées), recalés au chargement
+   (voir DX) ; le corps monte d'un cheveu sur les images 2 et 4 (bob).
+   Naturel et roi (1.9) : 3 dessins sur un même cadre (pattes écartées 4t1, patte avant levée 4t2, patte arrière
+   levée 4t3), joués 4t3 → 4t2 → 4t1. Dans cet ordre, la patte arrière visible reste au même endroit du sol pendant
+   les 3 images (74, 58 puis 42 px dans le cadre, soit 16 px de recul par image) ; dans l'ordre 4t1 → 4t2 → 4t3, elle
+   avancerait dans le cadre et le chat aurait l'air de reculer. 160 ms par image (ms 480) et 16 px par image :
+   v = 16 / 0,16 = 100 px du dessin par seconde. bob en tableau : la hauteur du corps image par image, le plus haut
+   quand les pattes passent sous lui (4t3).
+   ms : durée d'un cycle ; v : vitesse en px du dessin par seconde, pour que les pattes posées ne glissent pas. */
+const T4 = ['4t1', '4t2', '4t3', '4t4'], T3 = ['4t3', '4t2', '4t1'];
 const CYCLE = {
   requin: { im: ['marche', 'marche2', 'marche3', 'marche4'], ms: 600, v: 110, bob: 2 },
-  naturel: { im: T4, ms: 600, v: 87, bob: 2 }, astronaute: { im: T4, ms: 600, v: 70, bob: 2 }, grenouille: { im: T4, ms: 600, v: 63, bob: 2 },
-  fantome: { im: T4, ms: 533, v: 45, bob: 2 }, dino: { im: T4, ms: 600, v: 50, bob: 2 }, ours: { im: T4, ms: 600, v: 57, bob: 2 }, sorcier: { im: T4, ms: 600, v: 60, bob: 2 }
+  naturel: { im: T3, ms: 480, v: 100, bob: [2, 1, 0] }, roi: { im: T3, ms: 480, v: 100, bob: [2, 1, 0] },
+  astronaute: { im: T4, ms: 600, v: 70, bob: 2 }, dino: { im: T4, ms: 600, v: 50, bob: 2 }, sorcier: { im: T4, ms: 600, v: 60, bob: 2 }
 };
 const pasDe = id => (CYCLE[id] ? CYCLE[id].im.filter(p => p !== 'marche') : []);
-/* Bouche de chaque tenue sur ses images de marche (px du dessin) : il y porte son jouet. */
-const BOUCHE = { naturel: [236, 82], astronaute: [228, 80], grenouille: [222, 92], fantome: [226, 72], dino: [234, 100], ours: [216, 100], sorcier: [213, 110], requin: [212, 95] };
+/* Bouche de chaque tenue sur ses images de marche (px du dessin) : il y porte son jouet. Naturel et roi (1.9) : mesurées
+   sur leur nouvelle image « marche » (= 4t1), 5 px derrière le bout du nez et 14 px plus bas, comme sur l'ancienne. */
+const BOUCHE = { naturel: [283, 82], roi: [282, 81], astronaute: [228, 80], dino: [234, 100], sorcier: [213, 110], requin: [212, 95] };
 const EXTRA_NAT = ['cache-mi', 'cache-ferme'];
 const OUVRE = new Set(['assis', 'pain']);
 const COUCHE = new Set(['pain', 'boule', 'allonge', 'dort', 'ventre']);
@@ -541,7 +546,8 @@ function boucle(now) {
       phase = (phase + dt * vitPas / cy.ms) % 1;
       const f = Math.floor(phase * cy.im.length) % cy.im.length, im = imgDe(cy.im[f]);
       if (im && im.naturalWidth && L[vis].src !== im.src) { L[vis].src = im.src; variante = cy.im[f] === 'marche' ? '' : 'pas'; caler(L[vis], im); }
-      br.style.translate = cy.bob && f % 2 ? `0 ${-u(cy.bob)}px` : '';
+      const b = Array.isArray(cy.bob) ? cy.bob[f] : cy.bob && f % 2 ? cy.bob : 0;
+      br.style.translate = b ? `0 ${-u(b)}px` : '';
     } else {
       const f = Math.floor(now / 180) % 2;   // une seule image : petit sautillement
       br.style.translate = `0 ${f ? -u(4) : 0}px`;
@@ -2524,11 +2530,9 @@ const STK = [
   { id: 'rond', im: 'naturel-dort-rond', nom: 'Roulé en boule', rar: 'b' },
   { id: 'carton', im: 'carton-tete', nom: 'Son carton', rar: 'b' },
   { id: 'astronaute', im: 'astronaute-assis', nom: 'Ramsès astronaute', rar: 'r' },
-  { id: 'grenouille', im: 'grenouille-assis', nom: 'Ramsès grenouille', rar: 'r' },
-  { id: 'fantome', im: 'fantome-assis', nom: 'Ramsès fantôme', rar: 'r' },
   { id: 'dino', im: 'dino-assis', nom: 'Ramsès dino', rar: 'r' },
-  { id: 'ours', im: 'ours-assis', nom: 'Ramsès ourson', rar: 'r' },
   { id: 'sorcier', im: 'sorcier-assis', nom: 'Ramsès sorcier', rar: 'r' },
+  { id: 'tenue-roi', im: 'roi-assis', nom: 'Ramsès roi', rar: 'r' },   // 1.9 (« roi » est déjà l'ultra-rare en or)
   { id: 'requin', im: 'requin-assis', nom: 'Ramsès requin', rar: 'b' },
   { id: 'verte', im: 'jouet-souris-verte', z: .5, nom: 'La souris verte', rar: 'c' },
   { id: 'rose', im: 'jouet-souris-rose', z: .5, nom: 'La souris rose', rar: 'c' },
@@ -2543,7 +2547,7 @@ const STK = [
   { id: 'lecture', im: 'naturel-pain', nom: 'Lecture du soir', rar: 'c', deco: [['livre', -20, 62, 30, -8]] },
   { id: 'mystere', im: 'carton-tete', nom: 'Boîte mystère', rar: 'r', deco: [['question', 74, -16, 17], ['eclat', 4, -4, 11], ['eclat', 94, 32, 8]] },
   { id: 'nothomb', im: 'naturel-assis', nom: 'Ramsès Nothomb', rar: 'r', deco: [['chapeau', 12, -11, 70], ['flute', -12, 50, 15, -10]] },
-  { id: 'roi', im: 'naturel-assis', nom: 'Ramsès roi', rar: 'o', deco: [['couronne', 22, -19, 50], ['eclat', 86, -8, 9], ['eclat', 2, 6, 7]] },
+  { id: 'roi', im: 'roi-assis', nom: 'Ramsès roi d\'or', rar: 'o', deco: [['eclat', 88, -6, 9], ['eclat', 0, 8, 7]] },   // 1.9 : le vrai dessin du roi, passé à l'or
   // les exploits : gagnés en faisant des choses avec lui. comment : comment elle l'a obtenu (« Obtenu le 7 décembre, … ») ;
   // secret : l'album ne montre qu'un indice avant ; deco : accessoires dessinés par-dessus (DECO), [nom, gauche %, haut %, largeur %, rotation]
   { id: 'coeur', im: '@coeur', z: .78, nom: 'Le cœur d\'Alexis', comment: 'en cliquant trois fois de suite sur Ramsès', secret: 1, indice: 'Trois petits clics sur lui…' },
@@ -3882,7 +3886,7 @@ const DEMOS = [
   { id: 'cligne', nom: 'Clignement', de: 'assis', a: 'assis-ferme', txt: 'Nouvelles images : yeux mi-clos puis fermés, en 220 ms, toutes les 3 à 6 secondes. Parfois deux fois de suite.' },
   { id: 'somnole', nom: 'Somnoler', de: 'assis-mi', a: 'boule', txt: "Les paupières tombent deux fois, il se couche les yeux fermés, puis s'endort." },
   { id: 'deraper', nom: 'Dérapage', de: 'marche', a: 'assis', txt: "Lancé à toute allure, il freine des quatre pattes : il glisse encore un peu, penché en arrière, dans un nuage de poussière.", neuf: 1 },
-  { id: 'pas4', nom: 'Marche en 4 temps', de: '4t1', a: '4t3', txt: "Toutes les tenues marchent comme sur la planche du requin : pattes écartées, rassemblées, écartées dans l'autre sens, rassemblées. Au naturel, en astronaute, en dino et en sorcier, ce sont 4 dessins faits à la main. Le corps monte un peu quand les pattes passent sous lui. Il marche dans la tenue qu'il porte." }
+  { id: 'pas4', nom: 'La marche', de: '4t1', a: '4t3', txt: "Chaque tenue a sa marche dessinée. Au naturel et en roi : 3 dessins (pattes écartées, patte avant levée, patte arrière levée) ; la patte posée reste au même endroit du sol. En astronaute, en dino et en sorcier : 4 dessins, comme la planche du requin. Le corps monte un peu quand les pattes passent sous lui. Il marche dans la tenue qu'il porte.", neuf: 1 }
 ];
 $('#transitions').innerHTML = DEMOS.map(d => {
   const a = d.id === 'tenue' ? 'astronaute-assis' : d.tenue ? d.a : `naturel-${d.a}`, de = d.tenue ? d.de : `naturel-${d.de}`;

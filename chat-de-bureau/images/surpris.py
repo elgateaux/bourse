@@ -1,12 +1,12 @@
 """Yeux écarquillés pour le sursaut : chaque œil (avec son contour) est agrandi de 30 % sur place."""
 from PIL import Image, ImageDraw, ImageFilter
-import os, yeux
+import os, sys, yeux
 I=yeux.I; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'sortie')+'/'; os.makedirs(OUT,exist_ok=True)   # à relire, puis copier dans page/img
-T=['naturel','astronaute','grenouille','fantome','requin','dino','ours','sorcier']
+T=sys.argv[1:] or yeux.T   # tenues à traiter (toutes par défaut), ex. : python3 surpris.py roi
 G=1.32
 for t in T:
     src=Image.open(I+f'{t}-assis.png').convert('RGBA'); out=src.copy()
-    for bb in yeux.yeux(src):
+    for bb in yeux.yeux(src,f'{t}-assis'):
         m=4; box=(bb[0]-m,bb[1]-m,bb[2]+m+1,bb[3]+m+1)
         cx,cy=(box[0]+box[2])/2,(box[1]+box[3])/2-.5
         p=src.crop(box); w,h=p.size; W2,H2=round(w*G),round(h*G)

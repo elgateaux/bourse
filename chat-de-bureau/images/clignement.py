@@ -2,9 +2,9 @@
 Les yeux sont repérés par leur couleur bleue ; on les recouvre de fourrure (remplissage par
 diffusion depuis le pourtour), puis on dessine la paupière."""
 from PIL import Image, ImageDraw
-import os, random, yeux
+import os, random, sys, yeux
 I=yeux.I; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'sortie')+'/'; os.makedirs(OUT,exist_ok=True)   # à relire, puis copier dans page/img
-T=['naturel','astronaute','grenouille','fantome','requin','dino','ours','sorcier']
+T=sys.argv[1:] or yeux.T   # tenues à traiter (toutes par défaut), ex. : python3 clignement.py roi
 TRAIT=(52,34,30)
 random.seed(7)
 def remplir(im,masque):
@@ -34,11 +34,11 @@ def trait(im,pts,ep=2.2):
     im.alpha_composite(ov.resize(im.size,Image.LANCZOS))
 def courbe(cx,cy,rx,prof,n=12):
     return [(cx-rx+2*rx*i/n, cy+prof*(1-((2*i/n)-1)**2)) for i in range(n+1)]
-for t,pose in [(t,p) for t in T for p in ('assis','pain')]+[('naturel','cache')]:
+for t,pose in [(t,p) for t in T for p in ('assis','pain')]+([('naturel','cache')] if 'naturel' in T else []):
     if True:
         src=Image.open(I+f'{t}-{pose}.png').convert('RGBA')
         ferme=src.copy(); mi=src.copy()
-        for bb in yeux.yeux(src):
+        for bb in yeux.yeux(src,f'{t}-{pose}'):
             m,(cx,cy,rx,ry)=ellipse(bb)
             # on étend le masque au trait sombre qui entoure l'œil (contour, cils), puis d'un pixel
             S=src.load(); ms=set(m); lum=lambda p:.3*p[0]+.59*p[1]+.11*p[2]
