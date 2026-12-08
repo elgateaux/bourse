@@ -5,6 +5,7 @@ windows/livrables/
 windows/app/page/
 tests/captures/
 tests/test-userdata/
+tests/test-userdata-*/
 images/sortie/
 __pycache__/
 images/pattes/validation

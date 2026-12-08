@@ -15,6 +15,13 @@ const ICONE_TRAY = path.join(__dirname, 'icone-tray.png');
 
 app.setName(NOM);
 app.setAppUserModelId('fr.chatdebureau.app');
+// 1.9.1 : pas d'accélération graphique. Sur certains PC Windows (environ 1 sur 20, souvent avec une carte NVIDIA),
+// une fenêtre transparente dessinée par la carte graphique s'affiche sur fond noir (Electron, problème n° 40515).
+// Dessinée par le processeur, elle reste transparente partout ; pour une fenêtre aussi petite, le coût est minime.
+// Pour réessayer la carte graphique : "acceleration": true dans fenetre.json, à côté des réglages.
+let acceleration = false;
+try { acceleration = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'fenetre.json'), 'utf8')).acceleration === true; } catch (e) {}
+if (!acceleration) app.disableHardwareAcceleration();
 protocol.registerSchemesAsPrivileged([{ scheme: 'chat', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 if (!app.requestSingleInstanceLock()) {

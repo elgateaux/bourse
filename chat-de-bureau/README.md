@@ -3,7 +3,22 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.9.0 du 8 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.9.1 du 8 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Version 1.9.1 : plus de fond noir sur certains PC
+
+Sur le PC de Lilou, la 1.9 affichait le chat sur un fond noir. Chez Alexis, la 1.6 s'affichait bien sur fond transparent.
+
+**Ce n'était pas la nouvelle version.**
+- `main.js` et Electron 45.6.1 n'ont pas changé, pour la fenêtre, depuis la 1.6.
+- Le nouveau test `tests/test-transparence.js` photographie la fenêtre avec sa couche alpha. La page y est transparente en thème clair comme en thème sombre : coins à alpha 0, et moins de 11 % de pixels opaques (le chat seul).
+
+**La cause est la carte graphique du PC.** Sur certains PC Windows, une fenêtre transparente dessinée par la carte graphique s'affiche sur fond noir. Cela touche environ 1 PC sur 20 selon le rapport, souvent avec une carte NVIDIA sous Windows 11 ([problème Electron n° 40515](https://github.com/electron/electron/issues/40515), encore ouvert). Le moyen connu de l'éviter est de couper l'accélération graphique.
+
+**La correction.**
+- `main.js` appelle `app.disableHardwareAcceleration()` avant de créer la fenêtre. La fenêtre est alors dessinée par le processeur, et Windows la garde transparente.
+- Pour une fenêtre de 520 × 275 px, le coût est faible : environ 2 % de processeur dans le test.
+- Pour réessayer la carte graphique, mettre `"acceleration": true` dans `fenetre.json`, dans `%APPDATA%\Chat de bureau`, puis relancer l'application.
 
 ## Nouveautés de la version 1.9 : la nouvelle marche, le roi, trois tenues en moins
 
@@ -375,6 +390,7 @@ Les autres tenues : astronaute (combinaison spatiale blanche et casque rond), di
 Ce que l'application ajoute :
 - les entrées « Mes phrases (fichier à modifier) », « Lancer au démarrage de Windows » et « Quitter » dans les menus. « Mes phrases » crée au besoin `phrases.json` dans le dossier des réglages (`%APPDATA%\Chat de bureau`), l'ouvre, et la page le lit au lancement (`chat://app/perso/phrases.json`) ;
 - le démarrage direct sur le bureau ;
+- depuis la 1.9.1, une fenêtre dessinée sans accélération graphique, pour éviter le fond noir de certaines cartes graphiques (voir plus haut) ;
 - la fenêtre de réglages, qui remet le chat sur le bureau quand on la ferme ;
 - les polices embarquées, pour marcher hors ligne.
 
@@ -422,4 +438,10 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - le raccourci Alt+Maj+C.
+- **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée deux fois, en thème clair puis en thème sombre, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
+  - que l'accélération graphique est bien coupée par `main.js` ;
+  - que les coins de la fenêtre sont transparents (alpha 0) ;
+  - qu'il y a moins de 35 % de pixels opaques.
+
+  Captures : `tests/captures/transparence-clair.png` et `transparence-sombre.png`.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.
