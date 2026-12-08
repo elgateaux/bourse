@@ -459,10 +459,15 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - le raccourci Alt+Maj+C.
-- **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée deux fois, en thème clair puis en thème sombre, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
+- **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
   - que l'accélération graphique est bien coupée par `main.js` ;
   - que les coins de la fenêtre sont transparents (alpha 0) ;
   - qu'il y a moins de 35 % de pixels opaques.
 
-  Captures : `tests/captures/transparence-clair.png` et `transparence-sombre.png`.
+  Captures : `tests/captures/transparence-clair.png`, `transparence-sombre.png` et `transparence-contraste.png`.
+- **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
+  - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;
+  - en contraste élevé et en thème sombre (captures `robustesse-contraste.png` et `robustesse-sombre.png`) ;
+  - dans les 6 tenues, en lançant à la suite les 18 démos et les 43 réactions « Essayer » : chacune interrompt la précédente, et il reste visible.
+- **Endurance, sous Linux.** Lancer `xvfb-run -a node tests/test-endurance.js 30` (en minutes ; 10 par défaut). L'application tourne au rythme « vif », avec des phrases « souvent », et une souris qui bouge (caresses, barre des tâches, ailleurs). Chaque minute, le test relève les éléments de la page, le tas JavaScript, la mémoire et le processeur. Il échoue en cas d'erreur, ou si les éléments ou la mémoire gonflent. Le 8 décembre 2026, sur 30 minutes : 1 739 → 1 724 éléments, tas de 8,1 à 11,7 Mo (stable autour de 11,5 Mo après 12 minutes), processeur à 3,9 % en moyenne dans le conteneur de test, 25 images différentes vues.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.
