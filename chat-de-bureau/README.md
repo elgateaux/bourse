@@ -35,6 +35,12 @@ Alexis a envoyé cinq planches de poses (1 536 × 1 024 px), rangées dans `imag
 
 Mélanger les deux styles ferait changer Ramsès d'allure à chaque réaction.
 
+**Le prompt.** `images/reference/prompt-chatgpt.md` demande à ChatGPT de redessiner les poses dans le style actuel, en 6 lots, avec l'image modèle `images/reference/ramses-modele.png` :
+- 6 poses par image, de 512 × 512 px chacune ;
+- un vrai fond transparent ;
+- la même taille partout (380 px assis) ;
+- les symboles à part.
+
 ## Nouveautés de la version 1.9 : la nouvelle marche, le roi, trois tenues en moins
 
 Demande d'Alexis du 8 décembre 2026, avec les dessins de Lilou (faits avec Gemini, PNG détourés). Ils sont arrivés en images jointes, sans les deux archives annoncées ; les noms de fichiers étaient ceux qu'attend le code.
