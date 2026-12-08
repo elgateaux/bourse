@@ -20,6 +20,21 @@ Sur le PC de Lilou, la 1.9 affichait le chat sur un fond noir. Chez Alexis, la 1
 - Pour une fenêtre de 520 × 275 px, le coût est faible : environ 2 % de processeur dans le test.
 - Pour réessayer la carte graphique, mettre `"acceleration": true` dans `fenetre.json`, dans `%APPDATA%\Chat de bureau`, puis relancer l'application.
 
+## En attente : les cinq planches de poses du 8 décembre 2026
+
+Alexis a envoyé cinq planches de poses (1 536 × 1 024 px), rangées dans `images/planches/`. Elles servent à ajouter des animations et des émotions, pour que Ramsès réagisse aux actions de Lilou.
+
+**Les planches.**
+- `2026-12-08_animations.png` et `2026-12-08_emotions.png` sont de vrais PNG transparents. `images/planches.py` les découpe : 98 et 70 dessins numérotés, avec une planche contact, dans `images/sortie/planches/`.
+- `2026-12-08_planche3.png` à `planche5.png` n'ont pas de couche alpha : le damier gris et blanc est dessiné dans l'image. Il faut les détourer avant de les découper.
+
+**Avant d'intégrer, une question à trancher.** Le chat des planches n'est pas dessiné comme Ramsès :
+- plus petit (126 px de haut assis, contre 216 px) ;
+- plus trapu, avec une queue plus grosse et plus foncée ;
+- un masque plus foncé et un contour plus épais.
+
+Mélanger les deux styles ferait changer Ramsès d'allure à chaque réaction.
+
 ## Nouveautés de la version 1.9 : la nouvelle marche, le roi, trois tenues en moins
 
 Demande d'Alexis du 8 décembre 2026, avec les dessins de Lilou (faits avec Gemini, PNG détourés). Ils sont arrivés en images jointes, sans les deux archives annoncées ; les noms de fichiers étaient ceux qu'attend le code.
