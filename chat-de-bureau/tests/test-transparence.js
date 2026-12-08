@@ -1,5 +1,5 @@
 // Le chat doit être sur un fond transparent, quel que soit le thème de Windows (clair ou sombre).
-// Lance l'application deux fois (thème clair, thème sombre), photographie la fenêtre du bureau
+// Lance l'application trois fois (thème clair, thème sombre, contraste élevé), photographie la fenêtre du bureau
 // avec sa couche alpha et compte les pixels opaques hors du chat. Usage : xvfb-run -a node tests/test-transparence.js
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -17,6 +17,8 @@ async function essai(theme) {
   const pg = await app.firstWindow();
   // sous Linux, le thème sombre d'Electron n'atteint pas toujours la page : on le force aussi dans la page
   if (theme === 'sombre') { await app.evaluate(async ({ app, nativeTheme }) => { await app.whenReady(); nativeTheme.themeSource = 'dark'; }); await pg.emulateMedia({ colorScheme: 'dark' }); }
+  // thème à contraste élevé de Windows (couleurs forcées)
+  if (theme === 'contraste') await pg.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await pg.waitForFunction(() => document.documentElement.classList.contains('bureau'), null, { timeout: 30000 });
   await pg.waitForTimeout(4000);
   const sombre = await pg.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
@@ -44,6 +46,6 @@ async function essai(theme) {
 }
 
 (async () => {
-  const a = await essai('clair'), b = await essai('sombre');
-  if (!a || !b) process.exit(1);
+  const r = [await essai('clair'), await essai('sombre'), await essai('contraste')];
+  if (r.includes(false)) process.exit(1);
 })().catch(e => { console.error('ÉCHEC', e); process.exit(1); });
