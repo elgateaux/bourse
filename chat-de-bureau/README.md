@@ -24,6 +24,7 @@ Les tenues sont maintenant : **naturel, astronaute, requin, dino, sorcier et roi
   - Retirées de `NOMS`, `CYCLE`, `BOUCHE`, de la garde-robe et de l'album (« Ramsès grenouille », « Ramsès fantôme », « Ramsès ourson »). Leurs 39 images sont supprimées de `page/img/`.
   - Si l'une d'elles était la tenue enregistrée, il revient au naturel.
   - Un sticker déjà gagné pour l'une d'elles reste dans le stockage local, mais il ne s'affiche plus et ne compte plus : les compteurs et « album complet » ne parcourent que la liste des stickers existants.
+- **Réponses d'Alexis aux questions de la 1.8** : la lettre devient « Lilou, l'empalée », et les trois lettres privées passent aussi dans la page en ligne. Les phrases marquées `prive: 1` (le cadeau de Noël, le virement, Pornic, la Harley, l'étagère) restent hors ligne.
 - **Les scripts d'images** suivent : `yeux.py`, `clignement.py` et `surpris.py` connaissent les 6 tenues ; `clignement.py` et `surpris.py` acceptent une liste de tenues (`python3 images/clignement.py roi`). `images/pattes/` est désormais une archive : toutes les tenues ont leur marche dessinée, et `exporter_marches.py` ne réécrit pas une marche dessinée (il la reconnaît à son cadre, ou à l'absence de `4t4`).
 
 ## Nouveautés de la version 1.8 : « Ramsès, le chat de bureau »
@@ -112,7 +113,7 @@ S'y ajoutent les scènes (poisson doré, dé, mangas, haltère, fusée), les sti
 
 ### Vie privée et page publique
 
-Que des prénoms (Alexis, Lilou, Ramsès). Ni adresse, ni téléphone, ni montant, ni mot de passe, nulle part. La page publique (l'artifact) est publiée sans les phrases marquées `prive: 1` ni les trois lettres privées ; l'application Windows les garde.
+Que des prénoms (Alexis, Lilou, Ramsès). Ni adresse, ni téléphone, ni montant, ni mot de passe, nulle part. La page publique (l'artifact) est publiée sans les phrases marquées `prive: 1` ; l'application Windows les garde. Depuis la 1.9, à la demande d'Alexis, les trois lettres privées (« Lilou, l'empalée », « Alexis, l'empaleur », « Connasse, connasse, connasse ») sont aussi dans la page publique.
 
 ### Ce qui n'est pas dans la 1.8, et pourquoi
 
@@ -151,7 +152,7 @@ Demandes d'Alexis du 7 décembre 2026. Seul le chat au naturel change ; les cost
   - stickers renommés : « Hygiène de l'assassin » (la toilette), « Stupeur et tremblements » (caché devant la souris), « Métaphysique des tubes » (il fixe le vide), « Cavalier de dragon » (porté tout en haut, avec un dragon) ;
   - des lettres (ci-dessous). Aucun personnage ni visuel de ces œuvres n'est reproduit.
 - **Les textes.** Supprimés : les textes de mes stickers, les « lettres » de nuit, de fête et de palier, le coffre à secrets et ses deux stickers (« LILOU ▲ +∞ % », « La pelote »). Restent le cœur du triple-clic, les bulles du chat et les phrases d'Alexis.
-- **Les lettres d'Alexis** arrivent environ toutes les demi-heures (25 à 35 minutes, la première 20 à 30 minutes après le lancement), toujours seulement si la souris a bougé dans la minute. Elles tournent dans l'ordre de `MOTS` : les cinq phrases d'Alexis (« Tu es la meilleure Lilou », « Tes élèves ne te méritent pas », « Lilou, l'empalé », « Alexis, l'empaleur », « Connasse, connasse, connasse »), « Je t'aime. », « Envoie-moi une photo de ton sourire. », des mots doux et des clins d'œil (« Si j'étais un dragon, je te choisirais. Sans hésiter. », « Stupeur et tremblements : moi, quand tu souris. », « Basgiath, c'est rien à côté d'un conseil de classe. »…). Toutes sont signées « Alexis ♥ ». Pour en ajouter ou en retirer : le tableau `MOTS`, dans `page/index.html`.
+- **Les lettres d'Alexis** arrivent environ toutes les demi-heures (25 à 35 minutes, la première 20 à 30 minutes après le lancement), toujours seulement si la souris a bougé dans la minute. Elles tournent dans l'ordre de `MOTS` : les cinq phrases d'Alexis (« Tu es la meilleure Lilou », « Tes élèves ne te méritent pas », « Lilou, l'empalée », « Alexis, l'empaleur », « Connasse, connasse, connasse »), « Je t'aime. », « Envoie-moi une photo de ton sourire. », des mots doux et des clins d'œil (« Si j'étais un dragon, je te choisirais. Sans hésiter. », « Stupeur et tremblements : moi, quand tu souris. », « Basgiath, c'est rien à côté d'un conseil de classe. »…). Toutes sont signées « Alexis ♥ ». Pour en ajouter ou en retirer : le tableau `MOTS`, dans `page/index.html`.
 
 ## Nouveautés de la version 1.6 : les lots 6 et 7 de Lilou
 
