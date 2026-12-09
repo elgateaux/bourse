@@ -440,7 +440,7 @@ function charge(id) {
 const NEUVES = ['naturel-dort-rond', 'naturel-porte', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
   'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier',
   // 2.1 : Ramsès couché contre son carton ; 2.2 : l'arbre à chat (vide, griffes, plateau, jouet, il vous regarde, toilette, il dort) et les sauts pour y monter
-  // (« grimpe-1 » et « -2 » : attendus, pour grimper le long du poteau)
+  // (2.2.1 : « grimpe-1 » et « -2 », pour grimper le long du poteau)
   'carton-couche', 'arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-grimpe-1', 'naturel-grimpe-2'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
@@ -2307,8 +2307,8 @@ async function de(g) {
       (toilette, 2 s), vous regarde (0,6 s) et s'endort (dort), parfois longtemps : un clic le réveille (regarde) ;
    5. il redescend d'un bond (bond), et l'arbre s'en va.
    L'aperçu dessine l'arbre à gauche et Ramsès qui arrive par la droite : c'est le coin gauche. Dans le coin droit, tout
-   est retourné. Avec « naturel-grimpe-1 » et « -2 » (s'ils arrivent), il monte du plateau au panier le long du poteau,
-   en alternant les deux images, au lieu du second saut.
+   est retourné. 2.2.1 : avec « naturel-grimpe-1 » et « -2 » (livrées), il monte du plateau au panier le long du
+   poteau, en alternant les deux images, au lieu du second saut (ARBRE.grimpe) ; sans elles, il y saute comme l'aperçu.
    Chaque étape peut être sautée au hasard (ARBRE_ETAPES), pour que la scène ne soit pas toujours la même : les griffes,
    la pause sur le plateau, le jeu avec le jouet, le regard, la toilette, la sieste. Le plateau reste un passage (le saut
    vers le panier part de là) : sans la pause, il ne fait qu'y prendre appui. Dans le panier, il fait toujours au moins
@@ -2317,8 +2317,14 @@ const ARBRE = {
   w: 353, h: 700,      // le cadre des huit images (px du dessin) ; l'arbre va de x = 1 à 314, le sol est en bas (y = 700)
   loin: 484,           // milieu de Ramsès accroupi, avant les griffes (relevé sur l'aperçu)
   elan: 444,           // milieu de Ramsès accroupi, avant de sauter (relevé sur l'aperçu)
-  poteau: 117,         // x du poteau du haut (pour grimper)
-  panier: 200          // y du bas du panier (pour grimper)
+  // 2.2.1 : la montée le long du poteau du haut (x 94 à 141, de y 196 au plateau, y 364 à 380), avec « grimpe-1 » et
+  // « -2 » (159 × 261, à la même échelle que « saut-monte » : yeux et oreilles de même taille). x : milieu du dessin ;
+  // de, a : bas du dessin au départ et à l'arrivée (px du cadre). Relevé sur les images (images/arbre_grimpe.py) : il
+  // enlace le poteau, ses pattes avant dessus (x 100 à 135), son corps devant sa moitié droite (bord à x 122) ; au
+  // départ, ses pattes arrière sont sur le bord du plateau (y 380) ; à l'arrivée, ses pattes avant sont sur le bord du
+  // panier (haut à y 53, coussinets blancs à y 69). Le poteau (168 px) est plus court que Ramsès étiré (232 px des
+  // pattes arrière au bout des pattes avant) : la montée est courte (95 px du cadre).
+  grimpe: { x: 179.5, de: 398, a: 303, pas: 6 }
 };
 // les deux sauts, relevés sur l'aperçu toutes les 50 ms : milieu du dessin « saut-monte » et bas de ses pattes (px du cadre)
 const SAUT_PLATEAU = [[425, 631], [407, 568], [389, 513], [371, 470], [353, 438], [335, 418], [317, 406], [300, 400]];
@@ -2337,7 +2343,7 @@ function etapesArbre() {
 const ARBRE_IM = ['arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort'];
 const arbrePret = () => ARBRE_IM.every(n => neuve(n)) && ['saut-prepare', 'saut-monte', 'bond'].every(p => aPose(p));
 const grimpePret = () => aPose('grimpe-1') && aPose('grimpe-2');
-const hautArbre = () => (ARBRE.h + 100) * k + u(20);   // l'arbre, le haut du second saut (96 px au-dessus du cadre) et une bulle
+const hautArbre = () => (ARBRE.h + 100) * k + u(20);   // l'arbre, le haut du second saut (96 px au-dessus du cadre ; il saute si les images de la montée manquent) et une bulle
 let arbreEl = null;
 async function arbre(g) {
   action = 'arbre';
@@ -2374,6 +2380,14 @@ async function arbre(g) {
     hausse = Math.max(0, (ARBRE.h - ty) * k - hauteur() * (dort ? .7 : 1));
   };
   const visible = (p, X) => { image('arbre-vide'); voile(false); hausse = 0; arret(); trans = false; br.className = ''; dir = -m; x = ax(X); placer(); pose = p; setImg(L[vis], p); };
+  // 2.2.1 : tant que Ramsès est dessiné par l'arbre (son calque caché), l'image qu'il va prendre est chargée dans le calque
+  // avant d'être montrée. Sinon, sur un PC chargé, l'ancienne pose (« assis ») restait un instant à côté de l'arbre.
+  // 500 ms au plus : la scène ne reste jamais bloquée.
+  const charger = async p => {
+    if (chat.style.visibility !== 'hidden') return;
+    setImg(L[vis], p);
+    await Promise.race([L[vis].decode().catch(() => {}), new Promise(r => setTimeout(r, 500))]);
+  };
   // un saut : le dessin « saut-monte » suit les points relevés sur l'aperçu, depuis (x0, y0) ; il reste au dernier
   const sauter = async (pts, x0, y0) => {
     visible('saut-monte', x0); trans = true;
@@ -2394,6 +2408,7 @@ async function arbre(g) {
     dire('Il se fait les griffes sur son arbre.');
     for (let i = 0; i < 8; i++) { dansArbre(i % 2 ? 'arbre-griffe-2' : 'arbre-griffe-1'); if (!await attendre(230, g)) return; }
     // il se ramasse de nouveau… et bondit sur le plateau du milieu
+    await charger('saut-prepare'); if (g !== gen) return;
     visible('saut-prepare', ARBRE.elan);
     dire('Il se ramasse, les yeux fixés sur le plateau.');
     if (!await attendre(600, g)) return;
@@ -2421,17 +2436,21 @@ async function arbre(g) {
     if (!await ici(1100)) return;
   } else if (!await ici(450)) return;
   if (grimpePret()) {
-    // le long du poteau, du plateau jusqu'au panier, en alternant les deux images
+    // le long du poteau, du plateau jusqu'au panier (ARBRE.grimpe), en alternant les deux images : il s'étire (grimpe-1),
+    // ramène ses pattes arrière en se hissant (grimpe-2), s'étire de nouveau… Il finit étiré, les pattes avant sur le bord
+    // du panier, et s'y installe (dansArbre).
     dire('Il grimpe le long du poteau…');
-    const y0 = SAUT_PLATEAU[SAUT_PLATEAU.length - 1][1], n = 8, monte = (y0 - ARBRE.panier) * k;
-    visible('grimpe-1', ARBRE.poteau); mv.style.transform = `translate(0,${-(ARBRE.h - y0) * k}px)`;
-    for (let i = 1; i <= n; i++) {
+    const { x: gx, de, a, pas } = ARBRE.grimpe, ty = Y => `translate(0,${-(ARBRE.h - Y) * k}px)`;
+    await charger('grimpe-1'); if (g !== gen) return;
+    visible('grimpe-1', gx); trans = true; mv.style.transform = ty(de);
+    if (!await attendre(250, g)) return;
+    for (let i = 1; i <= pas; i++) {
+      const y0 = de + (a - de) * (i - 1) / pas, y1 = de + (a - de) * i / pas;
       setImg(L[vis], i % 2 ? 'grimpe-2' : 'grimpe-1');
-      const de = -(ARBRE.h - y0) * k - monte * (i - 1) / n, a = de - monte / n;
-      mv.style.transform = `translate(0,${a}px)`;
-      await anim(mv, [{ transform: `translate(0,${de}px)` }, { transform: `translate(0,${a}px)` }], 240, 'ease-in-out');
-      if (g !== gen) return;
+      mv.style.transform = ty(y1);
+      await anim(mv, [{ transform: ty(y0) }, { transform: ty(y1) }], 260, 'ease-in-out'); if (g !== gen) return;
     }
+    if (!await attendre(200, g)) return;
   } else {
     dire('D\'un bond, il saute jusqu\'au panier !');
     const [x0, y0] = SAUT_PANIER[0];
@@ -2467,6 +2486,7 @@ async function arbre(g) {
   // il redescend d'un bond, loin de l'arbre, et retombe sur ses pattes : une parabole, d'un léger élan vers le haut
   // (le dessin « bond » part du panier) jusqu'au sol, le nez qui pique un peu vers le bas
   dire('Il redescend d\'un bond.');
+  await charger('bond'); if (g !== gen) return;
   visible('bond', 150); dir = m; setImg(L[vis], 'bond'); trans = true;
   const h0 = (ARBRE.h - 190) * k, v0 = 200 * k, xs = m * (ARBRE.loin + 40 - 150) * k, pts = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push({ transform: `translate(${xs * t}px,${-(h0 + v0 * t - (h0 + v0) * t * t)}px)` }); }
@@ -4377,7 +4397,7 @@ const REACTIONS = [
   ['De temps en temps', 'Le poisson doré, son trésor (il vaut +5, comme dans Flappy Ramsès), saute hors de la barre des tâches. Touchez-le pendant un saut : +5, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus.', () => reagir(poisson)],
   ['Clic droit, « Jouer au poisson doré »', 'Une partie de 30 secondes : chaque poisson touché rapporte 5 points, mais Ramsès bondit aussi. Le record est gardé.', () => reagir(g => poisson(g, true))],
   ['De temps en temps (thème « Jeux de société »)', 'Un dé tombe : il le pousse d\'un coup de patte et regarde le résultat, perplexe. Sur un six, il est très fier.', () => reagir(de)],
-  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès fait ses griffes sur le bord du plateau, saute sur le plateau et joue parfois avec le jouet suspendu, puis saute dans le panier du haut. Là, il vous regarde, fait sa toilette et s\'endort la patte sur les yeux, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va. La scène change à chaque fois : il saute parfois une étape (pas de griffes, pas de jeu, pas de sieste…).', () => auNaturel(arbre)],
+  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès fait ses griffes sur le bord du plateau, saute sur le plateau et joue parfois avec le jouet suspendu, puis grimpe le long du poteau jusqu\'au panier du haut. Là, il vous regarde, fait sa toilette et s\'endort la patte sur les yeux, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va. La scène change à chaque fois : il saute parfois une étape (pas de griffes, pas de jeu, pas de sieste…).', () => auNaturel(arbre)],
   ['De temps en temps (thème « Sport »)', 'Un mini-haltère : il essaie trois fois de le soulever, renonce, et fait la sieste à côté. Jour de repos.', () => reagir(haltere)],
   ['De temps en temps (thème « Bourse »)', 'Une fusée décolle de la barre des tâches en traçant une courbe qui monte. Il la suit des yeux, puis fait la sieste : stratégie long terme.', () => reagir(fusee)],
   ['En vous occupant de lui', 'Une jauge d\'amitié monte avec les caresses, les câlins et les jeux : Nouveaux amis, Copains, Amis, Meilleurs amis, Inséparables, Pour la vie. Son humeur change dans la journée (joueuse, câline ou fatiguée) et guide ce qu\'il fait. Les deux s\'affichent dans « Son rythme », plus haut.', null],
@@ -4492,6 +4512,16 @@ function placerFenetre() {
   if (!bureau) return Promise.resolve();
   return (fileFenetre = fileFenetre.then(placer1, placer1));   // un placement à la fois
 }
+/* 2.2.1 : la place demandée n'est pas toujours la place obtenue. Signalé sur le PC de Lilou (portable, Intel et NVIDIA) :
+   au lancement, la fenêtre restait un carré noir au milieu de l'écran, Ramsès dedans. La page croyait la fenêtre posée en
+   bas, car un refus de setBounds passait inaperçu, et prenait la taille demandée pour la taille réelle. Désormais :
+   - B est toujours la taille relue (getBounds) ; si elle ne peut pas être relue, B garde la dernière connue ;
+   - à l'entrée sur le bureau, la page vérifie que la fenêtre est bien à sa place (verifierPlace) ; sinon elle réessaie,
+     la place autrement (place), puis se contente d'une bande dans son coin (etroit, comme en 2.1) ;
+   - si rien ne marche, un message clair, avec les tailles demandée et obtenue, au lieu d'un carré noir. */
+let etroit = false;   // la bande sur toute la largeur a été refusée : la bande se limite à son coin (comme en 2.1)
+let voulu = null;     // la dernière place demandée
+const presDe = (a, b, tol = 8) => !!(a && b && a.width && b.width && ['x', 'y', 'width', 'height'].every(c => Math.abs(a[c] - b[c]) <= tol));
 async function placer1() {
   let ds = [];
   try { ds = await D.screen.getAllDisplays(); } catch (e) { return; }
@@ -4499,14 +4529,52 @@ async function placer1() {
   if (!d) return;
   const wa = d.workArea, kk = TAILLES[R.taille] || .58, h = Math.round(250 * kk + 130);
   hBande = h;
-  let nb = { x: wa.x, y: wa.y + wa.height - h, width: wa.width, height: h };
+  const lw = etroit ? Math.min(wa.width, Math.round(Math.max(380, 900 * kk))) : wa.width;
+  const lx = !etroit || R.zone === 'gauche' ? wa.x : R.zone === 'droite' ? wa.x + wa.width - lw : wa.x + Math.round((wa.width - lw) / 2);
+  let nb = { x: lx, y: wa.y + wa.height - h, width: lw, height: h };
   if (ext === 'plein') nb = { x: wa.x, y: wa.y, width: wa.width, height: wa.height };
   else if (ext === 'haut') { const hh = Math.min(wa.height, Math.max(h, Math.round(extH))); nb = { ...nb, y: wa.y + wa.height - hh, height: hh }; }
+  voulu = nb;
   // à quelques px près : à 125 % ou 150 %, Windows arrondit la taille obtenue ; inutile de la redemander toutes les 30 s
   const loin = (a, b) => !b || ['x', 'y', 'width', 'height'].some(c => Math.abs(a[c] - b[c]) > 2);
-  if (loin(nb, B)) { redimT = performance.now(); try { await D.window.setBounds({ ...nb, temp: !!ext }); } catch (e) {} redimT = performance.now(); }
-  try { B = await D.window.getBounds(); } catch (e) { B = nb; }
-  if (!B || !B.width) B = nb;
+  if (loin(nb, B)) {
+    redimT = performance.now();
+    // « temp » ne sert qu'à l'application autonome (ne pas garder la fenêtre agrandie) : la page installée comme application n'attend que x, y, largeur, hauteur
+    try { await D.window.setBounds(D.window.reglages ? { ...nb, temp: !!ext } : { x: nb.x, y: nb.y, width: nb.width, height: nb.height }); } catch (e) { erreurPlace = String(e && e.message || e).slice(0, 80); }
+    redimT = performance.now();
+  }
+  await relireBornes();
+}
+let erreurPlace = '';
+async function relireBornes() {
+  try { const b = await D.window.getBounds(); if (b && b.width && b.height) { B = { x: b.x, y: b.y, width: b.width, height: b.height }; return true; } } catch (e) {}
+  return false;
+}
+/* À l'entrée sur le bureau : la fenêtre est-elle vraiment en bas de l'écran ? Six essais en 4,5 s au plus : la redemander ;
+   au 2e, la placer autrement (place, qui la garde dans l'écran) ; au 3e, se contenter de la bande de son coin. */
+async function verifierPlace() {
+  const pauses = [120, 250, 500, 800, 1200, 1600], pause = ms => new Promise(r => setTimeout(r, ms));   // même en « animations réduites »
+  for (let i = 0; i < pauses.length; i++) {
+    await placerFenetre();
+    if (presDe(B, voulu)) return true;
+    await pause(pauses[i]);
+    if (await relireBornes() && presDe(B, voulu)) return true;   // Windows a pu la poser un peu plus tard
+    if (i === 1 && voulu) {
+      const v = voulu;
+      try { await D.window.place({ anchor: etroit && R.zone === 'droite' ? 'bottom_right' : 'bottom_left', margin: 0, width: v.width, height: v.height }); } catch (e) { erreurPlace = erreurPlace || String(e && e.message || e).slice(0, 80); }
+      await pause(150);
+      if (await relireBornes() && presDe(B, voulu)) return true;
+    }
+    if (i === 2 && !etroit) etroit = true;
+  }
+  return presDe(B, voulu);
+}
+function echecPlace(ps) {
+  const v = voulu || {}, b = B || {}, r = n => Math.round(n || 0);
+  const ou = b.width ? `est restée à ${r(b.width)} × ${r(b.height)} px, en (${r(b.x)}, ${r(b.y)})` : `n'a pas pu être mesurée`;
+  const msg = `Ramsès n'a pas pu se poser en bas de l'écran : sa fenêtre ${ou}, au lieu de ${r(v.width)} × ${r(v.height)} px, en (${r(v.x)}, ${r(v.y)})${erreurPlace ? ` (${erreurPlace})` : ''}. Le bouton « Remettre Ramsès sur le bureau » réessaie. Si cela revient, ces chiffres aideront Alexis.`;
+  bureau = false; etroit = false;
+  modeFenetre(ps, msg);
 }
 /* Agrandir la fenêtre (ou la rendre à la bande). Dans l'aperçu des réglages, seul l'arbre agrandit la scène. */
 async function etendre(mode = '', hauteur = 0) {
@@ -4603,10 +4671,15 @@ async function entrerBureau(ps) {
     if (!res) return modeFenetre(ps, "Windows a refusé la fenêtre transparente. Réessayez, ou rouvrez l'application.");
     if (res.reloading) return;
     if (res.applied === 'next_open') return modeFenetre(ps, "Presque prêt : fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
+    // 2.2.1 : « appliquées », dit la réponse : on vérifie que la fenêtre les a vraiment (getOptions().applied)
+    const o2 = await D.window.getOptions().catch(() => null);
+    if (!(o2 && o2.applied && o2.applied.frame === false && o2.applied.transparent === true)) return modeFenetre(ps, "La fenêtre transparente n'a pas pu être mise en place. Fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
   }
   bureau = true;
-  html.classList.add('bureau'); html.classList.remove('attente'); revoile();
-  await placerFenetre();
+  // 2.2.1 : la page reste cachée (attente) tant que la fenêtre n'est pas à sa place : jamais de carré noir avec Ramsès dedans
+  html.classList.add('bureau', 'attente'); revoile();
+  if (!await verifierPlace()) return echecPlace(ps);
+  html.classList.remove('attente'); revoile();
   if (demarre) { geo(); x = clampX(homeX()); placer(); }
   setIgnore('forward');
   document.addEventListener('mousemove', e => curseur(e.clientX, e.clientY));

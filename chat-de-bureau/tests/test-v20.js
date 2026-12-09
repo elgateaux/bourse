@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   await pg.goto('http://127.0.0.1:8766/index.html'); await pg.waitForTimeout(3500);
   const shot = n => pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/v20-${n}.png` });
@@ -53,8 +53,9 @@ const { chromium } = require('playwright');
 
   // 3. L'arbre à chat (2.2, images d'Alexis, enchaînement de son aperçu) : l'arbre apparaît (arbre-vide), il se ramasse
   // (saut-prepare), se fait les griffes (griffe-1 ⇄ -2), se ramasse, bondit sur le plateau (saut-monte), tape l'oiseau
-  // (plateau ⇄ jouet), bondit dans le panier (saut-monte), vous regarde, fait sa toilette, s'endort (arbre-dort) ; un clic
-  // le réveille (arbre-regarde) ; il redescend d'un bond (bond), s'assoit, et l'arbre s'en va. arbreDodoMs : la sieste.
+  // (plateau ⇄ jouet), grimpe le long du poteau jusqu'au panier (2.2.1 : grimpe-1 ⇄ -2), vous regarde, fait sa toilette,
+  // s'endort (arbre-dort) ; un clic le réveille (arbre-regarde) ; il redescend d'un bond (bond), s'assoit, et l'arbre s'en
+  // va. arbreDodoMs : la sieste.
   await pg.waitForTimeout(4000);
   await pg.evaluate(() => { window.arbreDodoMs = 60000; window.arbreTout = true; });   // arbreTout : toutes les étapes, dans l'ordre de l'aperçu
   await ligne('Son arbre à chat');
@@ -69,9 +70,19 @@ const { chromium } = require('playwright');
     const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src'))), c = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1');
     return { arbre: a && b(a), chat: c && b(c) };
   });
+  // 2.2.1 : la montée, mesurée en px du cadre de l'arbre (353 × 700) : bord des pattes avant (côté poteau), bas et haut du
+  // dessin, échelle du dessin par rapport à l'arbre. Coin droit (aperçu) : tout est retourné, x se compte depuis le bord droit.
+  const grimpe = () => pg.evaluate(() => {
+    const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected), c = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1');
+    if (!a || !c || document.querySelector('#chat').style.visibility === 'hidden' || !/grimpe-\d/.test(c.getAttribute('src'))) return null;
+    const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(), k = ra.height / 700, miroir = a.style.scale === '-1 1', r1 = v => Math.round(v * 10) / 10;
+    return { n: c.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), pattes: r1(miroir ? (ra.right - rc.right) / k : (rc.left - ra.left) / k), bas: r1(700 - (ra.bottom - rc.bottom) / k), haut: r1(700 - (ra.bottom - rc.top) / k), echelle: Math.round(rc.height / k / 261 * 1000) / 1000 };
+  });
+  const gr = [];
   let pris = new Set(), sorti = [];
   while (Date.now() - t < 60000) {
     const v = await img(); if (v !== vus[vus.length - 1]) vus.push(v);
+    if (/grimpe-\d/.test(v)) { const m = await grimpe(); if (m) { gr.push(m); if (!pris.has('grimpe')) { pris.add('grimpe'); await shot('arbre-grimpe'); } if (m.bas <= 304 && m.n === 'naturel-grimpe-1' && !pris.has('grimpe-fin')) { pris.add('grimpe-fin'); await shot('arbre-grimpe-arrivee'); } } }
     if (/saut-monte/.test(v)) { const bx = await boite(); if (bx.chat && (bx.chat.haut < 0 || bx.chat.l < 0 || bx.chat.r < 0)) sorti.push('saut ' + JSON.stringify(bx.chat)); }
     for (const [cle, re] of [['prepare', /arbre-vide \| naturel-saut-prepare/], ['griffe', /arbre-griffe-2 \| caché/], ['monte', /arbre-vide \| naturel-saut-monte/], ['plateau', /arbre-jouet \| caché/], ['regarde', /arbre-regarde \| caché/], ['toilette', /arbre-toilette \| caché/]])
       if (re.test(v) && !pris.has(cle)) { pris.add(cle); if (cle === 'monte') await pg.waitForTimeout(300); await shot('arbre-' + cle); const bx = await boite(); if (bx.chat && cle !== 'regarde' && (bx.chat.haut < 0 || bx.chat.l < 0 || bx.chat.r < 0)) sorti.push(cle + ' ' + JSON.stringify(bx.chat)); }
@@ -79,11 +90,17 @@ const { chromium } = require('playwright');
   }
   console.log(vus.filter(v => !/naturel-4t|naturel-marche/.test(v)).join('\n'));
   await pg.waitForTimeout(1200); await shot('arbre-dort');
-  const suite = ['arbre-vide | naturel-saut-prepare', 'arbre-griffe-1 | caché', 'arbre-griffe-2 | caché', 'arbre-vide | naturel-saut-prepare', 'arbre-vide | naturel-saut-monte', 'arbre-plateau | caché', 'arbre-jouet | caché', 'arbre-plateau | caché', 'arbre-vide | naturel-saut-monte', 'arbre-regarde | caché', 'arbre-toilette | caché', 'arbre-regarde | caché', 'arbre-dort | caché'];
+  const suite = ['arbre-vide | naturel-saut-prepare', 'arbre-griffe-1 | caché', 'arbre-griffe-2 | caché', 'arbre-vide | naturel-saut-prepare', 'arbre-vide | naturel-saut-monte', 'arbre-plateau | caché', 'arbre-jouet | caché', 'arbre-plateau | caché', 'arbre-vide | naturel-grimpe-1', 'arbre-vide | naturel-grimpe-2', 'arbre-vide | naturel-grimpe-1', 'arbre-regarde | caché', 'arbre-toilette | caché', 'arbre-regarde | caché', 'arbre-dort | caché'];
   let ou = -1; const ordre = suite.map(q => (ou = vus.findIndex((v, i) => i > ou && v.startsWith(q))));
   ok(ordre.every(o => o >= 0), 'arbre : l\'enchaînement de l\'aperçu (griffes, plateau, oiseau, panier, toilette, sieste) ' + ordre.join(','));
   ok(vus.filter(v => /arbre-(griffe|plateau|jouet|regarde|toilette|dort)/.test(v)).every(v => v.endsWith('caché')), 'arbre : un seul Ramsès à la fois (dans l\'arbre, l\'image le dessine)');
   ok(!sorti.length, 'arbre : Ramsès reste dans la scène pendant le saut ' + sorti.join(' '));
+  // 2.2.1 : collé au poteau (pattes avant à x 100 : elles tiennent le poteau, x 94 à 141), à l'échelle de l'arbre, du bord
+  // du plateau (bas 398 : pattes arrière à y 380) au bord du panier (bas 303 : pattes avant à y 53), sans jamais redescendre
+  const gFin = gr[gr.length - 1] || {}, gBas = gr.map(m => m.bas);
+  console.log('   montée :', gr.length, 'mesures', JSON.stringify(gr[0]), '→', JSON.stringify(gFin));
+  ok(gr.length >= 6 && gr.every(m => Math.abs(m.pattes - 100) <= 1.5 && Math.abs(m.echelle - 1) <= .01), 'arbre : il grimpe collé au poteau, à l\'échelle de l\'arbre ' + JSON.stringify([...new Set(gr.map(m => m.pattes + '/' + m.echelle))]));
+  ok(Math.abs(Math.max(...gBas) - 398) <= 2 && Math.abs(gFin.bas - 303) <= 1.5 && gFin.n === 'naturel-grimpe-1' && gBas.every((b, i) => !i || b <= gBas[i - 1] + .5), `arbre : du bord du plateau (bas ${Math.max(...gBas)}) au bord du panier (bas ${gFin.bas}, ${gFin.n}), sans redescendre`);
   const ht = (await boite()).arbre;
   ok(ht.haut >= 0 && ht.bas >= -1 && ht.bas <= 2 && ht.l >= 0 && ht.r >= 0, 'arbre : entièrement visible, posé au sol ' + JSON.stringify(ht));
   await pg.waitForTimeout(1500);
@@ -117,6 +134,7 @@ const { chromium } = require('playwright');
       const attendu = { griffes: /^arbre-griffe/, jouet: /^arbre-jouet/, toilette: /^arbre-toilette/, dort: /^arbre-dort/ };
       for (const [e, re] of Object.entries(attendu)) if (vu(re) !== !!f[e]) fautes.push(`${n} : ${e} ${f[e] ? 'tiré mais pas vu' : 'vu sans être tiré'}`);
       if (!vu(/^arbre-plateau/)) fautes.push(n + ' : pas passé par le plateau');
+      if (!vu(/^arbre-vide \| naturel-grimpe-2/)) fautes.push(n + ' : pas de montée le long du poteau');
       if (!f.regarde && !f.toilette && !f.dort) fautes.push(n + ' : rien dans le panier');
       if (!vu(/^arbre-vide \| naturel-bond/) || !/^- \| naturel-/.test(v3[v3.length - 1])) fautes.push(n + ' : pas redescendu ' + v3[v3.length - 1]);
       if (v3.filter(w => /arbre-(griffe|plateau|jouet|regarde|toilette|dort)/.test(w)).some(w => !w.endsWith('caché'))) fautes.push(n + ' : deux Ramsès');

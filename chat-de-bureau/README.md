@@ -3,7 +3,66 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.2.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0 et 2.1.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.2.1 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0 et 2.2.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Version 2.2.1 : plus de carré noir au lancement
+
+**Le défaut.** Signalé sur le PC de Lilou (portable Windows, cartes Intel et NVIDIA), depuis la 2.2. Au lancement, la fenêtre du chat reste un carré noir d'environ 750 × 750 px au milieu de l'écran, avec Ramsès dedans. Elle n'est ni transparente ni posée en bas de l'écran. Rien n'y fait : quitter et rouvrir, refaire le réglage de la carte graphique, redémarrer le PC.
+
+**Ce que faisait la page.**
+- `entrerBureau()` jugeait la fenêtre prête dès que `getOptions().applied` annonçait `frame: false`, `transparent: true` et `alwaysOnTop: true`. Elle ne vérifiait pas que la fenêtre l'était vraiment.
+- `placer1()` demandait la bande du bas de l'écran avec `setBounds()`, dans un `try/catch` vide : un refus passait inaperçu.
+- Puis la page retenait la taille demandée, pas la taille obtenue. Elle dessinait donc Ramsès comme si la fenêtre était en bas, sur toute la largeur.
+
+**La cause probable, non reproduite ici.**
+- L'application autonome (l'installeur) crée la fenêtre du chat directement à sa place : toute la largeur du bas de l'écran, 150 à 500 px de haut. Elle ne peut pas donner un carré de 750 × 750 px au milieu de l'écran. Ses réglages s'ouvrent dans une fenêtre claire de 1 040 × 780 px au plus, pas noire.
+- Le carré correspond plutôt à la page installée depuis l'application Claude pour Windows. Celle-ci ouvre d'abord une fenêtre ordinaire, que la page doit ensuite rendre transparente et poser en bas.
+- La documentation de l'application Claude le précise : une autorisation de fenêtre flottante vaut jusqu'à la publication d'une nouvelle version de la page. Le style de fenêtre flottante est alors retiré. La 2.2 a été publiée plusieurs fois le 9 décembre.
+- Hypothèse : chez Lilou, la fenêtre a perdu son style ou refusé d'être déplacée, sans que la page le voie.
+- Le « réglage de la carte graphique » de Windows vaut pour un programme précis. Une mise à jour de l'application Claude peut l'avoir rendu caduc. C'est aussi une hypothèse : rien ne permet de le vérifier d'ici.
+
+**La correction (`page/index.html`).**
+- Après `setOptions()`, la page relit `getOptions()`. Si la fenêtre n'est ni sans cadre ni transparente, elle le dit : « La fenêtre transparente n'a pas pu être mise en place. Fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la. »
+- La taille retenue est toujours celle que la fenêtre a vraiment, relue avec `getBounds()` après chaque demande. Un refus de `setBounds()` est gardé pour le message.
+- À l'entrée sur le bureau, `verifierPlace()` vérifie que la fenêtre est bien en bas, à 8 px près. Sinon, elle fait six essais en 4,5 s au plus :
+  - elle redemande la place ;
+  - au 2e essai, elle passe par `place()`, qui garde la fenêtre dans l'écran ;
+  - à partir du 3e, elle se contente d'une bande dans son coin (522 px de large à la taille moyenne), comme en 2.1.
+- Pendant ces essais, la page reste cachée : jamais Ramsès dans un carré noir.
+- Si rien ne marche, un message clair remplace le carré noir. Il donne la taille obtenue, la dernière taille demandée et l'erreur renvoyée. Dans le test qui imite le cas de Lilou : « Ramsès n'a pas pu se poser en bas de l'écran : sa fenêtre est restée à 750 × 750 px, en (265, 25), au lieu de 522 × 275 px, en (758, 485) (EINVAL: bounds refused). Le bouton « Remettre Ramsès sur le bureau » réessaie. Si cela revient, ces chiffres aideront Alexis. »
+- Une limite : si l'application annonce une fenêtre transparente qui ne l'est pas (le fond noir de la carte graphique), la page ne peut pas le voir. Elle ne voit pas les pixels de l'écran.
+
+**Ce que Lilou peut faire.**
+- Le plus sûr : l'application autonome, `Installer Chat de bureau.exe`. Elle ne dépend pas de l'application Claude, elle coupe elle-même l'accélération graphique (correction de la 1.9.1) et pose sa fenêtre directement en bas de l'écran.
+- Avec la page installée depuis l'application Claude : après chaque nouvelle version, accepter de nouveau la fenêtre flottante, puis quitter (« Exit ») et rouvrir. Si le fond reste noir, refaire le réglage graphique de Windows sur le programme de l'application Claude tel qu'il est après sa mise à jour.
+
+**Vérifié.** Le nouveau test `tests/test-fenetre.js` remplace l'API de bureau par une fausse, qui part d'une fenêtre de 750 × 750 px au milieu de l'écran :
+- tout refusé (le cas de Lilou) : la page passe en fenêtre ordinaire, sur son fond clair, avec le message et les tailles ; Ramsès n'est jamais montré dans la fenêtre mal placée ;
+- pleine largeur refusée sans erreur : la bande de son coin ;
+- tout accepté : la bande sur toute la largeur, comme en 2.2 ;
+- place obtenue au bout de 400 ms : la page attend, sans se rabattre sur le coin ;
+- options annoncées mais non appliquées : le message, pas de chat.
+
+Captures : `tests/captures/fenetre-refus.png`, `fenetre-etroit.png`, `fenetre-ok.png`, `fenetre-tard.png` et `fenetre-opaque.png`.
+
+**Un contrôle intermittent, pas encore expliqué.** Dans `tests/test-electron.js`, le contrôle « zone droite en roi » a échoué 2 fois sur 5 passages : à 100 %, avec trois tests en même temps, puis à 150 %. Ramsès venait de changer de zone et de tenue d'un coup (coin gauche en requin, puis coin droit en roi). En rentrant dans son coin, à la marche, la boîte de son dessin dépassait de 7 px du bord droit pendant deux mesures, soit environ 0,1 s. Le bord droit des images de marche du roi a 10 px transparents : selon le sens de la marche, rien ou quelques pixels du dessin sont coupés. Rejoué 17 fois dans Chromium, avec la fausse API de bureau et le même enchaînement, le défaut n'apparaît jamais. Lors du retour mesuré, Ramsès reste à 92 px du bord. Les changements de la 2.2.1 ne touchent ni la marche ni la marge du coin. À surveiller : en usage normal, on change la zone et la tenue l'une après l'autre.
+
+## Version 2.2.1 : il grimpe le long du poteau
+
+Les deux images d'Alexis (`naturel-grimpe-1.png` et `naturel-grimpe-2.png`, 159 × 261 px) sont dans `page/img/`. Dans l'arbre à chat, du plateau, Ramsès grimpe désormais le long du poteau jusqu'au panier, au lieu du second saut. Le reste de la scène ne change pas.
+
+- **La bonne taille.** Les deux images sont à la même échelle que `naturel-saut-monte`, que l'aperçu d'Alexis pose à l'échelle 1 contre l'arbre : yeux de 11 à 12 px, oreilles de 19 à 20 px dans les deux. Elles sont donc affichées à la même échelle que l'arbre. Mesuré pendant la montée : le dessin fait 261 px du cadre de l'arbre (échelle 1,000).
+- **Collé au poteau.** Le poteau du haut va de x = 94 à x = 141 (px du cadre de l'arbre, 353 × 700). Ramsès l'enlace : ses pattes avant sont dessus (x = 100 à 135), son corps passe devant sa moitié droite (bord à x = 122). Il ne bouge que verticalement, le long du poteau.
+- **Pile dans le panier.** Au départ, ses pattes arrière sont sur le bord du plateau (y = 380 ; le bord va de 364 à 380 ; bas du dessin à 398). À l'arrivée, il finit étiré (`grimpe-1`), les pattes avant sur le bord du panier (haut des pattes à y = 53, coussinets blancs à y = 69 ; le bord va de 64 à 74 ; bas du dessin à 303). Puis il s'y installe : l'image suivante est celle de l'arbre où il est dans le panier, comme après l'ancien saut.
+- **Le mouvement.** 6 pas de 260 ms, en alternant les deux images : il s'étire (`grimpe-1`), ramène ses pattes arrière en se hissant (`grimpe-2`), et ainsi de suite. Il ne redescend jamais en cours de route.
+- **Sans pose en retard.** Sur le plateau, Ramsès est dessiné par l'image de l'arbre, et son propre dessin est caché. Au début de la montée, la page le montrait en même temps qu'elle lui donnait `grimpe-1`. Sur un PC très chargé (trois tests à la fois), l'image arrivait un peu tard : sa pose précédente, assis, restait un instant à côté de l'arbre. Le test Electron l'a vu une fois, à l'échelle 0,685 au lieu de 1. Désormais, l'image est chargée avant d'être montrée, 500 ms au plus. Même chose pour le second élan (`saut-prepare`, après les griffes) et pour le bond de la descente.
+- **Une limite des dessins, à savoir.** Le poteau (168 px du cadre, du plateau au panier) est plus court que Ramsès étiré (232 px des pattes arrière au bout des pattes avant, dans `grimpe-1`). Les pieds sur le plateau, ses pattes avant touchent déjà presque le dessous du panier. La montée est donc courte : 95 px du cadre, soit environ 55 px à l'écran à la taille moyenne. Pour une montée plus longue, il faudrait un arbre au poteau plus haut ; avec ces images, c'est la seule position où il touche à la fois le poteau, le plateau au départ et le panier à l'arrivée.
+- Les constantes sont dans `ARBRE.grimpe` (`page/index.html`). `python3 -I images/arbre_grimpe.py` refait la montée sur une planche (le dessin collé sur `arbre-vide`, à chaque pas, avec des repères) et affiche où sont les pattes et le corps à chaque pas.
+- **Vérifié.**
+  - `tests/test-v20.js` mesure la montée dans l'aperçu (coin droit, retourné) : 44 mesures, pattes avant à x = 100, échelle 1,000, bas de 398 à 303, jamais vers le bas, fin sur `grimpe-1`. Il vérifie aussi que chacune des six scènes tirées au hasard passe par la montée.
+  - `tests/test-electron.js` fait la même mesure dans l'application, coin droit et coin gauche (où le dessin est retourné), à 100 %, 125 % et 150 %.
+  - Captures produites par ces tests : `tests/captures/v20-arbre-grimpe.png`, `v20-arbre-grimpe-arrivee.png`, `electron-grimpe-gauche.png` et `electron-grimpe-droite.png`.
+- Les tests ne tolèrent plus l'absence de ces deux images : elles sont livrées.
 
 ## Nouveautés de la version 2.2 : la fenêtre sur toute la largeur, l'arbre à chat d'Alexis, plus de gamelle
 
@@ -54,6 +113,7 @@ Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
   2. il se fait les griffes (griffe-1 et griffe-2 en alternance, 8 × 230 ms), puis se ramasse de nouveau (0,6 s) ;
   3. il bondit sur le plateau du milieu (8 × 50 ms) ; couché là, il joue avec le jouet suspendu (plateau et jouet en alternance, 5 × 300 ms), puis le regarde encore (1,1 s) ;
   4. il bondit dans le panier du haut (8 × 50 ms) ; il vous regarde (1,6 s), fait sa toilette (2 s), vous regarde (0,6 s) et s'endort.
+  Depuis la 2.2.1, à l'étape 4, il grimpe le long du poteau (`naturel-grimpe-1` et `-2`, 6 × 260 ms) au lieu de bondir : voir la 2.2.1.
 - La scène change à chaque fois : chaque étape peut être sautée au hasard (constante `ARBRE_ETAPES`, tirée au début de chaque scène).
 
   | Étape | Jouée | Sinon |
@@ -76,13 +136,12 @@ Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
   - la surveillance de la fenêtre, qui passe chaque seconde, ne voyait pas encore d'arbre pendant que la fenêtre grandissait : elle la rendait aussitôt à la bande. La scène garde désormais la fenêtre agrandie jusqu'à ce que l'arbre soit là ;
   - la page n'attendait que 60 ms avant de mesurer la fenêtre. Elle attend maintenant qu'elle ait vraiment grandi (jusqu'à 2 s), pour un PC lent ou chargé.
 - Le sticker « Sieste perchée » montre le panier de la nouvelle image `arbre-dort`, où Ramsès dort : `images/arbre_sticker.py` le recadre (`arbre-sticker.png`), sans rien redessiner. L'arbre entier, réduit à la taille d'un sticker, rendait Ramsès minuscule. Il se gagne toujours en le laissant dormir plus d'une minute dans son arbre.
-- `naturel-grimpe-1.png` et `naturel-grimpe-2.png`, si elles arrivent, sont prises toutes seules : du plateau, il monte au panier le long du poteau en alternant les deux images, au lieu du second saut. Il faudra caler leur position à réception.
+- `naturel-grimpe-1.png` et `naturel-grimpe-2.png` : du plateau, il monte au panier le long du poteau en alternant les deux images, au lieu du second saut. Reçues et calées en 2.2.1 (voir plus haut).
 - Supprimés : les 19 calques de la 2.1, `arbre-souris`, `arbre-sans-oiseau` et `images/arbre.py`. Les cinq planches de la 2.1 restent dans `images/planches/`, sans servir.
 
 **Images qui manquent toujours.**
 - `naturel-course-1.png` et `naturel-course-2.png` : la course vers la souris. En attendant, il marche vite.
 - `naturel-porte.png` (porté par la peau du cou) et `naturel-peur.png`. Les yeux ronds de `naturel-assis-surpris` les remplacent.
-- `naturel-grimpe-1.png` et `naturel-grimpe-2.png` : facultatives (voir plus haut).
 
 ## Nouveautés de la version 2.1 : l'arbre à chat en cinq planches, couché contre son carton
 
@@ -520,7 +579,7 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`) ; en 2.2, pour redescendre de l'arbre à chat. | Vers la droite | oui (1.6) |
 | `arbre-vide.png`, `arbre-griffe-1.png`, `arbre-griffe-2.png`, `arbre-plateau.png`, `arbre-jouet.png`, `arbre-regarde.png`, `arbre-toilette.png`, `arbre-dort.png` | L'arbre à chat (2.2), 353 × 700 px, même cadre ; le bas du cadre est le sol. Ramsès y est dessiné, sauf dans `arbre-vide`. | Ramsès arrive par la droite | oui (2.2) |
 | `naturel-saut-prepare.png`, `naturel-saut-monte.png` | Il se ramasse en regardant en haut ; il bondit vers le haut (l'arbre à chat). | Vers la droite | oui (2.2) |
-| `naturel-grimpe-1.png`, `naturel-grimpe-2.png` | Il grimpe le long du poteau de l'arbre, du plateau au panier (les deux en alternance). Facultatives. | Vers la droite | non |
+| `naturel-grimpe-1.png`, `naturel-grimpe-2.png` | Il grimpe le long du poteau de l'arbre, du plateau au panier (les deux en alternance). Sans elles, il y saute (`saut-monte`). | Vers la droite | oui (2.2.1) |
 | `naturel-porte.png` | Porté par la peau du cou : de face, les yeux ronds, les pattes qui pendent (à la place de `assis-surpris` quand on le soulève, 1.7). Le haut de l'image est la prise. | De face | non |
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
@@ -629,7 +688,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - en 2.2 : les réglages partagés par l'application : la tenue choisie dans les réglages habille le chat du bureau, et le sticker rangé depuis le bureau apparaît dans l'album des réglages (en cas d'échec, le test affiche ce que chaque fenêtre a enregistré) ; le test change de zone et de tenue comme le ferait la fenêtre des réglages (événement `chat-partage`) ; Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé quand il s'arrête (deux mesures de suite au même endroit). Entrer dans l'écran ou en sortir en marchant, par le bord de son coin, n'est pas une coupe, ni un dessin tout entier hors de l'écran (il s'y change de tenue) ;
   - le raccourci Alt+Maj+C.
 
-  Avec `ECHELLE=1.25` ou `ECHELLE=1.5` devant la commande, l'application est lancée comme sur un écran Windows à 125 % ou 150 % (`--force-device-scale-factor`). Chaque échelle a son propre profil (`tests/test-userdata-1.25`…) : les trois peuvent tourner en même temps.
+  Avec `ECHELLE=1.25` ou `ECHELLE=1.5` devant la commande, l'application est lancée comme sur un écran Windows à 125 % ou 150 % (`--force-device-scale-factor`). Chaque échelle a son propre profil (`tests/test-userdata-1.25`…) : les trois peuvent tourner en même temps. À 150 %, lancer `xvfb-run -a -s "-screen 0 1920x1080x24"` : l'écran virtuel par défaut (1 280 px de large) donne 853,33 px à 150 %, la fenêtre en fait 854, et le test « fenêtre et zone » échoue sur ce pixel d'arrondi alors que rien n'est coupé.
 - **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
   - que l'accélération graphique est bien coupée par `main.js` ;
   - que les coins de la fenêtre sont transparents (alpha 0) ;
@@ -641,4 +700,5 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - en contraste élevé et en thème sombre (captures `robustesse-contraste.png` et `robustesse-sombre.png`) ;
   - dans les 6 tenues, en lançant à la suite les 18 démos et les 42 réactions « Essayer » (43 avant la 2.2 et le retrait de la gamelle) : chacune interrompt la précédente, et il reste visible.
 - **Endurance, sous Linux.** Lancer `xvfb-run -a node tests/test-endurance.js 30` (en minutes ; 10 par défaut). L'application tourne au rythme « vif », avec des phrases « souvent », et une souris qui bouge (caresses, barre des tâches, ailleurs). Chaque minute, le test relève les éléments de la page, le tas JavaScript, la mémoire et le processeur. Il échoue en cas d'erreur, ou si les éléments ou la mémoire gonflent. Le 8 décembre 2026, sur 30 minutes : 1 739 → 1 724 éléments, tas de 8,1 à 11,7 Mo (stable autour de 11,5 Mo après 12 minutes), processeur à 3,9 % en moyenne dans le conteneur de test, 25 images différentes vues.
-- **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.
+- **Place de la fenêtre (2.2.1).** Avec le même serveur, `node tests/test-fenetre.js`. Une fausse API de bureau part d'une fenêtre de 750 × 750 px au milieu de l'écran, puis refuse, ignore ou retarde ce qu'on lui demande (cinq cas : tout refusé, pleine largeur ignorée, tout accepté, place obtenue au bout de 400 ms, options non appliquées). Le test vérifie que la page ne montre jamais Ramsès dans une fenêtre mal placée, et qu'elle affiche un message clair quand la place ou la transparence échouent. Captures `fenetre-*.png`.
+- **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre, l'icône près de l'horloge, et la page installée depuis l'application Claude pour Windows (le test de la place de la fenêtre passe par une fausse API).

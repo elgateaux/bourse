@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs');
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
   // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
   const err = []; pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SONDE.test(m.location().url || '')) err.push(m.type() + ': ' + m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   await pg.waitForTimeout(5000);
   const etat = async () => ({
@@ -101,12 +101,21 @@ const path = require('path'), fs = require('fs');
   // 1 sexies. 2.2 : l'arbre à chat (images d'Alexis) ; la fenêtre grandit en hauteur le temps de la scène, puis redevient
   // une bande. Coin gauche : comme sur l'aperçu ; coin droit : retourné. Il s'endort dans le panier, un clic le réveille.
   const objArbre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right), miroir: e.style.scale === '-1 1' }; }));
+  // 2.2.1 : la montée le long du poteau, en px du cadre de l'arbre (comme test-v20) : pattes avant à x 100 (sur le poteau),
+  // échelle 1, bas du dessin de 398 (bord du plateau) à 303 (pattes avant sur le bord du panier)
+  const grimpe = () => pg.evaluate(() => {
+    const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected), c = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1');
+    if (!a || !c || document.querySelector('#chat').style.visibility === 'hidden' || !/grimpe-\d/.test(c.getAttribute('src'))) return null;
+    const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(), k = ra.height / 700, miroir = a.style.scale === '-1 1', r1 = v => Math.round(v * 10) / 10;
+    return { n: c.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), pattes: r1(miroir ? (ra.right - rc.right) / k : (rc.left - ra.left) / k), bas: r1(700 - (ra.bottom - rc.bottom) / k), echelle: Math.round(rc.height / k / 261 * 1000) / 1000, retourne: c.dataset.f === '1' };
+  });
   for (const zone of ['droite', 'gauche']) {
     await zoneTest(zone); await pg.waitForTimeout(2500);
     await pg.evaluate(() => { window.arbreDodoMs = 60000; window.arbreTout = true; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); });
-    let vu = null, sorti = []; const t = Date.now(), caps = [];
+    let vu = null, sorti = []; const t = Date.now(), caps = [], gr = [];
     while (Date.now() - t < 45000) {
       const o = await objArbre(); vu = o.find(e => e.n === 'arbre-dort'); if (vu) break;
+      const gm = await grimpe(); if (gm) { if (!gr.length) await pg.screenshot({ path: path.join(__dirname, 'captures', `electron-grimpe-${zone}.png`) }); gr.push(gm); }
       const v = await dessin(); if (o.length && v.vu && (v.g < -1 || v.d < -1)) sorti.push(JSON.stringify(v));
       const h = await pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return document.querySelector('#chat').style.visibility !== 'hidden' ? Math.round(e.getBoundingClientRect().top) : 0; }); if (h < -1) sorti.push('haut ' + h);
       const c = await pg.evaluate(() => document.querySelector('#cap').textContent); if (c !== caps[caps.length - 1]) caps.push(c); await pg.waitForTimeout(60);
@@ -119,8 +128,9 @@ const path = require('path'), fs = require('fs');
     const t2 = Date.now(); while (Date.now() - t2 < 30000 && (await objArbre()).length) await pg.waitForTimeout(200);
     await pg.waitForTimeout(2500);
     const apres = (await fenetres())[0].b, chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
-    const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.bas >= -1 && base.miroir === (zone === 'droite') && !sorti.length && haute.height > 400 && apres.height < 300 && chatVu && !(await objArbre()).length;
-    console.log(`1 sexies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu, sorti: sorti.slice(0, 3) }));
+    const gFin = gr[gr.length - 1] || {}, montee = gr.length >= 4 && gr.every(m => Math.abs(m.pattes - 100) <= 1.5 && Math.abs(m.echelle - 1) <= .01 && m.retourne === (zone === 'gauche')) && Math.abs(Math.max(...gr.map(m => m.bas)) - 398) <= 2 && Math.abs(gFin.bas - 303) <= 1.5 && gFin.n === 'naturel-grimpe-1';
+    const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.bas >= -1 && base.miroir === (zone === 'droite') && !sorti.length && haute.height > 400 && apres.height < 300 && chatVu && !(await objArbre()).length && montee;
+    console.log(`1 sexies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu, sorti: sorti.slice(0, 3), montee: { mesures: gr.length, debut: gr[0], fin: gFin } }));
   }
   // 1 septies. 2.1 : le carton ; après son bond, il se couche contre son carton (4e vignette de la planche), dans la bande
   // du bureau, des deux côtés ; puis il se relève et le carton s'en va

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   // le chat est muet : on compte tout ce qui pourrait faire du son
   await pg.addInitScript(() => {
