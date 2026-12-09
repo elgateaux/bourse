@@ -27,7 +27,10 @@ const path = require('path'), fs = require('fs');
     console.log('1 bis. paquet du jour', n >= 3 && v.dedans && v.parTerre.includes('amour') && !v.album.includes('amour') ? 'OK' : 'ÉCHEC', `${n} stickers par terre`, JSON.stringify(v)); }
   const fenetres = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => ({ b: w.getBounds(), top: w.isAlwaysOnTop(), visible: w.isVisible(), url: w.webContents.getURL().replace('chat://app/', '') })));
   // 1 ter. 2.0 : porté au-dessus de la bande, la fenêtre couvre l'écran ; lâché, il retombe sur la ligne et la fenêtre redevient une bande
-  { await pg.waitForTimeout(15000);   // la fin de la scène du carton
+  { // la fin de la scène du carton (2.1 : il se couche ensuite contre son carton, 7 à 12 s) : plus aucun carton à l'écran
+    { const t = Date.now(); await pg.waitForTimeout(5000);
+      while (Date.now() - t < 60000 && await pg.evaluate(() => [...document.querySelectorAll('img.objet:not(.parterre)')].some(e => /carton-/.test(e.getAttribute('src'))))) await pg.waitForTimeout(300);
+      await pg.waitForTimeout(1500); }
     await pg.evaluate(() => reagir());
     await pg.waitForTimeout(1500);
     const bande = (await fenetres())[0].b;
@@ -87,7 +90,24 @@ const path = require('path'), fs = require('fs');
     const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.miroir === (zone === 'gauche') && apres.height < 300 && chatVu && !(await objArbre()).length;
     console.log(`1 quinquies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu }));
   }
-  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreChoix; });
+  // 1 sexies. 2.1 : le carton ; après son bond, il se couche contre son carton (4e vignette de la planche), dans la bande
+  // du bureau, des deux côtés ; puis il se relève et le carton s'en va
+  const objCarton = () => pg.evaluate(() => [...document.querySelectorAll('img.objet:not(.parterre)')].filter(e => /carton-/.test(e.getAttribute('src'))).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), vis: e.style.visibility !== 'hidden', g: Math.round(r.left), d: Math.round(innerWidth - r.right), haut: Math.round(r.top), z: +e.style.zIndex, miroir: e.style.scale === '-1 1' }; }));
+  for (const zone of ['gauche', 'droite']) {
+    await zoneTest(zone); await pg.waitForTimeout(2500);
+    await pg.evaluate(() => { window.coucheMs = 4000; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('carton tombe')).querySelector('button').click(); });
+    let couche = null; const t = Date.now();
+    while (Date.now() - t < 45000) { const o = await objCarton(); couche = o.find(e => e.n === 'carton-couche' && e.vis); if (couche && await pg.evaluate(() => document.querySelector('#chat').style.visibility === 'hidden')) break; couche = null; await pg.waitForTimeout(150); }
+    await pg.waitForTimeout(600);
+    const boite = (await objCarton()).find(e => e.n === 'carton-vide');
+    await pg.screenshot({ path: path.join(__dirname, 'captures', `electron-carton-${zone}.png`) });
+    const t2 = Date.now(); while (Date.now() - t2 < 30000 && (await objCarton()).length) await pg.waitForTimeout(200);
+    await pg.waitForTimeout(800);
+    const chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
+    const ok = couche && boite && couche.z > boite.z && couche.g >= 0 && couche.d >= 0 && couche.haut >= 0 && chatVu && !(await objCarton()).length;
+    console.log(`1 sexies. couché contre son carton (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ couche, boite, chatVu }));
+  }
+  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreChoix; delete window.coucheMs; });
   // 2. 2.0 : « Réglages et aperçu » ouvre une fenêtre à part ; Ramsès reste sur le bureau
   const p2 = app.waitForEvent('window');
   await pg.evaluate(() => window.claude.use('desktop').then(D => D.window.reglages()));
@@ -117,7 +137,7 @@ const path = require('path'), fs = require('fs');
     const taille = f.length ? fs.statSync(path.join(rep, f[0])).size : 0;
     console.log("2 bis. enregistrer l'image", f.length && taille > 2000 ? 'OK ' : 'ÉCHEC', id, f.join(' '), taille + ' octets'); }
   // 3. bouton « Remettre Ramsès sur le bureau » : les réglages se ferment, le chat est toujours là
-  await pg2.click('#activer');
+  await pg2.click('#activer').catch(e => { if (!/closed/.test(String(e))) throw e; });   // le bouton ferme la fenêtre des réglages, parfois avant la fin du clic
   await pg.waitForTimeout(3000);
   const f3 = await fenetres();
   console.log('3. retour bureau', f3.length === 1 && f3[0].url === 'index.html' && f3[0].visible && f3[0].top ? 'OK' : 'ÉCHEC', JSON.stringify(f3), await pg.evaluate(() => document.documentElement.className + ' | ' + document.querySelector('#cap').textContent));

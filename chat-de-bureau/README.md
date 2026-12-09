@@ -3,7 +3,48 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.0.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.1.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 2.1 : l'arbre à chat en cinq planches, couché contre son carton
+
+Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin. Les six planches du 9 décembre 2026 sont dans `images/planches/`.
+
+**1. L'arbre à chat, dessiné planche par planche.** Les cinq planches (griffe, grimpe, sieste, jouet, descente) remplacent les sauts de la 2.0.
+- Il marche jusqu'au pied de l'arbre, s'y fait les griffes (8 à 14 coups de patte), puis s'assoit au pied.
+- Ensuite, au hasard :
+  - il s'en va (15 % des fois) ;
+  - il grimpe le long du poteau jusqu'au panier, surveille le bureau 5 à 9 secondes, puis redescend sur le plateau (45 %) ;
+  - il bondit directement sur le plateau (40 %).
+- Sur le plateau, une fois sur deux, il attrape la souris qui pend et la serre contre lui. Sinon, ou ensuite, il s'y endort : 90 à 240 secondes au rythme calme, moins aux autres rythmes. Un clic le réveille.
+- Il redescend à reculons, s'assoit au pied, et l'arbre s'en va.
+- Un clic pendant qu'il surveille : « Mrrp ? » et deux cœurs.
+- Le sticker de l'arbre s'appelle désormais « Sieste perchée » (au lieu de « Tout là-haut ») : il dort sur le plateau, plus dans le panier. Il se gagne toujours en le laissant dormir plus d'une minute dans son arbre. Son image est refaite avec la nouvelle planche.
+- La fenêtre monte à 323 px pendant la scène (taille moyenne), au lieu de 492 px.
+
+**Comment l'arbre reste immobile.** D'une planche à l'autre, l'arbre n'a pas tout à fait la même forme. Échanger les vignettes telles quelles le ferait bouger. `images/arbre.py` :
+- reconstruit l'arbre vide de chaque planche ;
+- les cale toutes sur celle de la descente, à 2 px près (« sieste » et « jouet » sont calées sur le plateau, là où est Ramsès) ;
+- ne garde de chaque vignette que Ramsès et ses abords : 19 calques transparents, tous du même cadre (543 × 499 px).
+
+L'arbre (`arbre-souris`) ne bouge pas ; seuls les calques changent. Le dessin habituel ne prend le relais qu'au pied de l'arbre, au début des griffes et assis au pied : c'est là que les planches le dessinent à sa taille.
+
+**Ce qui change par rapport aux planches.**
+- Le jouet est une souris du début à la fin. Sur les planches, un oiseau pend sous le plateau, et il devient une souris quand Ramsès l'attrape. `arbre-souris` est l'arbre où pend cette souris.
+- La 4e vignette de la descente (assis au pied) n'est pas jouée. Ramsès y est dessiné aux 7 dixièmes de sa taille, derrière le poteau : passer de ce dessin au dessin habituel le ferait grandir d'un coup. Il quitte donc le plateau à reculons (vignettes 2 et 1 de « sieste », jouées à l'envers), puis s'assoit au pied (4e vignette de « griffe »). Une 4e vignette redessinée à la taille de « griffe-4 », devant le poteau, permettrait de la jouer.
+- Sur l'arbre, les planches « grimpe », « jouet » et « descente » dessinent Ramsès un peu plus petit qu'au sol (7 à 8 dixièmes). Ces dessins ne s'enchaînent qu'entre eux, sur l'arbre ; le passage au dessin habituel se fait toujours au sol.
+- `arbre-regarde.png` et `naturel-saut-monte.png` (2.0) sont supprimées. `naturel-saut-prepare.png` reste dans `page/img/`, sans servir.
+
+**2. Couché contre son carton.** C'est la planche du carton.
+- Les trois premières vignettes (oreilles, tête, saut) sont déjà les images du carton : même carton, même cadre. Rien ne change.
+- La 4e vignette est nouvelle : après son bond hors du carton, il se couche contre lui 7 à 12 secondes, la queue posée devant. Un clic : « Prrr… » et trois cœurs. Puis il se relève, et le carton s'en va. Cela vaut aussi pour le carton du paquet du jour.
+- Sur cette vignette, le carton est dessiné de trois quarts et plus grand que les trois autres. `images/carton.py` n'en garde que Ramsès (`carton-couche.png`), qu'il couche contre le carton habituel.
+- `carton-couche.png` est mis à la taille du dessin assis : même écart entre les yeux, 44 px. Le fondu de 320 ms entre les deux garde ses yeux au même endroit.
+
+**Images qui manquent toujours.**
+- `naturel-course-1.png` et `naturel-course-2.png` : la course vers la souris. En attendant, il marche vite.
+- `naturel-porte.png` (porté par la peau du cou) et `naturel-peur.png`. Les yeux ronds de `naturel-assis-surpris` les remplacent.
+- `sorcier-assis.png` corrigé : le trait brun de 2 px (x = 75–76, y = 162–210) est toujours dans l'image.
+- `naturel-grimpe-1.png` et `naturel-grimpe-2.png` ne sont plus nécessaires : la planche « grimpe » montre la montée.
 
 ## Nouveautés de la version 2.0 : le porter partout, les stickers dans sa gueule, l'arbre à chat, la souris à lancer
 
@@ -355,7 +396,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 114 images (2.0). |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 134 images (2.1). |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -374,6 +415,8 @@ Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`, plus sa marche d
 | `marche4.py` | Découpe une planche de 4 temps de marche, la met à l'échelle de votre dessin, aligne la tête et les pieds, et écrit `marche` à `marche4`. |
 | `recolore.py` | Ramène le bleu d'un costume généré sur celui de vos dessins, sans toucher aux yeux. |
 | `pattes/exporter_marches.py` | *Archive depuis la 1.9 : toutes les tenues ont leur marche dessinée.* La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
+| `arbre.py` | *2.1.* L'arbre à chat à partir des cinq planches du 9 décembre (`planches/2026-12-09_arbre-*.jpg`) : arbre vide de chaque planche, calage sur la planche « descente », un calque de Ramsès par vignette (`arbre-<planche>-<n>.png`, 543 × 499 px, transparent autour de lui), l'arbre fixe (`arbre-souris`, `arbre-sans-oiseau`) et l'image du sticker (`arbre-dort`). Environ 65 s. Détails dans l'en-tête du script. |
+| `carton.py` | *2.1.* Ramsès couché, tiré de la 4e vignette de la planche du carton (`planches/2026-12-09_carton.jpg`) sans le carton de la vignette : `carton-couche.png`. Écrit aussi `sortie/carton/couche.json` (échelle, milieu des yeux), dont la page reprend les valeurs (`CARTON_COUCHE`). |
 | `accessoires/accessoires.py` | Dessine la pelote (plus utilisée depuis la 1.2), le carton en deux calques (le chat passe entre les deux ; secours si une image complète du carton manque), le jouet poisson (secours du rappel), l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
 
 `clignement.py` et `surpris.py` écrivent dans `images/sortie/`. On relit les images, puis on les copie dans `page/img/`.
@@ -484,7 +527,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour : les stickers par terre, tous au sol et dans la scène, plus rien au milieu de l'écran ;
   - le clic sur un sticker par terre : il rejoint l'album ;
   - la trouvaille : le sticker dans sa gueule, puis posé par terre ;
-  - l'arbre à chat : accroupi, saut, regarde, dort, arbre entièrement visible, réveil et descente d'un bond ;
+  - l'arbre à chat (2.1), par le chemin le plus long : griffes, escalade, panier, descente, plateau, souris, sieste ; la souris pend sous le plateau, sauf quand il la tient ; un seul Ramsès à la fois (calque ou dessin habituel) ; l'arbre entièrement visible ; réveillé d'un clic, il redescend à reculons, s'assoit au pied, et l'arbre s'en va ;
   - la souris lancée : elle monte, retombe et s'arrête au sol ; Ramsès s'accroupit, bondit, la prend dans sa gueule ; elle reste relançable ;
   - le lâcher : plus de chat penché, aucune animation restée en cours.
 
@@ -496,7 +539,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la marche en 4 temps ;
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
-  - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (fenêtre de 492 px, puis retour) ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
+  - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.1 : fenêtre de 323 px, puis retour à 275 px ; dans le coin droit, il s'endort sur le plateau et un clic le réveille ; dans le coin gauche, l'arbre retourné, il se fait les griffes puis s'en va ; arbre entièrement visible) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
   - le raccourci Alt+Maj+C.
 - **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
   - que l'accélération graphique est bien coupée par `main.js` ;

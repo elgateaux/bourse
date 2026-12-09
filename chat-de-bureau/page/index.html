@@ -426,8 +426,9 @@ function charge(id) {
 /* Images ajoutées après coup (dessins de Lilou) : prises si le fichier est là, sinon l'ancienne image sert de secours. */
 const NEUVES = ['naturel-dort-rond', 'naturel-porte', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
   'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier',
-  // 2.1 : l'arbre à chat (la souris suspendue, l'arbre sans jouet, l'image du sticker) et les 19 calques joués des planches
-  'arbre-souris', 'arbre-sans-oiseau', 'arbre-dort',
+  // 2.1 : l'arbre à chat (la souris suspendue, l'arbre sans jouet, l'image du sticker), Ramsès couché contre son carton
+  // et les 19 calques joués des planches de l'arbre
+  'arbre-souris', 'arbre-sans-oiseau', 'arbre-dort', 'carton-couche',
   ...['griffe', 'grimpe', 'sieste', 'jouet'].flatMap(p => [1, 2, 3, 4].map(i => `arbre-${p}-${i}`)), 'arbre-descente-1', 'arbre-descente-2', 'arbre-descente-3'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
@@ -1738,8 +1739,53 @@ async function dansLeCarton(c, bx, cote, g) {
   trans = false; respire();
   if (g !== gen) return;
   bulle('Miaou !'); dire("Il sort du carton d'un bond.");
-  if (!await attendre(2600, g)) return;
+  if (neuve('carton-couche') && nat()) {
+    // 2.1 : puis il se couche contre son carton, avant que le carton ne s'en aille
+    if (!await attendre(1500, g)) return;
+    if (!await contreLeCarton(cote, g)) return;
+    if (!await attendre(1300, g)) return;
+  } else if (!await attendre(2600, g)) return;
   oter(c, 700);
+}
+/* 2.1 : couché contre son carton. C'est la 4e vignette de la planche du carton, où Ramsès est seul, découpé par
+   images/carton.py ; son carton à lui, dessiné de trois quarts et plus grand, n'est pas repris. Le dessin couché
+   (même taille de tête que le dessin assis) prend la place du dessin assis par un fondu, les yeux au même endroit,
+   et la lui rend de même. Il est devant le carton (plan 7), la queue et l'arrière-train contre lui. */
+const CARTON_COUCHE = { w: 488, e: .7477, yeux: 371.6 };   // largeur, échelle, x du milieu des yeux (images/sortie/carton/couche.json)
+const YEUX_ASSIS = -22.2;   // milieu des yeux de « naturel-assis », par rapport au milieu de l'image (px du dessin)
+async function fondre(voir, cacher, g, ms = 320) {
+  voir.style.visibility = '';
+  if (RM) cacher.style.visibility = 'hidden';
+  else {
+    voir.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-in-out' });
+    const a = cacher.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    await a.finished.catch(() => {});
+    if (g === gen) cacher.style.visibility = 'hidden';
+    a.cancel();
+  }
+  return g === gen;
+}
+async function contreLeCarton(cote, g) {
+  const e = objet('carton-couche', 7, CARTON_COUCHE.w * CARTON_COUCHE.e, { clic: true });
+  e.style.left = x + YEUX_ASSIS * k - cote * (CARTON_COUCHE.yeux - CARTON_COUCHE.w / 2) * CARTON_COUCHE.e * k + 'px';
+  if (cote < 0) e.style.scale = '-1 1';   // la queue du côté du carton
+  e.style.visibility = 'hidden';
+  let touche = false; e.onclick = ev => { ev.stopPropagation(); touche = true; };
+  if (!await fondre(e, chat, g)) return false;
+  dire('Il se couche contre son carton.');
+  const souffle = RM ? null : e.animate([{ transform: 'translateX(-50%) scale(1, 1)' }, { transform: 'translateX(-50%) scale(1.004, 1.014)' }],
+    { duration: 1700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  const fin = performance.now() + (window.coucheMs || rnd([7000, 12000]));
+  while (performance.now() < fin) {
+    if (!await attendre(80, g)) return false;
+    if (touche) { touche = false; coeurs(3); bulle('Prrr…', 1200); }
+  }
+  pose = versTenue('assis'); setImg(L[vis], pose);
+  if (!await fondre(chat, e, g)) return false;
+  if (souffle) souffle.cancel();
+  oter(e, 0); respire();
+  dire('Il se relève, tout content.');
+  return true;
 }
 /* Ancienne version, en calques (fond du carton, chat, devant du carton) : si une image complète manque */
 async function cartonCalques(g) {
