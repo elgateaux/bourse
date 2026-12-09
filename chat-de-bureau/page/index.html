@@ -416,7 +416,20 @@ const APERCU = ROLE === 'reglages';
 const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true, rythme: 'calme', pour: 'lilou', phrases: 'rares' }, lire());
 if (!NOMS[R.tenue]) R.tenue = 'naturel';
 let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
-const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} };
+/* 2.2 : dans l'application Windows, la fenêtre du chat et celle des réglages partagent leurs réglages. Le stockage du
+   navigateur ne suffit pas : quand les deux fenêtres enregistrent presque en même temps, chacune garde sa version et
+   l'autre n'est pas prévenue (essai : 1 tenue choisie sur 8 n'arrivait pas au chat du bureau). Chaque enregistrement
+   envoie donc aussi, par l'application, les seuls champs changés ; l'autre fenêtre les reprend un par un. */
+let partage = null, instantane = {};   // partage : l'envoi par l'application (Windows) ; instantane : les champs déjà partagés
+const photo = () => { const o = {}; for (const c in R) o[c] = JSON.stringify(R[c]); return o; };
+function partager() {
+  const p = photo(), mis = {}, ote = [];
+  for (const c in p) if (p[c] !== instantane[c]) mis[c] = R[c];
+  for (const c in instantane) if (!(c in p)) ote.push(c);
+  instantane = p;
+  if (partage && (Object.keys(mis).length || ote.length)) partage(JSON.stringify({ mis, ote })).catch(() => {});
+}
+const sauver = () => { try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (e) {} partager(); };
 
 const IM = {}, PROM = {};
 function charge(id) {
@@ -2288,14 +2301,18 @@ async function de(g) {
    (images/planches/2026-12-09_apercu-arbre-complet.gif), relevé image par image par images/arbre_apercu.py :
    1. l'arbre apparaît dans son coin ; Ramsès s'approche et se ramasse en le regardant (saut-prepare, 0,9 s) ;
    2. il se fait les griffes (griffe-1 ⇄ griffe-2, 8 × 230 ms), puis se ramasse de nouveau (0,6 s) ;
-   3. il bondit sur le plateau du milieu (saut-monte, 8 × 50 ms) ; couché là (plateau), il tape l'oiseau suspendu
+   3. il bondit sur le plateau du milieu (saut-monte, 8 × 50 ms) ; couché là (plateau), il tape le jouet suspendu
       (jouet ⇄ plateau, 5 × 300 ms), puis le regarde encore (1,1 s) ;
    4. il bondit dans le panier du haut (saut-monte, 8 × 50 ms) ; il vous regarde (regarde, 1,6 s), fait sa toilette
       (toilette, 2 s), vous regarde (0,6 s) et s'endort (dort), parfois longtemps : un clic le réveille (regarde) ;
    5. il redescend d'un bond (bond), et l'arbre s'en va.
    L'aperçu dessine l'arbre à gauche et Ramsès qui arrive par la droite : c'est le coin gauche. Dans le coin droit, tout
    est retourné. Avec « naturel-grimpe-1 » et « -2 » (s'ils arrivent), il monte du plateau au panier le long du poteau,
-   en alternant les deux images, au lieu du second saut. */
+   en alternant les deux images, au lieu du second saut.
+   Chaque étape peut être sautée au hasard (ARBRE_ETAPES), pour que la scène ne soit pas toujours la même : les griffes,
+   la pause sur le plateau, le jeu avec le jouet, le regard, la toilette, la sieste. Le plateau reste un passage (le saut
+   vers le panier part de là) : sans la pause, il ne fait qu'y prendre appui. Dans le panier, il fait toujours au moins
+   une chose. window.arbreTout = true : toutes les étapes, dans l'ordre de l'aperçu (tests). */
 const ARBRE = {
   w: 353, h: 700,      // le cadre des huit images (px du dessin) ; l'arbre va de x = 1 à 314, le sol est en bas (y = 700)
   loin: 484,           // milieu de Ramsès accroupi, avant les griffes (relevé sur l'aperçu)
@@ -2308,6 +2325,15 @@ const SAUT_PLATEAU = [[425, 631], [407, 568], [389, 513], [371, 470], [353, 438]
 const SAUT_PANIER = [[301, 343], [282, 290], [263, 243], [245, 205], [226, 175], [207, 156], [188, 141], [170, 130]];
 // sa tête dans chaque image où il est dessiné dans l'arbre : x et haut des oreilles (px du cadre), pour les bulles et les « z »
 const TETE = { 'arbre-plateau': [262, 285], 'arbre-jouet': [275, 300], 'arbre-regarde': [88, 8], 'arbre-toilette': [180, 0], 'arbre-dort': [66, 40] };
+// la chance que chaque étape ait lieu (le reste du temps, elle est sautée)
+const ARBRE_ETAPES = { griffes: .7, plateau: .85, jouet: .6, regarde: .8, toilette: .7, dort: .8 };
+function etapesArbre() {
+  const f = {};
+  for (const [e, p] of Object.entries(ARBRE_ETAPES)) f[e] = !!window.arbreTout || Math.random() < p;
+  if (!f.plateau) f.jouet = false;                           // le jouet se joue couché sur le plateau
+  if (!f.regarde && !f.toilette && !f.dort) f[['regarde', 'toilette', 'dort'][Math.floor(Math.random() * 3)]] = true;
+  return f;
+}
 const ARBRE_IM = ['arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort'];
 const arbrePret = () => ARBRE_IM.every(n => neuve(n)) && ['saut-prepare', 'saut-monte', 'bond'].every(p => aPose(p));
 const grimpePret = () => aPose('grimpe-1') && aPose('grimpe-2');
@@ -2324,9 +2350,12 @@ async function arbre(g) {
   // s'il est là où l'arbre va apparaître, il s'écarte d'abord
   if (!loin(ARBRE.loin + 60)) { dire('Il s\'écarte de son coin…'); if (!await marcher(ax(ARBRE.loin + 200), g)) return; await poser('assis', 'arreter'); if (g !== gen) return; }
   // la fenêtre s'agrandit vers le haut, le temps de la scène ; si elle n'a pas pu grandir, pas d'arbre coupé
+  // 2.2 : la scène garde la fenêtre agrandie jusqu'à ce que l'arbre soit là (avant, la surveillance de chaque seconde,
+  // ne voyant pas encore d'arbre, pouvait la rendre à la bande pendant qu'elle grandissait : pas d'arbre)
+  extGen = g;
   await etendre('haut', hautArbre()); if (g !== gen) return;
-  if (H < ARBRE.h * k + u(10)) { await etendre(''); return; }
-  const arb = objet('arbre-vide', 3, ARBRE.w, { clic: true }); arbreEl = arb;
+  if (H < ARBRE.h * k + u(10)) { extGen = -1; await etendre(''); return; }
+  const arb = objet('arbre-vide', 3, ARBRE.w, { clic: true }); arbreEl = arb; extGen = -1;   // l'arbre la garde désormais
   arb.style.left = ax(ARBRE.w / 2) + 'px'; if (m < 0) arb.style.scale = '-1 1';
   let touche = false; arb.onclick = e => { e.stopPropagation(); touche = true; };
   const image = n => { arb.src = neuve(n).src; };
@@ -2352,24 +2381,28 @@ async function arbre(g) {
     mv.style.transform = kf[kf.length - 1].transform;
     await anim(mv, kf, pts.length * 50, 'linear');
   };
+  const f = etapesArbre(); arbreEl.etapes = f;
   // il s'approche, tourné vers l'arbre, et se ramasse en le regardant
   dire('Il s\'approche de son arbre…');
-  if (Math.abs(x - ax(ARBRE.loin)) > u(8) && !await marcher(ax(ARBRE.loin), g)) return;
-  visible('saut-prepare', ARBRE.loin);
+  const debut = f.griffes ? ARBRE.loin : ARBRE.elan;
+  if (Math.abs(x - ax(debut)) > u(8) && !await marcher(ax(debut), g)) return;
+  visible('saut-prepare', debut);
   dire('Il se ramasse en regardant son arbre.');
   if (!await attendre(900, g)) return;
-  // il se fait les griffes
-  dire('Il se fait les griffes sur son arbre.');
-  for (let i = 0; i < 8; i++) { dansArbre(i % 2 ? 'arbre-griffe-2' : 'arbre-griffe-1'); if (!await attendre(230, g)) return; }
-  // il se ramasse de nouveau… et bondit sur le plateau du milieu
-  visible('saut-prepare', ARBRE.elan);
-  dire('Il se ramasse, les yeux fixés sur le plateau.');
-  if (!await attendre(600, g)) return;
+  if (f.griffes) {
+    // il se fait les griffes sur le bord du plateau
+    dire('Il se fait les griffes sur son arbre.');
+    for (let i = 0; i < 8; i++) { dansArbre(i % 2 ? 'arbre-griffe-2' : 'arbre-griffe-1'); if (!await attendre(230, g)) return; }
+    // il se ramasse de nouveau… et bondit sur le plateau du milieu
+    visible('saut-prepare', ARBRE.elan);
+    dire('Il se ramasse, les yeux fixés sur le plateau.');
+    if (!await attendre(600, g)) return;
+  }
   dire('Hop, sur le plateau !');
   await sauter(SAUT_PLATEAU, ARBRE.elan, ARBRE.h); if (g !== gen) return;
-  // couché sur le plateau, il tape l'oiseau suspendu ; un clic : un petit bonjour
+  // couché sur le plateau, il guette le jouet suspendu ; un clic : un petit bonjour
   dansArbre('arbre-plateau');
-  dire('Couché sur le plateau, il guette l\'oiseau suspendu.');
+  dire(f.plateau ? 'Couché sur le plateau, il guette le jouet suspendu.' : 'Il prend appui sur le plateau…');
   const ici = async ms => {   // attendre ms, en répondant aux clics sur l'arbre
     const t1 = performance.now();
     while (performance.now() - t1 < ms) {
@@ -2378,11 +2411,15 @@ async function arbre(g) {
     }
     return true;
   };
-  if (!await ici(1300)) return;
-  dire('Il tape l\'oiseau du bout de la patte.');
-  for (let i = 0; i < 5; i++) { dansArbre(i % 2 ? 'arbre-plateau' : 'arbre-jouet'); if (!await ici(300)) return; }
-  dansArbre('arbre-plateau');
-  if (!await ici(1100)) return;
+  if (f.plateau) {
+    if (!await ici(1300)) return;
+    if (f.jouet) {
+      dire('Il tape le jouet du bout de la patte.');
+      for (let i = 0; i < 5; i++) { dansArbre(i % 2 ? 'arbre-plateau' : 'arbre-jouet'); if (!await ici(300)) return; }
+      dansArbre('arbre-plateau');
+    }
+    if (!await ici(1100)) return;
+  } else if (!await ici(450)) return;
   if (grimpePret()) {
     // le long du poteau, du plateau jusqu'au panier, en alternant les deux images
     dire('Il grimpe le long du poteau…');
@@ -2401,23 +2438,32 @@ async function arbre(g) {
     await sauter(SAUT_PANIER.slice(1), x0, y0); if (g !== gen) return;
   }
   // dans le panier : il vous regarde, fait sa toilette, vous regarde
-  dansArbre('arbre-regarde'); bulle('Mrrp !', 1100);
-  dire('Il est dans son panier, tout là-haut, et il vous regarde.');
-  if (!await ici(1600)) return;
-  dansArbre('arbre-toilette'); dire('Il fait sa toilette.');
-  if (!await ici(2000)) return;
-  dansArbre('arbre-regarde');
-  if (!await ici(600)) return;
-  // il s'endort ; il peut y rester longtemps. Un clic le réveille.
-  dansArbre('arbre-dort'); effet('zzz'); touche = false;
-  dire('Il s\'endort dans son panier. Un clic le réveille.');
-  const ms = (window.arbreDodoMs || rnd([150, 420]) * 1000 * rythme().repos / 3), t1 = performance.now();
-  if (!await attendre(ms, g, () => touche)) return;
-  finEffets();
-  if (performance.now() - t1 > 60e3) debloquer('arbre');
-  dansArbre('arbre-regarde');
-  if (touche) { touche = false; bulle('?', 1100); dire('Réveillé, il lève la tête et vous regarde.'); amitie(.2); } else dire('Il se réveille et vous regarde.');
-  if (!await ici(rnd([3000, 4500]))) return;
+  if (f.regarde) {
+    dansArbre('arbre-regarde'); bulle('Mrrp !', 1100);
+    dire('Il est dans son panier, tout là-haut, et il vous regarde.');
+    if (!await ici(1600)) return;
+  }
+  if (f.toilette) {
+    dansArbre('arbre-toilette'); dire(f.regarde ? 'Il fait sa toilette.' : 'Dans son panier, tout là-haut, il fait sa toilette.');
+    if (!await ici(2000)) return;
+    if (f.dort) { dansArbre('arbre-regarde'); if (!await ici(600)) return; }
+  }
+  if (f.dort) {
+    // il s'endort ; il peut y rester longtemps. Un clic le réveille.
+    dansArbre('arbre-dort'); effet('zzz'); touche = false;
+    dire(f.regarde || f.toilette ? 'Il s\'endort dans son panier. Un clic le réveille.' : 'Il s\'endort aussitôt dans son panier. Un clic le réveille.');
+    const ms = (window.arbreDodoMs || rnd([150, 420]) * 1000 * rythme().repos / 3), t1 = performance.now();
+    if (!await attendre(ms, g, () => touche)) return;
+    finEffets();
+    if (performance.now() - t1 > 60e3) debloquer('arbre');
+    dansArbre('arbre-regarde');
+    if (touche) { touche = false; bulle('?', 1100); dire('Réveillé, il lève la tête et vous regarde.'); amitie(.2); } else dire('Il se réveille et vous regarde.');
+    if (!await ici(rnd([3000, 4500]))) return;
+  } else {
+    // pas de sieste aujourd'hui : un dernier regard, et il redescend
+    dansArbre('arbre-regarde');
+    if (!await ici(rnd([1200, 2000]))) return;
+  }
   // il redescend d'un bond, loin de l'arbre, et retombe sur ses pattes : une parabole, d'un léger élan vers le haut
   // (le dessin « bond » part du panier) jusqu'au sol, le nez qui pique un peu vers le bas
   dire('Il redescend d\'un bond.');
@@ -2845,7 +2891,7 @@ async function habiller(g) {
     await poser('assis'); if (g !== gen) return;
     bulle(pick(['Miaou !', 'Mrrp ?']), 1500); dire('Il part se changer.');
     if (!await attendre(900, g)) return;
-  }
+  } else dire('Il part se changer.');   // 2.2 : déjà en marche, la légende le dit aussi
   // il se presse pour aller se changer
   if (!await marcher(cote > 0 ? W + u(130) : -u(130), g, 2.2)) return;
   // hors de l'écran : il enfile la tenue choisie (la dernière, si on a changé d'avis entre-temps)
@@ -4331,7 +4377,7 @@ const REACTIONS = [
   ['De temps en temps', 'Le poisson doré, son trésor (il vaut +5, comme dans Flappy Ramsès), saute hors de la barre des tâches. Touchez-le pendant un saut : +5, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus.', () => reagir(poisson)],
   ['Clic droit, « Jouer au poisson doré »', 'Une partie de 30 secondes : chaque poisson touché rapporte 5 points, mais Ramsès bondit aussi. Le record est gardé.', () => reagir(g => poisson(g, true))],
   ['De temps en temps (thème « Jeux de société »)', 'Un dé tombe : il le pousse d\'un coup de patte et regarde le résultat, perplexe. Sur un six, il est très fier.', () => reagir(de)],
-  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès se fait les griffes, bondit sur le plateau et tape l\'oiseau suspendu, puis bondit dans le panier du haut. Là, il vous regarde, fait sa toilette et s\'endort, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va.', () => auNaturel(arbre)],
+  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès fait ses griffes sur le bord du plateau, saute sur le plateau et joue parfois avec le jouet suspendu, puis saute dans le panier du haut. Là, il vous regarde, fait sa toilette et s\'endort la patte sur les yeux, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va. La scène change à chaque fois : il saute parfois une étape (pas de griffes, pas de jeu, pas de sieste…).', () => auNaturel(arbre)],
   ['De temps en temps (thème « Sport »)', 'Un mini-haltère : il essaie trois fois de le soulever, renonce, et fait la sieste à côté. Jour de repos.', () => reagir(haltere)],
   ['De temps en temps (thème « Bourse »)', 'Une fusée décolle de la barre des tâches en traçant une courbe qui monte. Il la suit des yeux, puis fait la sieste : stratégie long terme.', () => reagir(fusee)],
   ['En vous occupant de lui', 'Une jauge d\'amitié monte avec les caresses, les câlins et les jeux : Nouveaux amis, Copains, Amis, Meilleurs amis, Inséparables, Pour la vie. Son humeur change dans la journée (joueuse, câline ou fatiguée) et guide ce qu\'il fait. Les deux s\'affichent dans « Son rythme », plus haut.', null],
@@ -4473,7 +4519,11 @@ async function etendre(mode = '', hauteur = 0) {
   if (mode === ext && (mode !== 'haut' || hauteur === extH)) return;
   ext = mode; extH = hauteur;
   await placerFenetre();
-  await attenteMs(60);   // le temps que la page prenne sa nouvelle taille
+  // le temps que la page prenne sa nouvelle taille : au moins 60 ms, et jusqu'à 2 s sur un PC chargé (2.2 : avec 60 ms
+  // seulement, l'arbre renonçait parfois, la page n'ayant pas encore grandi)
+  const t0 = performance.now();
+  await attenteMs(60);
+  while (B && B.height && Math.abs(innerHeight - B.height) > 2 && performance.now() - t0 < 2000) await new Promise(r => setTimeout(r, 30));
   geo();
 }
 /* Toutes les secondes : la fenêtre agrandie redevient une bande dès que plus rien n'en a besoin */
@@ -4493,7 +4543,11 @@ async function taille(v, sync = false) { if (!sync) { R.taille = v; sauver(); } 
 async function zone(v, sync = false) {
   const avant = sync ? '' : R.zone;
   if (!sync) { R.zone = v; sauver(); }
-  await placerFenetre(); geo(); x = clampX(homeX()); placer(); majParTerre(); majDecembre(); majTray(); reagir();
+  await placerFenetre(); geo();
+  // 2.2 : en train de se changer (hors de l'écran, ou en revenant) : on ne l'interrompt pas, il gagnera son nouveau coin ensuite
+  if (habillage) { x = Math.max(-u(200), Math.min(W + u(200), x)); placer(); }
+  else { x = clampX(homeX()); placer(); reagir(); }
+  majParTerre(); majDecembre(); majTray();
   if (avant && v !== avant) debloquer('demenage', 2000);
 }
 async function quitterBureau() {
@@ -4646,8 +4700,23 @@ function demarrerChat() {
 new ResizeObserver(() => { if (demarre) geo(); }).observe(scene);
 /* 2.0 : deux fenêtres (le chat, les réglages) partagent les mêmes réglages : chacune reprend ceux que l'autre enregistre */
 window.addEventListener('storage', e => {
-  if (e.key !== 'chat-bureau' || !e.newValue) return;
+  if (partage || e.key !== 'chat-bureau' || !e.newValue) return;   // application Windows : les champs arrivent par « chat-partage »
   let n; try { n = JSON.parse(e.newValue); } catch (err) { return; }
+  reglagesRecus(n);
+});
+// 2.2 : les champs changés dans l'autre fenêtre de l'application, envoyés par elle ; on les garde aussi dans le stockage
+window.addEventListener('chat-partage', e => {
+  let d; try { d = JSON.parse(e.detail); } catch (err) { return; }
+  if (!d || typeof d !== 'object' || !d.mis || typeof d.mis !== 'object') return;
+  const n = Object.assign({}, R, d.mis), ote = Array.isArray(d.ote) ? d.ote : [];
+  for (const c of ote) delete n[c];
+  // déjà partagés : reçus de l'autre fenêtre, ils ne lui sont pas renvoyés
+  for (const c in d.mis) instantane[c] = JSON.stringify(d.mis[c]);
+  for (const c of ote) delete instantane[c];
+  reglagesRecus(n);
+  try { localStorage.setItem('chat-bureau', JSON.stringify(R)); } catch (err) {}
+});
+function reglagesRecus(n) {
   if (!n || typeof n !== 'object') return;
   const avant = { taille: R.taille, zone: R.zone, tenue: R.tenue };
   Object.keys(R).forEach(c => { if (!(c in n)) delete R[c]; });
@@ -4659,7 +4728,7 @@ window.addEventListener('storage', e => {
   if (R.tenue !== avant.tenue) { charge(R.tenue); if (demarre && !cache && !habillage && !drag && R.tenue !== porte) reagir(habiller); }
   majTenues(); majPour(); majReactions(); majTray(); majDecembre(); majAlbum(); majHumeur(); majAmitie(); majEssais(); majParTerre();
   document.querySelectorAll('[name=rythme]').forEach(r => { r.checked = r.value === (RYTHMES[R.rythme] ? R.rythme : 'calme'); });
-});
+}
 scene.addEventListener('pointermove', e => { if (bureau) return; const r = scene.getBoundingClientRect(); curseur(e.clientX - r.left, e.clientY - r.top); });
 scene.addEventListener('pointerleave', () => { if (!bureau) curseur(null); });
 document.addEventListener('pointermove', () => { if (!bureau) activite(); });
@@ -4697,6 +4766,8 @@ setTimeout(() => { if (!bureau) { html.classList.remove('attente'); revoile(); }
   await charge('naturel');
   if (!demarre && R.mode !== 'bureau' && (location.protocol !== 'chat:' || APERCU)) demarrerChat();
   D = await essai;
+  instantane = photo();
+  if (D && D.window && D.window.partager) partage = D.window.partager;
   if (D && D.window) return initApp();
   html.classList.remove('attente'); revoile();
   demarrerChat();

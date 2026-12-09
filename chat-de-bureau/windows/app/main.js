@@ -158,6 +158,12 @@ function demarrer() {
   });
   ipcMain.handle('fenetre:reglages', () => { ouvrirReglages(); });
   ipcMain.handle('fenetre:retour', () => { retour(); });
+  // 2.2 : les réglages partagés entre la fenêtre du chat et celle des réglages : les champs changés dans l'une sont
+  // envoyés aux autres, dans l'ordre d'arrivée (le stockage du navigateur seul en perdait quand les deux enregistraient ensemble)
+  ipcMain.handle('reglages:partager', (e, d) => {
+    if (typeof d !== 'string' || d.length > 2e6) return;
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w.webContents !== e.sender) w.webContents.send('reglages:partage', d);
+  });
   ipcMain.handle('fenetre:ignorer', (e, ignorer, opts) => { const w = fen(e); if (w) w.setIgnoreMouseEvents(!!ignorer, opts && opts.forward ? { forward: true } : undefined); });
   ipcMain.handle('fenetre:bornes', e => { const w = fen(e); return w ? w.getBounds() : null; });
   ipcMain.handle('fenetre:setBornes', (e, b) => {

@@ -31,6 +31,8 @@ ipcRenderer.on('raccourci', (e, acc) => { const f = raccourcis.get(acc); if (f) 
 ipcRenderer.on('ecran:change', () => window.dispatchEvent(new Event('resize')));
 // « Remettre Ramsès sur le bureau » (menu près de l'horloge, réglages, relance de l'application)
 ipcRenderer.on('chat:retour', () => window.dispatchEvent(new Event('chat-retour')));
+// 2.2 : les réglages changés dans l'autre fenêtre (chat du bureau ou réglages), envoyés champ par champ (texte JSON)
+ipcRenderer.on('reglages:partage', (e, d) => { if (typeof d === 'string') window.dispatchEvent(new CustomEvent('chat-partage', { detail: d })); });
 
 const D = {
   window: {
@@ -42,7 +44,9 @@ const D = {
     place: o => appel('fenetre:placer', { width: o && o.width, height: o && o.height }),
     // 2.0 : les réglages s'ouvrent dans une fenêtre à part ; « retour » remet Ramsès dans son coin et les ferme
     reglages: () => appel('fenetre:reglages'),
-    retour: () => appel('fenetre:retour')
+    retour: () => appel('fenetre:retour'),
+    // 2.2 : envoie à l'autre fenêtre les champs de réglages changés ici (texte JSON)
+    partager: d => appel('reglages:partager', String(d))
   },
   screen: {
     getAllDisplays: () => appel('ecran:tous'),

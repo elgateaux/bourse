@@ -76,7 +76,9 @@ const path = require('path'), fs = require('fs');
     console.log('1 quater. souris lancée', pendant.height > 400 && /Relancez-la/.test(fin) && apres.height < 400 ? 'OK' : 'ÉCHEC', JSON.stringify({ pendant, apres, fin })); }
   // 1 quinquies. 2.2 : la fenêtre couvre toute la largeur de l'écran et ne bouge jamais de côté ; dans chaque zone,
   // Ramsès reste entier (son dessin dans la fenêtre), même au bord, même à « Coin gauche »
-  const zoneTest = (z, tenue = 'naturel') => pg.evaluate(([z, tenue]) => { const r = JSON.parse(localStorage.getItem('chat-bureau') || '{}'); r.zone = z; r.tenue = tenue; window.dispatchEvent(new StorageEvent('storage', { key: 'chat-bureau', newValue: JSON.stringify(r) })); }, [z, tenue]);
+  // comme si la zone et la tenue venaient d'être choisies dans la fenêtre des réglages (2.2 : les champs changés arrivent
+  // par l'application, événement « chat-partage »)
+  const zoneTest = (z, tenue = 'naturel') => pg.evaluate(([z, tenue]) => { window.dispatchEvent(new CustomEvent('chat-partage', { detail: JSON.stringify({ mis: { zone: z, tenue }, ote: [] }) })); }, [z, tenue]);
   const dessin = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'), r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(innerWidth - r.right), vu: document.querySelector('#chat').style.visibility !== 'hidden', n: (e.getAttribute('src') || '').split('/').pop(), cap: document.querySelector('#cap').textContent }; });
   // les sorties voulues : il quitte l'écran par le bord de son coin pour aller chercher un sticker, une lettre, sa souris,
   // ou se changer, et revient par là
@@ -84,8 +86,15 @@ const path = require('path'), fs = require('fs');
   for (const [zone, tenue] of [['gauche'], ['bas'], ['droite'], ['gauche', 'requin'], ['droite', 'roi']]) {
     await zoneTest(zone, tenue); await pg.waitForTimeout(tenue ? 6000 : 2000);
     const ecran = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea), b = (await fenetres())[0].b, iw = await pg.evaluate(() => innerWidth);
-    let coupe = [], sorties = [], n = 0; const t = Date.now();
-    while (Date.now() - t < 12000) { const v = await dessin(); n++; if (v.vu && (v.g < -1 || v.d < -1)) (SORTIE.test(v.cap) ? sorties : coupe).push(JSON.stringify(v)); await pg.waitForTimeout(120); }
+    // une coupe : son dessin, en partie visible, dépasse du bord alors qu'il est arrêté (deux mesures de suite au même endroit) ;
+    // entrer dans l'écran ou en sortir en marchant (après s'être changé, pour chercher un sticker) n'en est pas une
+    let coupe = [], sorties = [], n = 0, avant = null; const t = Date.now();
+    while (Date.now() - t < 12000) {
+      const v = await dessin(); n++;
+      const l = iw - v.g - v.d;   // largeur du dessin ; tout entier hors de l'écran (il s'y change), il n'est pas coupé : on ne le voit pas
+      if (v.vu && ((v.g < -1 && v.g + l > 1) || (v.d < -1 && v.d + l > 1))) (SORTIE.test(v.cap) || !avant || Math.abs(v.g - avant.g) > 4 ? sorties : coupe).push(JSON.stringify(v));
+      avant = v; await pg.waitForTimeout(120);
+    }
     const ok = b.x === ecran.x && b.width === ecran.width && Math.abs(iw - b.width) <= 1 && !coupe.length;
     console.log(`1 quinquies. fenêtre et zone « ${zone} »${tenue ? ' en ' + tenue : ''}`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ ecran, b, innerWidth: iw, mesures: n, coupe: coupe.slice(0, 3), sortiesVoulues: sorties.length }));
   }
@@ -94,7 +103,7 @@ const path = require('path'), fs = require('fs');
   const objArbre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right), miroir: e.style.scale === '-1 1' }; }));
   for (const zone of ['droite', 'gauche']) {
     await zoneTest(zone); await pg.waitForTimeout(2500);
-    await pg.evaluate(() => { window.arbreDodoMs = 60000; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); });
+    await pg.evaluate(() => { window.arbreDodoMs = 60000; window.arbreTout = true; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); });
     let vu = null, sorti = []; const t = Date.now(), caps = [];
     while (Date.now() - t < 45000) {
       const o = await objArbre(); vu = o.find(e => e.n === 'arbre-dort'); if (vu) break;
@@ -106,7 +115,7 @@ const path = require('path'), fs = require('fs');
     await pg.waitForTimeout(700);
     const haute = (await fenetres())[0].b, base = (await objArbre())[0];
     await pg.screenshot({ path: path.join(__dirname, 'captures', `electron-arbre-${zone}.png`) });
-    await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))).click());
+    await pg.evaluate(() => { const e = [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))); if (e) e.click(); });
     const t2 = Date.now(); while (Date.now() - t2 < 30000 && (await objArbre()).length) await pg.waitForTimeout(200);
     await pg.waitForTimeout(2500);
     const apres = (await fenetres())[0].b, chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
@@ -130,7 +139,7 @@ const path = require('path'), fs = require('fs');
     const ok = couche && boite && couche.z > boite.z && couche.g >= 0 && couche.d >= 0 && couche.haut >= 0 && chatVu && !(await objCarton()).length;
     console.log(`1 septies. couché contre son carton (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ couche, boite, chatVu }));
   }
-  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreDodoMs; delete window.coucheMs; });
+  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreDodoMs; delete window.arbreTout; delete window.coucheMs; });
   // 2. 2.0 : « Réglages et aperçu » ouvre une fenêtre à part ; Ramsès reste sur le bureau
   const p2 = app.waitForEvent('window');
   await pg.evaluate(() => window.claude.use('desktop').then(D => D.window.reglages()));
@@ -146,9 +155,13 @@ const path = require('path'), fs = require('fs');
   const vus = new Set(); for (let i = 0; i < 40; i++) { vus.add(await pg2.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e && (e.getAttribute('src') + (e.style.marginLeft ? ' recalée ' + e.style.marginLeft : '')); })); await pg2.waitForTimeout(40); }
   console.log('   images vues pendant la démo', [...vus].join(' '));
   // les deux fenêtres partagent leurs réglages : une tenue choisie dans les réglages habille le chat du bureau
+  await pg.evaluate(() => { window.__ev = []; addEventListener('storage', e => { try { const n = JSON.parse(e.newValue); __ev.push([Math.round(performance.now()), n.tenue, (n.parTerre || []).length]); } catch (x) {} }); });
   await pg2.click('#tenues button[data-id="sorcier"]');
   { const t = Date.now(); let tn = ''; while (Date.now() - t < 30000) { tn = await pg.evaluate(() => /sorcier-/.test([...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1').getAttribute('src')) ? 'sorcier' : ''); if (tn === 'sorcier') break; await pg.waitForTimeout(500); }
-    console.log('2. réglages partagés', tn === 'sorcier' ? 'OK' : 'ÉCHEC', 'tenue du chat du bureau :', tn); }
+    console.log('2. réglages partagés', tn === 'sorcier' ? 'OK' : 'ÉCHEC', 'tenue du chat du bureau :', tn);
+    if (tn !== 'sorcier') console.log('   état', JSON.stringify({
+      bureau: await pg.evaluate(() => ({ tenue: JSON.parse(localStorage.getItem('chat-bureau')).tenue, evenements: window.__ev, src: [...document.querySelectorAll('#l1,#l2')].map(e => e.style.opacity + ' ' + (e.getAttribute('src') || '').split('/').pop()), cap: document.querySelector('#cap').textContent, vis: document.querySelector('#chat').style.visibility, etat: window.__etat ? window.__etat() : null })),
+      reglages: await pg2.evaluate(() => ({ tenue: JSON.parse(localStorage.getItem('chat-bureau')).tenue, choisie: (document.querySelector('#tenues button[aria-pressed="true"], #tenues button.on') || {}).textContent })) })); }
   // 2 bis. « Enregistrer l'image » d'un sticker de l'album : le PNG arrive dans Images › Ramsès, sans fenêtre de dialogue
   { await pg.evaluate(() => { const o = (JSON.parse(localStorage.getItem('chat-bureau')).parTerre || [])[0]; if (o) ramasser(o.n); });   // un sticker rangé dans l'album
     await pg2.waitForTimeout(1500);

@@ -19,6 +19,8 @@ Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
 - La marge au bord dépend du dessin : la moitié du plus large dessin de la tenue portée, plus 6 px, et au moins 70 px à la taille moyenne. Ramsès et ce qu'il tient restent entiers, au naturel comme en costume.
 - Vérifié dans l'application (Electron, sous Linux) à 100 %, 125 % et 150 % : la fenêtre a la largeur de l'écran. Dans les zones gauche, bas et droite, au naturel, en requin et en roi, aucun dessin n'est coupé. Seule exception, voulue : quand il sort par le bord de son coin pour aller chercher un sticker, une lettre ou sa souris, ou pour se changer.
 
+- Changer de coin pendant qu'il se change ne l'interrompt plus. Avant, il réapparaissait d'un coup dans son nouveau coin, encore dans l'ancienne tenue, ou rentrait dans l'écran sans finir de se changer. Désormais, il finit de se changer, puis gagne son nouveau coin. S'il marchait déjà quand on choisit une tenue, la légende dit aussi « Il part se changer. ».
+
 **1 bis. Ramsès ne devient plus invisible.** Un second défaut, trouvé en testant à 125 %.
 - Ce qui se passait : Ramsès devenait parfois invisible, et donc impossible à attraper, jusqu'au redémarrage. La bulle et le texte continuaient, le chat non.
 - La cause : pour le cacher le temps d'une scène (carton, arbre), la page ne cachait que son conteneur (`#chat`). Ses calques (`#mv`, `#fx`, `#br` et les deux images) suivaient par héritage. Quand le conteneur réapparaissait pendant qu'un calque était animé (par exemple le petit sursaut au départ de la marche), Chromium laissait parfois ce calque « caché ».
@@ -26,6 +28,13 @@ Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
 - La correction : chaque calque reçoit lui-même la consigne (fonction `voile`). Pour le montrer, la page alterne « inherit » et « », ce qui oblige le navigateur à recalculer chaque calque à chaque fois. Même traitement à la fin du voile du démarrage.
 - Après correction : 0 défaut sur 25 scènes du carton, et 56 prises réussies sur 56, sur 7 lancements. Le test Electron le vérifie désormais (« visible jusqu'au dernier calque »).
 - Ce défaut peut expliquer une partie des disparitions signalées. Ce n'est pas certain : il touche toutes les places, pas seulement « Coin gauche ».
+
+**1 ter. Une tenue choisie dans les réglages arrive toujours au chat du bureau.** Un troisième défaut, trouvé par les tests Electron.
+- Ce qui se passait : une tenue choisie dans la fenêtre des réglages n'arrivait parfois pas au chat du bureau, et un sticker rangé depuis le bureau n'apparaissait pas dans l'album des réglages. Pire, le chat du bureau pouvait ensuite réécrire l'ancienne tenue.
+- La cause : les deux fenêtres partageaient leurs réglages par le seul stockage du navigateur. Quand elles enregistrent presque en même temps (le chat du bureau enregistre souvent : statistiques, amitié, stickers), Chromium garde la version de chacune et ne prévient pas l'autre.
+- Mesuré : 1 tenue sur 8 perdue dans un essai dédié ; 3 échecs sur 8 passages du test Electron (à 100 % et 150 %). Le défaut date de la 2.0, quand les réglages ont eu leur propre fenêtre.
+- La correction : chaque enregistrement envoie aussi, par l'application (`main.js`, canal `reglages:partager`), les seuls champs changés ; l'autre fenêtre les reprend un par un, puis les enregistre. Dans le navigateur (artefact), rien ne change : le stockage seul sert.
+- Après correction : 0 perte sur 16 essais, dont 8 où la fenêtre du chat réécrit le stockage toutes les 3 ms pendant le choix.
 
 **2. Plus de gamelle.**
 - La scène de la gamelle, son sticker « Gamelle pleine » et l'humeur « affamée » sont retirés. Le poisson doré reste comme il est.
@@ -43,14 +52,29 @@ Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
 - L'enchaînement reprend l'aperçu d'Alexis (`images/planches/2026-12-09_apercu-arbre-complet.gif`), image par image :
   1. l'arbre apparaît dans son coin, entièrement visible ; Ramsès s'approche et se ramasse en le regardant (0,9 s) ;
   2. il se fait les griffes (griffe-1 et griffe-2 en alternance, 8 × 230 ms), puis se ramasse de nouveau (0,6 s) ;
-  3. il bondit sur le plateau du milieu (8 × 50 ms) ; couché là, il tape l'oiseau suspendu (plateau et jouet en alternance, 5 × 300 ms), puis le regarde encore (1,1 s) ;
+  3. il bondit sur le plateau du milieu (8 × 50 ms) ; couché là, il joue avec le jouet suspendu (plateau et jouet en alternance, 5 × 300 ms), puis le regarde encore (1,1 s) ;
   4. il bondit dans le panier du haut (8 × 50 ms) ; il vous regarde (1,6 s), fait sa toilette (2 s), vous regarde (0,6 s) et s'endort.
+- La scène change à chaque fois : chaque étape peut être sautée au hasard (constante `ARBRE_ETAPES`, tirée au début de chaque scène).
+
+  | Étape | Jouée | Sinon |
+  |---|---|---|
+  | Griffes sur le bord du plateau | 70 % | il va droit au pied de l'arbre et se ramasse |
+  | Arrêt sur le plateau | 85 % | il y prend appui 0,45 s et repart aussitôt vers le panier |
+  | Jeu avec le jouet suspendu | 60 % des arrêts sur le plateau | il reste couché sur le plateau |
+  | Il vous regarde, dans le panier | 80 % | — |
+  | Toilette | 70 % | — |
+  | Sieste | 80 % | il vous regarde 1,2 à 2 s, puis redescend |
+
+  Deux règles tiennent la scène : le plateau reste toujours un passage (aucune image ne le fait sauter du sol au panier d'un coup), et il fait toujours au moins une chose dans le panier (si le tirage n'en garde aucune, l'une des trois est reprise au hasard ; cela arrive une fois sur 83, et relève à peine les trois pourcentages du panier). Pour les tests, `window.arbreTout = true` joue toutes les étapes.
 - Ce que l'aperçu ne montre pas, d'après la demande d'Alexis : il dort longtemps (150 à 420 s au rythme calme, moins aux autres rythmes). Un clic le réveille : il vous regarde. Puis il redescend d'un bond (`naturel-bond`), et l'arbre s'en va.
 - Un clic pendant qu'il est sur le plateau ou dans le panier : « Mrrp ? » et deux cœurs.
 - `images/arbre_apercu.py` relève l'aperçu : où le GIF pose le cadre de l'arbre, quelle image de l'arbre chaque image montre, et où est le dessin de Ramsès pendant les deux sauts (8 positions chacun, toutes les 50 ms). Le GIF pose l'arbre et les dessins de Ramsès à l'échelle 1 : l'arbre est donc affiché à la même échelle que Ramsès.
 - L'aperçu dessine l'arbre à gauche et Ramsès qui arrive par la droite : c'est le coin gauche. Dans le coin droit (et avec « Tout le bas de l'écran »), l'arbre et Ramsès sont retournés.
 - Les passages entre le dessin habituel de Ramsès et les images de l'arbre sont des coupes nettes, comme dans l'aperçu (par exemple de « accroupi » aux griffes).
 - Pendant la scène, la fenêtre monte à 484 px (taille moyenne) : l'arbre, plus le haut du second saut, qui dépasse le cadre de 96 px. Si elle ne peut pas grandir, il n'y a pas d'arbre (jamais d'arbre coupé).
+- Corrigé : l'arbre renonçait parfois. Ramsès s'écartait de son coin, puis rentrait sans arbre (2 scènes sur 13 dans les tests Electron, à 100 % et 125 % ; après correction, 0 sur 10). Deux causes :
+  - la surveillance de la fenêtre, qui passe chaque seconde, ne voyait pas encore d'arbre pendant que la fenêtre grandissait : elle la rendait aussitôt à la bande. La scène garde désormais la fenêtre agrandie jusqu'à ce que l'arbre soit là ;
+  - la page n'attendait que 60 ms avant de mesurer la fenêtre. Elle attend maintenant qu'elle ait vraiment grandi (jusqu'à 2 s), pour un PC lent ou chargé.
 - Le sticker « Sieste perchée » montre le panier de la nouvelle image `arbre-dort`, où Ramsès dort : `images/arbre_sticker.py` le recadre (`arbre-sticker.png`), sans rien redessiner. L'arbre entier, réduit à la taille d'un sticker, rendait Ramsès minuscule. Il se gagne toujours en le laissant dormir plus d'une minute dans son arbre.
 - `naturel-grimpe-1.png` et `naturel-grimpe-2.png`, si elles arrivent, sont prises toutes seules : du plateau, il monte au panier le long du poteau en alternant les deux images, au lieu du second saut. Il faudra caler leur position à réception.
 - Supprimés : les 19 calques de la 2.1, `arbre-souris`, `arbre-sans-oiseau` et `images/arbre.py`. Les cinq planches de la 2.1 restent dans `images/planches/`, sans servir.
@@ -588,7 +612,8 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour : les stickers par terre, tous au sol et dans la scène, plus rien au milieu de l'écran ;
   - le clic sur un sticker par terre : il rejoint l'album ;
   - la trouvaille : le sticker dans sa gueule, puis posé par terre ;
-  - l'arbre à chat (2.2) : l'enchaînement de l'aperçu d'Alexis, dans l'ordre (accroupi, griffes, accroupi, saut, plateau et oiseau, saut, panier, toilette, sieste) ; un seul Ramsès à la fois (image de l'arbre ou dessin habituel) ; Ramsès dans la scène pendant les sauts ; l'arbre entièrement visible et posé au sol ; réveillé d'un clic, il vous regarde, redescend d'un bond, s'assoit, et l'arbre s'en va ;
+  - l'arbre à chat (2.2) : l'enchaînement de l'aperçu d'Alexis, dans l'ordre (accroupi, griffes, accroupi, saut, plateau et jouet, saut, panier, toilette, sieste), toutes étapes jouées ; un seul Ramsès à la fois (image de l'arbre ou dessin habituel) ; Ramsès dans la scène pendant les sauts ; l'arbre entièrement visible et posé au sol ; réveillé d'un clic, il vous regarde, redescend d'un bond, s'assoit, et l'arbre s'en va ;
+  - les étapes sautées au hasard (2.2) : six scènes tirées au sort ; dans chacune, les griffes, le jouet, la toilette et la sieste apparaissent si et seulement si le tirage les a gardés, le plateau est toujours un passage, il fait au moins une chose dans le panier, il redescend d'un bond et il n'y a jamais deux Ramsès ; au moins deux déroulés différents (dernier essai : 5 sur 6) ;
   - la souris lancée : elle monte, retombe et s'arrête au sol ; Ramsès s'accroupit, bondit, la prend dans sa gueule ; elle reste relançable ;
   - le lâcher : plus de chat penché, aucune animation restée en cours.
 
@@ -601,7 +626,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.2 : fenêtre de 484 px, puis retour à 275 px ; dans les deux coins, il s'endort dans le panier et un clic le réveille ; arbre entièrement visible, retourné dans le coin droit ; Ramsès jamais hors de la fenêtre pendant les sauts) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
-  - en 2.2 : Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé (hors sorties voulues par le bord de son coin) ;
+  - en 2.2 : les réglages partagés par l'application : la tenue choisie dans les réglages habille le chat du bureau, et le sticker rangé depuis le bureau apparaît dans l'album des réglages (en cas d'échec, le test affiche ce que chaque fenêtre a enregistré) ; le test change de zone et de tenue comme le ferait la fenêtre des réglages (événement `chat-partage`) ; Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé quand il s'arrête (deux mesures de suite au même endroit). Entrer dans l'écran ou en sortir en marchant, par le bord de son coin, n'est pas une coupe, ni un dessin tout entier hors de l'écran (il s'y change de tenue) ;
   - le raccourci Alt+Maj+C.
 
   Avec `ECHELLE=1.25` ou `ECHELLE=1.5` devant la commande, l'application est lancée comme sur un écran Windows à 125 % ou 150 % (`--force-device-scale-factor`). Chaque échelle a son propre profil (`tests/test-userdata-1.25`…) : les trois peuvent tourner en même temps.

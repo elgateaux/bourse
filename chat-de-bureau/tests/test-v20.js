@@ -56,7 +56,7 @@ const { chromium } = require('playwright');
   // (plateau ⇄ jouet), bondit dans le panier (saut-monte), vous regarde, fait sa toilette, s'endort (arbre-dort) ; un clic
   // le réveille (arbre-regarde) ; il redescend d'un bond (bond), s'assoit, et l'arbre s'en va. arbreDodoMs : la sieste.
   await pg.waitForTimeout(4000);
-  await pg.evaluate(() => { window.arbreDodoMs = 60000; });
+  await pg.evaluate(() => { window.arbreDodoMs = 60000; window.arbreTout = true; });   // arbreTout : toutes les étapes, dans l'ordre de l'aperçu
   await ligne('Son arbre à chat');
   const vus = []; t = Date.now();
   const img = () => pg.evaluate(() => {
@@ -94,8 +94,36 @@ const { chromium } = require('playwright');
   console.log(vus2.join('\n'));
   const iR = vus2.findIndex(v => /^arbre-regarde/.test(v)), iB = vus2.findIndex(v => /^arbre-vide \| naturel-bond/.test(v));
   ok(iR >= 0 && iB > iR && /^- \| naturel-assis/.test(vus2[vus2.length - 1]), 'arbre : réveillé (arbre-regarde), il redescend d\'un bond, s\'assoit, et l\'arbre s\'en va');
-  await pg.evaluate(() => { delete window.arbreDodoMs; });
+  await pg.evaluate(() => { delete window.arbreDodoMs; delete window.arbreTout; });
   await pg.waitForTimeout(1500); await shot('arbre-fin');
+  // 3 bis. 2.2 : chaque étape peut être sautée au hasard. Six scènes : ce qu'on voit suit les étapes tirées (griffes, pause
+  // et jeu sur le plateau, regard, toilette, sieste), le plateau reste un passage, il fait au moins une chose dans le panier,
+  // il redescend toujours, et les six scènes ne sont pas toutes pareilles.
+  { const combos = new Set(), fautes = [];
+    await pg.evaluate(() => { window.arbreDodoMs = 1500; });
+    for (let n = 0; n < 6; n++) {
+      await pg.evaluate(() => reagir()); await pg.waitForTimeout(800);
+      await ligne('Son arbre à chat');
+      const v3 = []; let f = null; const t3 = Date.now();
+      while (Date.now() - t3 < 60000) {
+        const v = await img(); if (v !== v3[v3.length - 1]) v3.push(v);
+        if (!f) f = await pg.evaluate(() => { const a = [...document.querySelectorAll('img.objet')].find(e => e.etapes); return a ? a.etapes : null; });
+        if (v3.some(w => w.startsWith('arbre-')) && v.startsWith('-') && !v.includes('caché')) break;
+        await pg.waitForTimeout(40);
+      }
+      if (!f) { fautes.push(n + ' : étapes non lues'); continue; }
+      combos.add(JSON.stringify(f));
+      const vu = re => v3.some(w => re.test(w));
+      const attendu = { griffes: /^arbre-griffe/, jouet: /^arbre-jouet/, toilette: /^arbre-toilette/, dort: /^arbre-dort/ };
+      for (const [e, re] of Object.entries(attendu)) if (vu(re) !== !!f[e]) fautes.push(`${n} : ${e} ${f[e] ? 'tiré mais pas vu' : 'vu sans être tiré'}`);
+      if (!vu(/^arbre-plateau/)) fautes.push(n + ' : pas passé par le plateau');
+      if (!f.regarde && !f.toilette && !f.dort) fautes.push(n + ' : rien dans le panier');
+      if (!vu(/^arbre-vide \| naturel-bond/) || !/^- \| naturel-/.test(v3[v3.length - 1])) fautes.push(n + ' : pas redescendu ' + v3[v3.length - 1]);
+      if (v3.filter(w => /arbre-(griffe|plateau|jouet|regarde|toilette|dort)/.test(w)).some(w => !w.endsWith('caché'))) fautes.push(n + ' : deux Ramsès');
+      console.log('  scène', n + 1, Object.entries(f).filter(([, b]) => !b).map(([e]) => 'sans ' + e).join(', ') || 'complète');
+    }
+    await pg.evaluate(() => { delete window.arbreDodoMs; });
+    ok(!fautes.length && combos.size >= 2, `arbre : étapes sautées au hasard, ${combos.size} déroulés différents sur 6 ` + fautes.join(' ; ')); }
 
   // 4. Lancer la souris : il la rapporte (rappel), on la lance, il court la chercher, bondit, la promène, lui saute dessus
   await pg.waitForTimeout(3000);
