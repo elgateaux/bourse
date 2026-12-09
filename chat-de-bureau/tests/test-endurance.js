@@ -9,7 +9,7 @@ const MIN = +process.argv[2] || 10;
   const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', '--js-flags=--expose-gc'] });
   let pg = await app.firstWindow();
   // fichiers sondés exprès (dessins attendus) : leur absence est normale
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png/;
   const err = [];
   const suivre = p => { p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SONDE.test(m.location().url || '') && !/Electron Security Warning/.test(m.text())) err.push(m.type() + ': ' + m.text() + ' ' + (m.location().url || '')); }); p.on('pageerror', e => err.push(String(e))); };
   suivre(pg);

@@ -27,10 +27,10 @@ html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta htt
 # 2. textes : plus d'autorisations à accepter ni d'application Claude
 rep('''<p id="configTxt">Le chat va s'installer dans le coin de votre écran. Windows vous demandera d'autoriser la fenêtre flottante, l'icône près de l'horloge et le raccourci <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd>.</p>
   <button id="activer" class="btn" type="button">Installer le chat sur le bureau</button>''',
-    '''<p id="configTxt">Le chat attend dans cette fenêtre de réglages. Touchez le bouton pour le remettre dans le coin de votre écran ; fermer cette fenêtre le remet aussi sur le bureau.</p>
-  <button id="activer" class="btn" type="button">Remettre le chat sur le bureau</button>''')
-rep("""bt.textContent = R.mode === 'bureau' || msg ? 'Remettre le chat sur le bureau' : 'Installer le chat sur le bureau';""",
-    """bt.textContent = 'Remettre le chat sur le bureau';""")
+    '''<p id="configTxt">Ramsès reste sur votre bureau pendant que vous réglez tout ici. Le bouton le remet dans son coin, s'il s'est perdu, et ferme cette fenêtre.</p>
+  <button id="activer" class="btn" type="button">Remettre Ramsès sur le bureau</button>''')
+rep("""bt.textContent = R.mode === 'bureau' || msg ? 'Remettre Ramsès sur le bureau' : 'Installer le chat sur le bureau';""",
+    """bt.textContent = 'Remettre Ramsès sur le bureau';""")
 rep("""$('#installer').innerHTML = '<p>Vous êtes dans l\\'application installée.</p>';""",
     """$('#installer').innerHTML = '<p>Application Windows autonome : ni compte, ni connexion Internet.</p>';""")
 rep("""zone.innerHTML = '<p>Pour l\\'installer, ouvrez cette page dans l\\'application Claude pour Windows.</p>';""",
@@ -44,7 +44,8 @@ html = html[:debut] + '''<section class="bloc vitrine" aria-labelledby="t-inst">
   <ol class="etapes">
     <li>Le chat vit dans le coin droit de l'écran, juste au-dessus de la barre des tâches. Les clics passent au travers, sauf sur lui.</li>
     <li>Clic droit sur le chat, ou sur son icône près de l'horloge : tenue, taille, place, sieste, cache-cache, partie de poisson doré, petites phrases, rappel de pause. <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>C</kbd> le masque ou le fait revenir.</li>
-    <li>Dans le même menu : « Mes phrases » pour ajouter vos clins d'œil, « Lancer au démarrage de Windows » pour qu'il revienne à chaque allumage, et « Quitter » pour le fermer.</li>
+    <li>Dans le même menu : « Remettre Ramsès sur le bureau » si vous ne le voyez plus, « Mes phrases » pour ajouter vos clins d'œil, « Lancer au démarrage de Windows » pour qu'il revienne à chaque allumage, et « Quitter » pour le fermer.</li>
+    <li>Les réglages s'ouvrent dans leur propre fenêtre : Ramsès reste sur le bureau. Vous pouvez le porter partout sur l'écran ; lâché, il retombe toujours sur ses pattes, au-dessus de la barre des tâches.</li>
   </ol>
   <p class="note">L'application ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran, et elle n'utilise pas Internet. Vos réglages restent sur ce PC.</p>
 </section>''' + html[fin:]

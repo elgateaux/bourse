@@ -29,6 +29,8 @@ const raccourcis = new Map();
 ipcRenderer.on('raccourci', (e, acc) => { const f = raccourcis.get(acc); if (f) f(); });
 // Résolution ou écran changés : la page recalcule sa place au prochain passage (elle le fait aussi toutes les 30 s).
 ipcRenderer.on('ecran:change', () => window.dispatchEvent(new Event('resize')));
+// « Remettre Ramsès sur le bureau » (menu près de l'horloge, réglages, relance de l'application)
+ipcRenderer.on('chat:retour', () => window.dispatchEvent(new Event('chat-retour')));
 
 const D = {
   window: {
@@ -36,8 +38,11 @@ const D = {
     setOptions: o => appel('fenetre:setOptions', o),
     setIgnoreMouseEvents: (ignorer, opts) => appel('fenetre:ignorer', ignorer, opts ? { forward: !!opts.forward } : undefined),
     getBounds: () => appel('fenetre:bornes'),
-    setBounds: b => appel('fenetre:setBornes', { x: b.x, y: b.y, width: b.width, height: b.height }),
-    place: o => appel('fenetre:placer', { width: o && o.width, height: o && o.height })
+    setBounds: b => appel('fenetre:setBornes', { x: b.x, y: b.y, width: b.width, height: b.height, temp: !!b.temp }),
+    place: o => appel('fenetre:placer', { width: o && o.width, height: o && o.height }),
+    // 2.0 : les réglages s'ouvrent dans une fenêtre à part ; « retour » remet Ramsès dans son coin et les ferme
+    reglages: () => appel('fenetre:reglages'),
+    retour: () => appel('fenetre:retour')
   },
   screen: {
     getAllDisplays: () => appel('ecran:tous'),

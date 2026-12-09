@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chat de bureau</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "menu-bar", "shortcuts"]}</script>
-<script>try{if(JSON.parse(localStorage.getItem('chat-bureau')||'{}').mode==='bureau')document.documentElement.classList.add('attente')}catch(e){}</script>
+<script>try{if((JSON.parse(localStorage.getItem('chat-bureau')||'{}').mode==='bureau'||location.protocol==='chat:')&&location.search.indexOf('role=reglages')<0)document.documentElement.classList.add('attente')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
@@ -148,9 +148,10 @@ html.bureau #scene{bottom:0}
 .reflet{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,110,210,.6) 40%,rgba(110,230,255,.6) 50%,rgba(255,245,120,.6) 60%,transparent 70%) 0 0/300% 100%;-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:screen;animation:holo 3.4s linear infinite}
 .txt .reflet{border-radius:inherit}
 @keyframes holo{from{background-position:0% 0}to{background-position:100% 0}}
-.colle{position:absolute;width:0;height:0;z-index:4}
-.colle>.in{position:absolute;left:0;bottom:0;transform:translate(-50%,50%);cursor:pointer;pointer-events:auto}
-.colle .nv{position:absolute;right:-12px;top:-12px;padding:2px 6px;border-radius:999px;background:#d9472f;color:#fff;font:800 10px/1.2 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+/* 2.0 : les stickers posés par terre près de son coin, en attendant qu'on les range dans l'album */
+.objet.parterre{filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+.objet.parterre.neuf{animation:lueur 2.6s ease-in-out infinite}
+@keyframes lueur{50%{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 2px #ffd34d)}}
 .paquet{position:absolute;bottom:0;aspect-ratio:279/301;translate:-50% 0;pointer-events:none;z-index:6}
 .paquet>*{position:absolute;display:block}
 .paquet .boite{left:15%;width:70%;bottom:1%;height:32%;border:2px solid #2b1a0c;border-radius:3px;background:radial-gradient(circle,#fff 0 22%,transparent 26%) 0 0/16px 16px,#f39bb2;box-shadow:inset 0 -7px 0 rgba(120,20,60,.12)}
@@ -300,7 +301,7 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
     <label><input type="radio" name="phrases" value="jamais"> Jamais</label>
   </div>
   <h3 class="reg" id="t-cats">Les clins d'œil</h3>
-  <p class="aide">Chaque thème a ses phrases, et parfois sa petite scène&#8239;: le dé pour les jeux, la pile de mangas, le mini-haltère, la fusée, la guirlande de Noël.</p>
+  <p class="aide">Chaque thème a ses phrases, et parfois sa petite scène&#8239;: le dé pour les jeux, le mini-haltère, la fusée. Le sapin et sa guirlande (en décembre) sont décochés au départ.</p>
   <div class="choix" id="cats" role="group" aria-labelledby="t-cats"></div>
   <p class="note" id="phrasesNote">Pour ajouter une phrase&#8239;: le tableau <code>PHRASES</code> de <code>page/index.html</code>, une ligne par phrase (voir le README).</p>
 </section>
@@ -408,6 +409,10 @@ const TAILLES = { petit: .42, moyen: .58, grand: .78 };
 const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 };
 
 const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
+/* 2.0 : dans l'application Windows, les réglages ont leur propre fenêtre (?role=reglages) ; celle du chat reste sur le bureau.
+   APERCU : la fenêtre de réglages, dont le chat n'est qu'un aperçu (pas de paquet, de trouvaille, de lettre ni de rappel). */
+const ROLE = new URLSearchParams(location.search).get('role') || '';
+const APERCU = ROLE === 'reglages';
 const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true, rythme: 'calme', pour: 'lilou', phrases: 'rares' }, lire());
 if (!NOMS[R.tenue]) R.tenue = 'naturel';
 let porte = R.tenue, habillage = false;   // tenue portée à l'écran ; il ne la change que hors de l'écran
@@ -420,7 +425,9 @@ function charge(id) {
 }
 /* Images ajoutées après coup (dessins de Lilou) : prises si le fichier est là, sinon l'ancienne image sert de secours. */
 const NEUVES = ['naturel-dort-rond', 'naturel-porte', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
-  'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier'];
+  'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier',
+  // 2.0 : l'arbre à chat (le chat est dessiné dans « regarde » et « dort »), le saut, et l'escalade du poteau quand ses dessins arriveront
+  'arbre-vide', 'arbre-regarde', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-grimpe-1', 'naturel-grimpe-2'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
 /* Dessins à l'essai : Lilou n'a pas encore tranché. Chacun se règle dans la fenêtre de réglages, section « Les dessins à l'essai »
@@ -429,7 +436,7 @@ const CROISSANT = .25;
 let voir = null;   // bouton « Voir » des réglages : montre le dessin même s'il est désactivé
 const essai = id => !!R[id] || voir === id;
 /* Poses du chat au naturel qui n'existent que si leur dessin est arrivé ; dessinées tournées vers la droite, comme la marche */
-const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2'];
+const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2', 'saut-prepare', 'saut-monte', 'grimpe-1', 'grimpe-2'];
 const aPose = p => porte === 'naturel' && (!p.startsWith('petrit') || essai('petrir')) && !!neuve(`naturel-${p}`);
 /* Les mêmes, dessinées de face comme « assis » : jamais retournées */
 const DE_FACE = ['baille', 'petrit-1', 'petrit-2'];
@@ -472,7 +479,7 @@ let zig = [], sz = 0, coolH = 0, coolP = 0, coolB = 0;   // chasse au pointeur, 
 let variante = '', yeuxClos = false, lent = false, seq = null, prochainCligne = 0;
 let vitPas = 1, phase = 0, tPas = 0;   // cadence du cycle de marche
 let forceFlip = null;                  // pendant certaines actions : de quel côté il tourne « coucou » et « pain »
-let hausse = 0;                        // perché (sur la pile de mangas) : sa hauteur au-dessus de la barre, en px
+let hausse = 0;                        // perché : sa hauteur au-dessus de la barre, en px
 /* Visiteurs (oiseau, souris) : très rares, au moins 40 minutes d'écart, 3 heures en moyenne */
 const tirage = () => (40 - Math.log(1 - Math.random()) * 150) * 60e3;
 let prochainVisiteur = performance.now() + tirage();
@@ -482,7 +489,15 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const u = v => v * k / .58;
 const nat = () => porte === 'naturel';
 const nuit = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
-const clampX = v => Math.max(u(70), Math.min(W - u(70), v));
+/* 2.0 : la fenêtre du bureau peut s'agrandir (porté, souris lancée, arbre à chat) ; sa vie reste dans la bande, son coin.
+   ox : bord gauche (écran) pour lequel les positions sont calculées ; BANDE : la bande, en coordonnées d'écran. */
+let ox = 0, BANDE = { x: 0, y: 0, width: 0, height: 0 };
+const DECALES = new Set();   // ce qui se déplace tout seul (la souris lancée) : prévenu quand la fenêtre agrandie décale la scène
+let redimT = -1e9;   // la fenêtre vient de changer de taille : Chromium envoie alors un faux « bouton relâché », à ignorer
+const gaucheB = () => (bureau && BANDE.width ? BANDE.x - ox : 0);
+const droiteB = () => (bureau && BANDE.width ? BANDE.x - ox + BANDE.width : W);
+const clampX = v => Math.max(gaucheB() + u(70), Math.min(droiteB() - u(70), v));
+const dansBande = v => v >= gaucheB() + u(60) && v <= droiteB() - u(60);
 const hauteur = () => L[vis].offsetHeight || u(200);
 const dire = t => { cap.textContent = t; };
 const anim = (el, kf, ms, easing = 'ease-out') => RM ? Promise.resolve() : el.animate(kf, { duration: ms, easing }).finished.catch(() => {});
@@ -493,10 +508,12 @@ function geo() {
   const r = scene.getBoundingClientRect(), ancien = W;
   W = r.width; H = r.height;
   k = bureau ? (TAILLES[R.taille] || .58) : Math.max(.42, Math.min(.66, W / 1500));
-  if (ancien && pose) x = Math.max(0, Math.min(W, x * W / ancien));
-  if (pose) setImg(L[vis], pose);
+  if (ancien && pose && !bureau) x = Math.max(0, Math.min(W, x * W / ancien));   // au bureau, les bords bougent : voir decaler()
+  // porté, il garde ses yeux ronds (ou mi-clos) quand la fenêtre change de taille
+  if (pose) setImg(L[vis], drag && drag.actif && pose === 'assis' ? (!nat() ? 'marche' : neuve('naturel-porte') ? 'porte' : 'assis-' + (drag.yeux || 'surpris')) : pose);
   OBJ.forEach(e => { if (e.w0) e.style.width = e.w0 * k + 'px'; });
   placer();
+  if (ancien !== W) majParTerre();   // les stickers par terre gardent leur place près de son coin
 }
 const placer = () => { chat.style.left = x + 'px'; };
 function setImg(el, p) {
@@ -785,7 +802,7 @@ const ACTS = [
   // 1.8 : le poisson doré, et les clins d'œil (theme : coupé avec son thème dans « Ses petites phrases »)
   { id: 'poisson', w: .8, ou: 'here' },
   { id: 'de', w: .7, ou: 'here', theme: 'jeux' },
-  { id: 'mangas', w: .6, ou: 'here', theme: 'mangas' },
+  { id: 'arbre', w: .8, nat: 1, ou: 'home' },   // 2.0 : son arbre à chat, à la place de la pile de mangas
   { id: 'haltere', w: .6, ou: 'here', theme: 'sport' },
   { id: 'fusee', w: .5, ou: 'here', theme: 'bourse' }
 ];
@@ -801,17 +818,18 @@ const rythme = () => RYTHMES[R.rythme] || RYTHMES.calme;
 const CALMES = new Set(['assis', 'pain', 'dort', 'tour', 'toilette', 'ecran']);
 let prochaineScene = performance.now() + 60e3;
 const MARCHE = { any: 'Il se promène.', home: 'Il retourne dans son coin.', loin: 'Il part faire un tour.' };
-const homeX = () => bureau && R.zone === 'gauche' ? u(110) : W - u(bureau && R.zone === 'bas' ? 180 : 110);
+const homeX = () => bureau && R.zone === 'gauche' ? gaucheB() + u(110) : droiteB() - u(bureau && R.zone === 'bas' ? 180 : 110);
 function cible(ou) {
-  if (ou === 'here') return x;
+  if (ou === 'here') return clampX(x);
   if (ou === 'home') return clampX(homeX() + (Math.random() - .5) * u(60));
+  const g = gaucheB(), l = droiteB() - g;
   let t, n = 0;
-  do { t = W * (.1 + Math.random() * .8); } while (Math.abs(t - x) < (ou === 'loin' ? W * .3 : u(90)) && n++ < 10);
+  do { t = g + l * (.1 + Math.random() * .8); } while (Math.abs(t - x) < (ou === 'loin' ? l * .3 : u(90)) && n++ < 10);
   return clampX(t);
 }
 function choisir() {
   const actif = performance.now() - dernierMvt < 20000;
-  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')) && (!a.theme || theme(a.theme)));
+  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'arbre' || arbrePret()) && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')) && (!a.theme || theme(a.theme)));
   const hu = humeur(), boost = a => (BOOST[hu].includes(a.id) ? (hu === 'affame' ? 4 : 2) : 1);
   const poids = a => a.w * boost(a) * (nuit() ? (a.id === 'dort' ? 3 : a.id === 'piquer' ? 2 : a.id === 'folie' ? .5 : 1) : 1);
   // pas de nouvelle scène avant prochaineScene : il se repose
@@ -834,11 +852,13 @@ async function marcher(tx, g, vit = 1) {
   if (g !== gen) return false;
   if (RM) { x = tx; placer(); return true; }
   return new Promise(res => {
-    let t0 = performance.now();
+    let t0 = performance.now(), fige = 0;
     const pas = now => {
       if (g !== gen) return res(false);
       const dt = Math.min(64, now - t0), v = (CYCLE[porte] ? CYCLE[porte].v : 110) * k * vit * dt / 1000;
       t0 = now;
+      // 2.0 : jamais de glissade pattes figées : si une autre pose ou une transition restée en plan l'a figé, il remarche
+      if (pose !== 'marche' || trans) { fige = fige || now; if (now - fige > 450) { arret(); trans = false; pose = 'marche'; vitPas = vit; setImg(L[vis], 'marche'); respire(); fige = 0; } } else fige = 0;
       if (Math.abs(tx - x) <= v) { x = tx; placer(); return res(true); }
       x += dir * v; placer();
       requestAnimationFrame(pas);
@@ -848,6 +868,8 @@ async function marcher(tx, g, vit = 1) {
 }
 async function agir(a, g) {
   dernier = a.id; action = 'marche';
+  // 2.0 : hors de sa bande (lâché loin, fenêtre agrandie), il rentre d'abord dans son coin
+  if (bureau && !dansBande(x)) { dire(MARCHE.home); if (!await marcher(clampX(x), g, Math.abs(clampX(x) - x) > u(500) ? 2 : 1.2)) return; }
   if (a.id === 'cache') return cacheCache(g);
   if (a.id === 'papier') { await papier(g); if (g === gen) jouetVu('papier'); return; }
   if (a.id === 'sourisJouet') { await sourisJouet(g); if (g === gen) jouetVu(derniereSouris.endsWith('rose') ? 'rose' : 'verte'); return; }
@@ -865,7 +887,7 @@ async function agir(a, g) {
   if (a.id === 'soleil') return soleil(g);
   if (a.id === 'poisson') return poisson(g);
   if (a.id === 'de') return de(g);
-  if (a.id === 'mangas') return mangas(g);
+  if (a.id === 'arbre') return arbre(g);
   if (a.id === 'haltere') return haltere(g);
   if (a.id === 'fusee') return fusee(g);
   if (a.id === 'bailler') { if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; } await bailler(g); action = 'assis'; return void await attendre(1500, g); }
@@ -1438,7 +1460,12 @@ function objet(nom, z, w0, { clic = false, temp = true } = {}) {
   return e;
 }
 function oter(e, ms = 400) { OBJ.delete(e); if (e.isConnected) anim(e, [{ opacity: 1 }, { opacity: 0 }], ms).then(() => e.remove()); }
-function ranger() { OBJ.forEach(e => { if (e.temp) oter(e, 250); }); hausse = 0; chat.style.visibility = ''; bouche.hidden = true; peek.classList.remove('mi'); }
+function ranger() {
+  OBJ.forEach(e => { if (e.temp) oter(e, 250); }); hausse = 0; chat.style.visibility = ''; bouche.hidden = true; peek.classList.remove('mi');
+  if (parTerre().some(o => o.p)) { parTerre().forEach(o => delete o.p); sauver(); }   // un paquet interrompu : ses stickers sont déjà par terre
+  const js = jeuSouris.el; if (js && js.style.visibility === 'hidden') { js.style.visibility = ''; js.style.left = x + 'px'; js.style.bottom = '0px'; }   // la souris qu'il tenait retombe
+  majParTerre();
+}
 const regarder = e => e.style.scale === '-1 1' ? -1 : 1;
 /* Déplace un objet de x0 à x1 à v px/s, en alternant ses images ; hFn(t) : hauteur au-dessus de la barre */
 function courir(e, x0, x1, v, g, images, msImage = 100, hFn = null) {
@@ -2230,51 +2257,115 @@ async function de(g) {
   await clignerLent(g); if (g !== gen) return;
   action = 'assis'; await attendre(1200, g);
 }
-/* ---------- La pile de mangas (thème mangas) : il saute dessus et s'y endort, puis redescend d'un bond ---------- */
-async function mangas(g) {
-  action = 'mangas';
+/* ---------- 2.0 : l'arbre à chat (dessins de Lilou), toujours dans son coin, à la place de la pile de mangas ----------
+   L'arbre apparaît (« arbre-vide ») ; Ramsès s'accroupit au pied (« saut-prepare »), bondit en arc jusqu'au panier du haut
+   (« saut-monte »), regarde un moment (« arbre-regarde », le chat est dessiné dedans) puis s'endort (« arbre-dort ») ;
+   pour redescendre, un bond (« naturel-bond »), et l'arbre s'en va. Les positions du saut sont celles de l'aperçu animé
+   de Lilou, à la même échelle que les dessins : coin haut-gauche de « saut-monte » (300 × 226), l'arbre (314 × 681)
+   posé en (329, 140), le sol en y = 821, une image toutes les 50 ms.
+   Quand « naturel-grimpe-1 » et « naturel-grimpe-2 » arriveront dans img/, il passera par le plateau du milieu et
+   grimpera le poteau en alternant les deux dessins (voir grimper()). */
+const ARBRE = { w: 314, h: 681, panier: 118, fondPanier: 190, plateau: 368, poteau: 117 };
+// [centre x depuis le bord gauche de l'arbre, bas au-dessus du sol], en px du dessin
+const SAUT = [[44, 496], [76, 404], [107, 319], [135, 242], [161, 175], [186, 119], [208, 74], [227, 41], [244, 18], [258, 7], [268, 7], [273, 19]].map(([l, t]) => [l - 329 + 150, 455 - (t - 140)]);
+const PREPARE = 10 - 329 + 301 / 2;   // centre de « saut-prepare », accroupi au pied de l'arbre, face au panier
+const HAUT_SAUT = 140;                // le saut passe jusqu'à 133 px du dessin au-dessus de l'arbre
+const arbrePret = () => ['arbre-vide', 'arbre-regarde', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-bond'].every(n => neuve(n));
+let arbreEl = null;
+async function arbre(g) {
+  action = 'arbre';
+  if (!arbrePret() || !nat()) return;
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  const s = x > W / 2 ? -1 : 1, w0 = 200, px = clampX(x + s * u(200));
-  const pile = objet('mangas', 4, w0);
-  pile.style.left = px + 'px';
-  dire('Une pile de mangas traîne sur le bureau.');
-  await anim(pile, [{ opacity: 0, translate: `0 ${-u(30)}px` }, { opacity: 1, translate: '0 0' }], 450, 'ease-in'); if (g !== gen) return;
-  [-1, 1].forEach(c => coller('pous', px + c * w0 * k * .4, 0, { '--dx': c * 22 + 'px' }));
+  // la fenêtre s'agrandit vers le haut : l'arbre entier, et le saut qui passe au-dessus du panier
+  await etendre('haut', (ARBRE.h + HAUT_SAUT) * k + u(16)); if (g !== gen) return;
+  // dans son coin, le panier tourné vers l'écran (à gauche, l'arbre est retourné) ; ax : x du dessin → x de la scène
+  const s = bureau && R.zone === 'gauche' ? -1 : 1, aw = ARBRE.w * k;
+  const t0 = s > 0 ? droiteB() - u(6) - aw : gaucheB() + u(6) + aw, ax = X => t0 + s * X * k;
+  const arb = objet('arbre-vide', 3, ARBRE.w); arbreEl = arb;
+  arb.style.left = t0 + s * aw / 2 + 'px'; if (s < 0) arb.style.scale = '-1 1';
+  dire('Son arbre à chat apparaît dans son coin.');
+  await anim(arb, [{ opacity: 0, translate: `0 ${-u(24)}px` }, { opacity: 1, translate: '0 0' }], 500, 'ease-in'); if (g !== gen) return;
+  [-1, 1].forEach(c => coller('pous', t0 + s * aw / 2 + c * aw * .4, 0, { '--dx': c * 22 + 'px' }));
   dir = s; bulle('!', 800);
-  if (!await attendre(1300, g)) return;
-  const tx = clampX(px - s * u(150));
-  if (Math.abs(tx - x) > u(10)) { dire('Il s\'approche…'); if (!await marcher(tx, g)) return; }
+  if (!await attendre(1000, g)) return;
+  // il se place au pied de l'arbre, tourné vers le panier
+  const xp = ax(PREPARE);
+  if (Math.abs(xp - x) > u(8)) { dire('Il s\'approche de son arbre…'); if (!await marcher(xp, g)) return; }
   dir = s; await poser('assis', 'arreter'); if (g !== gen) return;
   if (!await attendre(600, g)) return;
-  // il se tasse et saute sur la pile
-  const ph = w0 * k * 13 / 16 - u(2);
-  dire('Hop, sur la pile !');
-  await sauter(px - x, ph, 560, ph + u(50));
-  if (g !== gen) return;
-  x = px; placer(); hausse = ph; mv.style.transform = `translateY(${-ph}px)`;
-  pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
-  anim(fx, [S(1.15, .85), S(.97, 1.03), S(1, 1)], 300);
-  dire('Il s\'installe sur la pile de mangas.');
-  if (!await attendre(1300, g)) return;
-  await sendormir(nat() ? pick(['boule', 'allonge']) : 'dort', g); if (g !== gen) return;
-  action = 'mangas'; effet('zzz'); dire('Il fait la sieste sur la pile de mangas : le meilleur marque-page.');
-  if (!await attendre(rnd([20, 35]) * 1000 * rythme().repos, g)) return;
-  clearInterval(fxT); fxT = 0;
-  await poser('assis'); if (g !== gen) return;
-  debloquer('mangas', 1200);
+  // accroupi (900 ms, comme dans l'aperçu), puis le saut en arc jusqu'au panier du haut
+  dire('Il s\'accroupit, les yeux sur le panier…');
+  await poser('saut-prepare', 'installer'); if (g !== gen) return;
   if (!await attendre(900, g)) return;
-  // il redescend d'un bond
-  const xl = clampX(px + s * u(140));
-  dir = xl > x ? 1 : -1;
-  await sauter(xl - x, 0, 520, ph + u(30), ph);
+  if (aPose('grimpe-1') && aPose('grimpe-2')) { if (!await grimper(ax, s, g)) return; }
+  else {
+    dire('Hop, tout là-haut !');
+    trans = true; br.className = '';
+    setImg(L[vis], 'saut-monte');
+    const a = tenir(mv, SAUT.map(([cx, b]) => ({ transform: `translate(${ax(cx) - x}px,${-b * k}px)` })), 600, 'linear');
+    if (a) await a.finished.catch(() => {});
+    if (g !== gen) return;
+  }
+  // dans le panier : le chat est dessiné dans l'arbre
+  chat.style.visibility = 'hidden'; arret(); mv.style.transform = ''; trans = false;
+  arb.src = neuve('arbre-regarde').src;
+  x = ax(ARBRE.panier); placer(); hausse = (ARBRE.h - ARBRE.fondPanier) * k; pose = 'assis';
+  let reveil = false;
+  arb.classList.add('clic'); arb.onclick = e => { e.stopPropagation(); reveil = true; };
+  dire('Il s\'installe dans le panier, tout en haut, et regarde autour de lui.');
+  if (!await attendre(rnd([3500, 6000]), g, () => reveil)) return;
+  if (!reveil) {
+    arb.src = neuve('arbre-dort').src; pose = 'boule';   // pour le compteur de sieste
+    dire('Il s\'endort dans son panier, tout là-haut.'); effet('zzz');
+    const ms = rnd([90, 240]) * 1000 * rythme().repos / 3, t1 = performance.now();
+    if (!await attendre(ms, g, () => reveil)) return;
+    finEffets();
+    if (performance.now() - t1 > 60e3) debloquer('arbre', 2500);
+    arb.src = neuve('arbre-regarde').src; pose = 'assis';
+    if (reveil) { bulle('?', 1100); dire('Réveillé, il regarde en bas.'); amitie(.2); } else dire('Il se réveille et regarde en bas.');
+    if (!await attendre(1800, g)) return;
+  } else { bulle('Mrrp ?', 1100); if (!await attendre(1400, g)) return; }
+  // il redescend d'un bond, de l'autre côté, et l'arbre s'en va
+  arb.onclick = null; arb.classList.remove('clic');
+  const h0 = (ARBRE.h - ARBRE.fondPanier) * k, xl = clampX(ax(-170));
+  arb.src = neuve('arbre-vide').src;
+  dir = -s; hausse = 0; trans = true; br.className = '';
+  setImg(L[vis], 'bond'); mv.style.transform = `translate(0,${-h0}px)`; chat.style.visibility = '';
+  dire('Il redescend d\'un bond.');
+  await Promise.all([
+    anim(mv, [{ transform: `translate(0,${-h0}px)` }, { transform: `translate(${(xl - x) * .4}px,${-(h0 + u(34))}px)`, offset: .3 }, { transform: `translate(${xl - x}px,0)` }], 640, 'ease-in'),
+    anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-6 * dir}deg)`, offset: .3 }, { transform: `rotate(${12 * dir}deg)` }], 640)
+  ]);
+  mv.style.transform = ''; x = xl; placer();
   if (g !== gen) return;
-  hausse = 0; x = xl; placer(); pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+  pose = 'pain'; trans = false; setImg(L[vis], 'pain'); poussiere(); respire();
   anim(fx, [S(1.22, .78), S(.96, 1.04), S(1, 1)], 300);
-  finEffets();
-  if (!await attendre(500, g)) return;
+  oter(arb, 800); arbreEl = null;
+  if (!await attendre(600, g)) return;
   await poser('assis'); if (g !== gen) return;
-  oter(pile, 800);
+  await etendre(''); if (g !== gen) return;
   action = 'assis'; await attendre(1500, g);
+}
+/* Plus tard (dessins « naturel-grimpe-1 » et « -2 ») : un saut jusqu'au plateau du milieu, puis il grimpe le poteau
+   en alternant les deux dessins, jusqu'au panier. Renvoie false si on l'interrompt. */
+async function grimper(ax, s, g) {
+  dire('Hop, sur le plateau du milieu !');
+  trans = true; br.className = '';
+  const xa = ax(ARBRE.poteau), b1 = (ARBRE.h - ARBRE.plateau) * k;
+  setImg(L[vis], 'saut-monte');
+  const a = tenir(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${(xa - x) * .55}px,${-(b1 + u(50))}px)`, offset: .55 }, { transform: `translate(${xa - x}px,${-b1}px)` }], 480, 'ease-out');
+  if (a) await a.finished.catch(() => {});
+  if (g !== gen) return false;
+  arret(); x = xa; placer(); mv.style.transform = `translateY(${-b1}px)`;
+  dire('Il grimpe le long du poteau…');
+  const im = neuve('naturel-grimpe-1'), b2 = Math.max(b1, (ARBRE.h - ARBRE.fondPanier) * k - im.naturalHeight * k * .55), t1 = performance.now(), ms = 1400;
+  while (performance.now() - t1 < ms) {
+    const t = (performance.now() - t1) / ms;
+    setImg(L[vis], Math.floor(t * 8) % 2 ? 'grimpe-2' : 'grimpe-1');
+    mv.style.transform = `translateY(${-(b1 + (b2 - b1) * t)}px)`;
+    if (!await attendre(16, g)) return false;
+  }
+  return true;
 }
 /* ---------- Le mini-haltère (thème sport) : il essaie de le soulever, renonce, et fait la sieste à côté ---------- */
 async function haltere(g) {
@@ -2355,25 +2446,25 @@ async function fusee(g) {
 }
 async function rappel(g) {
   action = 'rappel';
-  const cote = bureau && R.zone === 'droite' ? 1 : bureau && R.zone === 'gauche' ? -1 : x > W / 2 ? 1 : -1;
+  const cote = coinS();
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
   bulle('Mrrp ?', 1600); dire("Une heure d'activité sans pause : il part chercher quelque chose.");
   if (!await attendre(1200, g)) return;
-  if (!await marcher(cote > 0 ? W + u(110) : -u(110), g, 2)) return;
+  if (!await marcher(cote > 0 ? droiteB() + u(110) : gaucheB() - u(110), g, 2)) return;
   if (!await attendre(1200, g)) return;
+  if (jeuSouris.el && OBJ.has(jeuSouris.el)) { oter(jeuSouris.el, 300); jeuSouris.el = null; }   // une seule souris à la fois
   R.jouet = R.jouet === 'verte' ? 'rose' : 'verte'; sauver();
   const nom = neuve(`jouet-souris-${R.jouet}`) ? `jouet-souris-${R.jouet}` : 'jouet';
   dir = -cote; prendre(nom);
   dire(nom === 'jouet' ? 'Il revient avec son jouet dans la gueule.' : `Il revient avec sa souris ${R.jouet === 'verte' ? 'verte' : 'rose'} dans la gueule.`);
-  if (!await marcher(clampX(cote > 0 ? W - u(200) : u(200)), g, 1.6)) return;
-  // il lâche le jouet devant lui
+  if (!await marcher(clampX(cote > 0 ? droiteB() - u(200) : gaucheB() + u(200)), g, 1.6)) return;
+  // il lâche le jouet devant lui : on peut le lancer (2.0), ou cliquer dessus pour jouer
   const j = lacher(nom, { clic: true, temp: false }), jx = parseFloat(j.style.left);
-  j.onclick = () => reagir(gg => jouer(j, gg));
-  setTimeout(() => { if (OBJ.has(j)) oter(j, 800); }, 3 * 60e3);
+  jouetLancable(j, nom);
   await poser('assis', 'arreter'); if (g !== gen) return;
   if (nat()) { forceFlip = jx > x; await poser('coucou'); if (g !== gen) return; effet('wave'); }
   bulle('Miaou !', 3300);
-  dire("Il vous rapporte son jouet : une heure sans pause, c'est le moment de souffler. Touchez le jouet pour jouer avec lui.");
+  dire("Il vous rapporte son jouet : une heure sans pause, c'est le moment de souffler. Attrapez la souris avec le curseur et lancez-la : il ira la chercher.");
   if (!await attendre(3500, g)) return;
   bulle('Mrrp ?', 2600);
   await attendre(2800, g); finEffets();
@@ -2385,9 +2476,222 @@ async function jouer(j, g) {
   dir = s; forceFlip = s > 0;
   await poser(nat() ? 'coucou' : 'assis'); if (g !== gen) return;
   anim(j, [{ translate: '0 0', rotate: '0deg' }, { translate: `${s * u(14)}px ${-u(36)}px`, rotate: `${s * 180}deg`, offset: .5 }, { translate: '0 0', rotate: `${s * 360}deg` }], 720, 'ease-out');
-  coeurs(4); bulle('Prrr…', 2200); dire('Il joue avec vous : profitez-en pour faire une pause.');
-  if (!await attendre(2400, g)) return;
-  oter(j, 600); finEffets();
+  coeurs(4); bulle('Prrr…', 2200); dire('Il joue avec vous : profitez-en pour faire une pause. Lancez-lui la souris, il ira la chercher.');
+  await attendre(2400, g); finEffets();
+}
+
+/* ----- 2.0 : lancer la souris -----
+   On l'attrape avec le curseur et on la lance : elle part dans la direction et à la vitesse du geste, retombe (gravité),
+   rebondit un peu et glisse jusqu'à s'arrêter sur la ligne du sol. La fenêtre couvre l'écran le temps du lancer.
+   Ramsès court la chercher, s'arrête juste avant, s'accroupit, bondit dessus, la prend dans sa gueule, fait quelques pas,
+   la lâche et lui saute dessus une ou deux fois. Elle reste par terre : on peut la relancer ; sinon elle disparaît. */
+const jeuSouris = { tenue: false, vol: false, el: null, clic: false, st: null, pts: [], aChercher: false };
+const GRAVITE = 2600, VMAX = 4000;
+const OCCUPE = new Set(['arbre', 'cache', 'demo', 'porte']);   // là, il ne la voit pas : elle vole quand même
+function jouetLancable(j, nom) {
+  j.jouet = true; j.nom = nom; j.onclick = null; j.style.touchAction = 'none'; j.style.transformOrigin = '0 50%';
+  jeuSouris.el = j;
+  j.addEventListener('pointerdown', e => saisirJouet(j, e));
+  j.addEventListener('lostpointercapture', () => { if (jeuSouris.tenue && jeuSouris.el === j) jeuSouris.perdu = true; });   // voir le chat porté : on la reprend au mouvement suivant
+  finJouet(j);
+}
+/* Elle disparaît trois minutes après le dernier lancer, si personne n'y touche */
+function finJouet(j) {
+  clearTimeout(j.tFin);
+  j.tFin = setTimeout(() => {
+    if (!OBJ.has(j)) return;
+    if (jeuSouris.tenue || jeuSouris.vol || action === 'lancer') return finJouet(j);
+    oter(j, 800); if (jeuSouris.el === j) jeuSouris.el = null;
+  }, 3 * 60e3);
+}
+const hautJouet = j => j.offsetHeight || 30;
+function saisirJouet(j, e) {
+  if (e.button !== 0 || cache || drag) return;
+  e.preventDefault(); e.stopPropagation();
+  try { j.setPointerCapture(e.pointerId); } catch (err) {}
+  const sr = scene.getBoundingClientRect(), now = performance.now();
+  if (jeuSouris.st) jeuSouris.st.fin = true;   // rattrapée en plein vol
+  j.getAnimations().forEach(a => a.cancel());
+  jeuSouris.tenue = true; jeuSouris.vol = false; jeuSouris.clic = true; jeuSouris.el = j;
+  jeuSouris.x0 = e.clientX; jeuSouris.y0 = e.clientY; jeuSouris.t0 = now;
+  jeuSouris.pts = [{ x: e.clientX - sr.left, b: sr.bottom - e.clientY, t: now }];
+  setIgnore('non'); finJouet(j); activite();
+  if (!OCCUPE.has(action) && !habillage) reagir(g => rapporterJouet(j, g));   // même endormi : ça le réveille
+}
+window.addEventListener('pointermove', e => {
+  if (!jeuSouris.tenue) return;
+  const j = jeuSouris.el;
+  if (!j) return lacherJouet();
+  if (!(e.buttons & 1)) { if (performance.now() - redimT < 500) return; return lacherJouet(); }
+  if (jeuSouris.perdu) { jeuSouris.perdu = false; try { j.setPointerCapture(e.pointerId); } catch (err) {} }
+  const sr = scene.getBoundingClientRect(), now = performance.now();
+  if (jeuSouris.clic && Math.hypot(e.clientX - jeuSouris.x0, e.clientY - jeuSouris.y0) > 6) {
+    jeuSouris.clic = false;
+    etendre('plein');   // la fenêtre couvre l'écran le temps du lancer
+    j.style.zIndex = 9;
+  }
+  if (jeuSouris.clic) return;
+  const px = e.clientX - sr.left, pb = sr.bottom - e.clientY, pts = jeuSouris.pts;
+  pts.push({ x: px, b: pb, t: now });
+  while (pts.length > 2 && now - pts[0].t > 120) pts.shift();
+  const h = hautJouet(j), vx = pts.length > 1 ? (px - pts[0].x) / Math.max(8, now - pts[0].t) * 1000 : 0;
+  j.style.left = Math.max(6, Math.min(W - 6, px)) + 'px';
+  j.style.bottom = Math.max(0, Math.min(H - h, pb - h / 2)) + 'px';
+  j.style.rotate = Math.max(-35, Math.min(35, vx / 40)) + 'deg';   // elle pend et se balance dans le geste
+  if (Math.abs(vx) > 60) j.style.scale = vx < 0 ? '-1 1' : '';
+});
+window.addEventListener('pointerup', () => { if (jeuSouris.tenue) lacherJouet(); });
+window.addEventListener('pointercancel', () => { if (jeuSouris.tenue) lacherJouet(); });
+// la fenêtre qui s'agrandit décale tout : les points du geste et la souris en vol suivent
+DECALES.add(dx => { jeuSouris.pts.forEach(p => { p.x += dx; }); if (jeuSouris.st) jeuSouris.st.x += dx; });
+function lacherJouet() {
+  const j = jeuSouris.el;
+  jeuSouris.tenue = false;
+  if (!j) return;
+  j.style.zIndex = 6;
+  if (jeuSouris.clic) {   // un simple clic : il vient jouer avec, comme avant
+    if (!OCCUPE.has(action)) reagir(g => jouer(j, g));
+    return;
+  }
+  // la vitesse du geste, sur ses derniers instants
+  const pts = jeuSouris.pts, a = pts[0], z = pts[pts.length - 1], dt = Math.max(16, z.t - a.t) / 1000;
+  let vx = pts.length > 1 && performance.now() - z.t < 120 ? (z.x - a.x) / dt : 0, vy = pts.length > 1 && performance.now() - z.t < 120 ? (z.b - a.b) / dt : 0;
+  const v = Math.hypot(vx, vy); if (v > VMAX) { vx *= VMAX / v; vy *= VMAX / v; }
+  stats().lancers = (stats().lancers || 0) + 1; sauver(); amitie(.5); jeuSouris.aChercher = true;
+  voler(j, parseFloat(j.style.left) || 0, parseFloat(j.style.bottom) || 0, vx, vy);
+}
+/* La souris en vol : gravité, rebonds amortis (sol, bords, haut de l'écran), puis elle glisse et s'arrête */
+function voler(j, x0, b0, vx, vy) {
+  const st = jeuSouris.st = { x: x0, b: b0, vx, vy, rot: parseFloat(j.style.rotate) || 0, t: performance.now(), fin: false, sol: false };
+  jeuSouris.vol = true; finJouet(j);
+  const pas = now => {
+    if (st.fin || !j.isConnected) { if (jeuSouris.st === st) { jeuSouris.st = null; jeuSouris.vol = false; } return; }
+    const dt = Math.min(.033, Math.max(0, now - st.t) / 1000); st.t = now;
+    const h = hautJouet(j), w = j.offsetWidth || 50, g0 = GRAVITE;
+    if (st.b > 0 || st.vy > 0) {
+      st.vy -= g0 * dt; st.x += st.vx * dt; st.b += st.vy * dt;
+      st.rot += st.vx * .55 * dt;   // elle tourne sur elle-même en vol
+      if (st.b <= 0) {
+        st.b = 0;
+        if (Math.abs(st.vy) > 170) {   // un petit rebond
+          st.vy = -st.vy * .38; st.vx *= .7;
+          anim(j, [{ scale: `${j.style.scale === '-1 1' ? -1 : 1} 1` }, { scale: `${(j.style.scale === '-1 1' ? -1 : 1) * 1.12} .82` }, { scale: `${j.style.scale === '-1 1' ? -1 : 1} 1` }], 140);
+        } else { st.vy = 0; st.sol = true; }
+      }
+    } else {
+      // au sol : elle glisse, freinée, et se remet à plat
+      st.b = 0; st.vy = 0;
+      const fr = 900 * dt;
+      st.vx = Math.abs(st.vx) <= fr ? 0 : st.vx - Math.sign(st.vx) * fr;
+      st.x += st.vx * dt;
+      st.rot = ((st.rot % 360) + 540) % 360 - 180; st.rot *= Math.exp(-14 * dt);
+    }
+    // les bords et le haut de l'écran : elle rebondit dessus
+    const gx = w / 2 + 4, dx = W - w / 2 - 4;
+    if (st.x < gx) { st.x = gx; st.vx = Math.abs(st.vx) * .5; }
+    if (st.x > dx) { st.x = dx; st.vx = -Math.abs(st.vx) * .5; }
+    if (st.b > H - h) { st.b = H - h; st.vy = -Math.abs(st.vy) * .3; }
+    j.style.left = st.x + 'px'; j.style.bottom = st.b + 'px'; j.style.rotate = st.rot + 'deg';
+    if (Math.abs(st.vx) > 40) j.style.scale = st.vx < 0 ? '-1 1' : '';
+    if (st.b === 0 && st.vy === 0 && Math.abs(st.vx) < 6 && Math.abs(st.rot) < 1.5) {
+      j.style.rotate = '0deg'; j.style.bottom = '0px';
+      jeuSouris.st = null; jeuSouris.vol = false;
+      return;
+    }
+    requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+/* Ramsès va la chercher */
+async function rapporterJouet(j, g) {
+  action = 'lancer'; extGen = g;
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  // il la suit des yeux tant qu'on la tient ou qu'elle vole
+  let vu = false;
+  while (jeuSouris.tenue || jeuSouris.vol) {
+    const jx = parseFloat(j.style.left) || x;
+    if (!jeuSouris.clic && !vu) { vu = true; bulle('!', 900); if (nat() && pose === 'assis') { await poser('tete'); if (g !== gen) return; } }
+    if (Math.abs(jx - x) > u(20)) dir = jx > x ? 1 : -1;
+    if (!await attendre(70, g)) return;
+  }
+  if (!OBJ.has(j)) return;
+  if (jeuSouris.clic) return;   // un simple clic : lacherJouet a lancé « jouer »
+  dire('Il fonce chercher sa souris !');
+  const jx = parseFloat(j.style.left), s = jx > x ? 1 : -1;
+  // ses pattes avant tombent sur la souris : il s'arrête juste avant, à une longueur de bond
+  const avant = ((BOUCHE[porte] || [250])[0] - (imgDe('marche')?.naturalWidth || 250) / 2) * k;
+  const lx = Math.max(u(40), Math.min(W - u(40), jx - s * avant));
+  const tx = Math.max(u(40), Math.min(W - u(40), lx - s * u(120)));
+  if (Math.abs(tx - x) > u(8)) {
+    const ok = aPose('course-1') && aPose('course-2') ? await galoper(tx, g) : await marcher(tx, g, 2.3);   // en attendant le dessin de la course : le pas rapide
+    if (!ok) return;
+  }
+  if (jeuSouris.tenue || jeuSouris.vol) return rapporterJouet(j, g);   // relancée entre-temps
+  dir = s; forceFlip = s > 0;
+  await poser(aPose('attaque') ? 'attaque' : 'pain', 'installer'); if (g !== gen) return;
+  for (let i = 0; i < 2; i++) {   // l'arrière-train qui frétille
+    await anim(fx, [0, 1, -1, 1, -1, 0].map(v => ({ rotate: `${v * s * 1.6}deg` })), 400, 'linear');
+    if (!await attendre(i ? 220 : 420, g)) return;
+  }
+  if (jeuSouris.tenue || jeuSouris.vol) { forceFlip = null; return rapporterJouet(j, g); }
+  dire('Il bondit dessus !');
+  const jx2 = parseFloat(j.style.left), lx2 = Math.max(u(40), Math.min(W - u(40), jx2 - s * avant));
+  await sauter(lx2 - x, 0, 420, u(55));
+  x = lx2; placer();
+  if (g !== gen) return;
+  pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+  anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
+  trembler(j, 300);
+  if (!await attendre(650, g)) return;
+  // il la prend dans sa gueule et fait quelques pas, fier de lui (vers son coin s'il l'a attrapée loin)
+  if (jeuSouris.tenue || jeuSouris.vol) { forceFlip = null; return rapporterJouet(j, g); }
+  j.style.visibility = 'hidden'; forceFlip = null; jeuSouris.aChercher = false;
+  await poser('marche', 'net'); prendre(j.nom || 'jouet');
+  if (g !== gen) { j.style.visibility = ''; return; }
+  const loin = bureau && !dansBande(x);
+  const but = loin ? clampX(x) : clampX(x + pick([-1, 1]) * u(rnd([110, 200])));
+  const ok = await marcher(but, g, loin ? (Math.abs(but - x) > u(500) ? 2 : 1.5) : 1.1);
+  if (!ok) { deposer(j); return; }
+  if (!loin && Math.random() < .5) { if (!await marcher(clampX(x - dir * u(rnd([60, 110]))), g, 1.1)) { deposer(j); return; } }
+  // il la lâche devant lui… et lui saute dessus, une ou deux fois
+  await deposer(j); if (g !== gen) return;
+  await poser('assis', 'arreter'); if (g !== gen) return;
+  bulle('Mrrp ?', 900); if (!await attendre(700, g)) return;
+  const n = 1 + (Math.random() < .5);
+  for (let i = 0; i < n; i++) {
+    if (jeuSouris.tenue || jeuSouris.vol) return rapporterJouet(j, g);
+    const sx = (parseFloat(j.style.left) || x) > x ? 1 : -1;
+    dir = sx; forceFlip = sx > 0;
+    await poser(aPose('attaque') ? 'attaque' : 'pain', 'installer'); if (g !== gen) return;
+    await anim(fx, [0, 1, -1, 1, 0].map(v => ({ rotate: `${v * sx * 1.6}deg` })), 320, 'linear');
+    if (g !== gen) return;
+    const cible = parseFloat(j.style.left) - sx * avant, dx = Math.max(-u(60), Math.min(u(60), cible - x));
+    await sauter(dx, 0, 340, u(38));
+    x = clampX(x + dx); placer();
+    if (g !== gen) return;
+    pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+    anim(fx, [S(1.15, .85), S(1, 1)], 240);
+    // sous ses pattes, la souris file un peu plus loin
+    const nx = Math.max(gaucheB() + u(30), Math.min(droiteB() - u(30), parseFloat(j.style.left) + sx * u(rnd([24, 46]))));
+    anim(j, [{ left: j.style.left, rotate: '0deg' }, { left: nx + 'px', rotate: `${sx * 25}deg`, offset: .6 }, { left: nx + 'px', rotate: '0deg' }], 360, 'ease-out');
+    j.style.left = nx + 'px';
+    if (!await attendre(750, g)) return;
+  }
+  forceFlip = null;
+  await poser('assis'); if (g !== gen) return;
+  coeurs(2); bulle('Prrr…', 1500); amitie(1);
+  dire('Il a rapporté sa souris. Relancez-la quand vous voulez !');
+  finJouet(j);
+  extGen = -1;   // la fenêtre redevient une bande dès que le chat et la souris y sont
+  await attendre(1800, g);
+}
+/* Il lâche la souris devant lui, là où est sa gueule */
+function deposer(j) {
+  const r = bouche.getBoundingClientRect(), sr = scene.getBoundingClientRect(), ok = !bouche.hidden && r.width;
+  if (ok) j.style.left = Math.max(u(30), Math.min(W - u(30), r.left + r.width / 2 - sr.left)) + 'px';
+  const jb = ok ? Math.max(0, sr.bottom - r.bottom) : 0;
+  bouche.hidden = true; j.style.visibility = ''; j.style.scale = dir < 0 ? '-1 1' : ''; j.style.rotate = '0deg';
+  return anim(j, [{ bottom: jb + 'px', rotate: '0deg' }, { bottom: '0px', rotate: `${dir * 18}deg`, offset: .75 }, { bottom: '0px', rotate: '0deg' }], 420, 'ease-in').then(() => { j.style.bottom = '0px'; });
 }
 
 /* ---------- Triple clic au naturel : il dessine un cœur, avec le prénom dedans ---------- */
@@ -2590,7 +2894,9 @@ const STK = [
   // 1.8 : le poisson doré et les clins d'œil (theme : ne compte pour l'album complet que si le thème est activé)
   { id: 'poisson', im: 'naturel-assis', nom: 'Chasseur de poisson doré', comment: 'en attrapant cinq poissons dorés (touche-le quand il saute)', deco: [['poisson', 56, 58, 48, -14], ['eclat', 92, 36, 8], ['eclat', 2, 18, 7]] },
   { id: 'six', im: 'naturel-coucou', nom: 'Le six', theme: 'jeux', comment: 'en le regardant faire un six au dé', deco: [['de6', 72, 68, 28, 12]] },
-  { id: 'mangas', im: 'naturel-pain', nom: 'Le meilleur marque-page', theme: 'mangas', comment: 'en le laissant dormir sur la pile de mangas', deco: [['mangas', 64, 50, 42], ['z', 4, -4, 10], ['z', 14, -18, 7]] },
+  // 2.0 : l'arbre à chat remplace la pile de mangas ; « Le meilleur marque-page » (retire) reste dans l'album de qui l'a déjà
+  { id: 'arbre', im: 'arbre-dort', z: 1.2, nom: 'Tout là-haut', comment: 'en le laissant dormir dans son arbre à chat' },
+  { id: 'mangas', im: 'naturel-pain', nom: 'Le meilleur marque-page', retire: 1, comment: 'en le laissant dormir sur la pile de mangas', deco: [['mangas', 64, 50, 42], ['z', 4, -4, 10], ['z', 14, -18, 7]] },
   { id: 'haltere', im: 'naturel-pain', nom: 'Jour de repos', theme: 'sport', comment: 'en le regardant renoncer au mini-haltère', deco: [['haltere', 64, 70, 38, -8], ['z', 4, -4, 10]] },
   { id: 'fusee', im: 'naturel-tete', nom: 'Vers la Lune', theme: 'bourse', comment: 'en le regardant suivre la fusée des yeux', deco: [['fusee', 76, -28, 14, 30], ['lune', 2, -18, 18]] },
   // 1.8 : le calendrier de l'Avent (saison : à part dans l'album, hors album complet). Un par jour, dans le paquet du jour.
@@ -2757,7 +3063,7 @@ function tirer(n, force = []) {
 function gagner(ids, via = 'paquet') {
   const neufs = [];
   ids.forEach(id => { if (!R.album[id]) neufs.push(id); R.album[id] = (R.album[id] || 0) + 1; });
-  if (!R.album.complet && STK.every(s => s.id === 'complet' || s.pal || s.saison || (s.theme && !theme(s.theme)) || R.album[s.id] || !dispo(s))) { R.album.complet = 1; neufs.push('complet'); }
+  if (!R.album.complet && !enAttente('complet') && STK.every(s => s.id === 'complet' || s.pal || s.saison || s.retire || (s.theme && !theme(s.theme)) || R.album[s.id] || !dispo(s))) enfiler('complet', 'action');
   // comment et quand elle l'a obtenu
   R.via = R.via || {}; R.quand = R.quand || {};
   neufs.forEach(id => { R.via[id] = id === 'complet' ? 'action' : via; R.quand[id] = aujourdhui(); });
@@ -2766,68 +3072,155 @@ function gagner(ids, via = 'paquet') {
   return neufs;
 }
 
-/* ----- Les stickers collés sur l'écran : touchez-en un pour le décoller ----- */
-const COLLES = new Set();
-function poserSticker(id, x0, b0, x1, b1, nouveau) {
-  const s = stk(id);
-  if (!s) return Promise.resolve();
-  const e = document.createElement('div'), r = rnd([-14, 14]);
-  e.className = 'colle';
-  e.innerHTML = `<div class="in" title="${s.nom}">${htmlSticker(s, u(74), u(15))}${nouveau ? '<b class="nv">nouveau</b>' : ''}</div>`;
-  scene.appendChild(e); COLLES.add(e);
-  // entièrement dans la scène, rotation et pastille « nouveau » comprises
-  const iw = e.firstChild.offsetWidth, ih = e.firstChild.offsetHeight, wr = iw * .97 + ih * .25, hr = ih * .97 + iw * .25, nb = nouveau ? 14 : 0;
-  x1 = Math.max(wr / 2 + 4, Math.min(W - wr / 2 - 4 - nb, x1));
-  b1 = Math.max(hr / 2 + 4, Math.min(H - hr / 2 - 4 - nb, b1));
-  e.style.left = x1 + 'px'; e.style.bottom = b1 + 'px'; e.style.rotate = r + 'deg'; e.style.zIndex = 8;
-  e.firstChild.onclick = ev => { ev.stopPropagation(); decoller(e); };
-  setTimeout(() => decoller(e), rnd([55, 80]) * 1000);
-  const dx = x0 - x1, dy = b1 - b0;
-  return anim(e, [
-    { translate: `${dx}px ${dy}px`, scale: '.3', rotate: `${r - 360}deg` },
-    { translate: `${dx * .45}px ${Math.min(dy * .4, 0) - u(50)}px`, scale: '.85', rotate: `${r - 160}deg`, offset: .5 },
-    { translate: '0 0', scale: '1.3', rotate: `${r}deg`, offset: .84 },
-    { translate: '0 0', scale: '.92', rotate: `${r}deg`, offset: .93 },
-    { translate: '0 0', scale: '1', rotate: `${r}deg` }
-  ], 820, 'ease-out').then(() => { e.style.zIndex = ''; if (nouveau) paillettes(x1, b1, s.rar === 'o' ? 16 : 10, s.rar === 'o'); });
+/* ----- 2.0 : les stickers arrivent par terre, près de son coin -----
+   Un sticker gagné (exploit, palier, trouvaille) entre dans la file R.aApporter : dès qu'il est libre, Ramsès sort par le
+   bord de son coin et revient avec le sticker dans la gueule (une petite image du sticker, au point BOUCHE), puis le pose
+   par terre (R.parTerre). Ceux du paquet du jour en jaillissent et atterrissent par terre. Ils y restent, même après un
+   redémarrage, jusqu'à ce qu'on clique dessus : alors seulement ils rejoignent l'album. Rien ne s'ouvre au milieu de l'écran. */
+let prochaineLivraison = 0;
+const fileApporter = () => (Array.isArray(R.aApporter) ? R.aApporter : (R.aApporter = []));
+const parTerre = () => (Array.isArray(R.parTerre) ? R.parTerre : (R.parTerre = []));
+const enAttente = id => fileApporter().some(o => o.id === id) || parTerre().some(o => o.id === id);
+const nomSticker = s => s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ ').replace(/\s+/g, ' ').trim();
+function enfiler(id, via) { if (!stk(id)) return; fileApporter().push({ id, via, n: Date.now() + Math.random() }); sauver(); }
+/* Les petites images des stickers (dans sa gueule, par terre) : le sticker dessiné en PNG, une fois pour toutes */
+const PETITS = new Map();
+function srcPetit(s) {
+  if (!PETITS.has(s.id)) PETITS.set(s.id, dessinSticker(s).then(F => {
+    const c = document.createElement('canvas'), h = 160, w = Math.max(1, Math.round(F.width * h / F.height));
+    c.width = w; c.height = h; c.getContext('2d').drawImage(F, 0, 0, w, h);
+    return c.toDataURL('image/png');
+  }).catch(() => ''));
+  return PETITS.get(s.id);
 }
-function decoller(e) {
-  if (!COLLES.has(e)) return;
-  COLLES.delete(e);
-  const r = parseFloat(e.style.rotate) || 0;
-  e.style.zIndex = 8;
-  anim(e, [{ translate: '0 0', rotate: r + 'deg', opacity: 1 }, { translate: `0 ${-u(14)}px`, rotate: r + 18 + 'deg', opacity: 1, offset: .35 }, { translate: `${u(16)}px ${-u(70)}px`, rotate: r + 40 + 'deg', opacity: 0 }], 520, 'ease-in').then(() => e.remove());
+/* Les places par terre : la première juste après l'arbre à chat, puis vers le milieu de l'écran ; au-delà de six, un rang derrière */
+const coinS = () => (bureau && R.zone === 'gauche' ? -1 : 1);   // 1 : son coin est à droite
+const bordCoin = () => (bureau && R.zone === 'bas' ? 180 : 110);
+const xParTerre = i => { const d = u(bordCoin() + 105 + 52 * (i % 6) + (i >= 6 ? 26 : 0)); return Math.max(gaucheB() + u(40), Math.min(droiteB() - u(40), coinS() > 0 ? droiteB() - d : gaucheB() + d)); };
+const bParTerre = i => (i >= 6 ? u(9) * Math.floor(i / 6) : 0);
+function placeLibre() { const prises = new Set(parTerre().filter(o => o.s !== undefined).map(o => o.s)); let i = 0; while (prises.has(i)) i++; return i; }
+const ELS_TERRE = new Map();   // n → l'image par terre
+function creerParTerre(o) {
+  const s = stk(o.id), e = new Image();
+  e.alt = ''; e.draggable = false; e.className = 'objet clic parterre' + (R.album[o.id] ? '' : ' neuf');
+  e.style.zIndex = 4; e.temp = false; e.w0 = 80; e.style.width = 80 * k + 'px'; e.style.opacity = 0;
+  e.style.rotate = (o.r === undefined ? (o.r = Math.round(rnd([-8, 8]))) : o.r) + 'deg';
+  e.onclick = ev => { ev.stopPropagation(); ramasser(o.n); };
+  scene.appendChild(e); OBJ.add(e); ELS_TERRE.set(o.n, e);
+  srcPetit(s).then(async src => {
+    if (!src || !e.isConnected) return;
+    e.src = src; await e.decode().catch(() => {});
+    const r = e.naturalHeight / e.naturalWidth || 1;
+    e.w0 = Math.min(130, 92 / r); e.style.width = e.w0 * k + 'px'; e.style.opacity = '';
+    majParTerre();
+  });
+  return e;
 }
-/* Places pour n stickers, réparties sur la largeur, au-dessus de sa tête */
-function places(n) {
-  // le haut de la scène reste au bandeau (sur deux lignes quand la bande est étroite)
-  const hs = u(74), hi = H - hs * .62 - (W < 640 ? 68 : 48), lo = Math.min(hi, Math.max(hauteur() * .9, H * .45)), res = [];
-  for (let i = 0; i < n; i++) res.push([Math.max(u(50), Math.min(W - u(50), W * (i + .5) / n + rnd([-1, 1]) * W * .22 / n)), lo + Math.random() * (hi - lo)]);
-  return res.sort(() => Math.random() - .5);
+function majParTerre() {
+  if (!demarre) return;
+  const vus = new Set();
+  if (!APERCU) parTerre().forEach(o => {   // l'aperçu des réglages n'en montre aucun : ils attendent près de son coin, sur le bureau
+    if (!stk(o.id)) return;
+    if (o.p && action === 'cadeau') return;   // encore dans le paquet
+    delete o.p;
+    if (o.s === undefined) o.s = placeLibre();
+    vus.add(o.n);
+    const e = ELS_TERRE.get(o.n) || creerParTerre(o);
+    // incliné, il ne passe pas sous la ligne du sol : on le relève de ce que son coin descend
+    e.style.left = xParTerre(o.s) + 'px'; e.style.bottom = bParTerre(o.s) + e.offsetWidth / 2 * Math.sin(Math.abs(o.r || 0) * Math.PI / 180) + 'px';
+    e.classList.toggle('neuf', !R.album[o.id]);
+  });
+  ELS_TERRE.forEach((e, n) => { if (!vus.has(n)) { ELS_TERRE.delete(n); oter(e, 300); } });
+}
+/* Un petit mot près du sticker ou de son coin (jamais au milieu de l'écran) */
+function etiquette(t, l, b, ms = 3600) {
+  const e = document.createElement('div');
+  e.className = 'bulle mot'; e.textContent = fr(t);
+  scene.appendChild(e);
+  const w = e.offsetWidth || 200;
+  e.style.left = Math.max(gaucheB() + w / 2 + 6, Math.min(droiteB() - w / 2 - 6, l)) + 'px';
+  e.style.bottom = Math.min(H - e.offsetHeight - 6, b) + 'px';
+  setTimeout(() => anim(e, [{ opacity: 1 }, { opacity: 0 }], 400).then(() => e.remove()), ms);
+  return e;
+}
+/* Un clic sur un sticker par terre : il s'envole dans l'album */
+function ramasser(n) {
+  const q = parTerre(), i = q.findIndex(o => o.n === n), e = ELS_TERRE.get(n);
+  if (e) { ELS_TERRE.delete(n); OBJ.delete(e); }
+  if (i < 0) { if (e) oter(e, 200); return; }
+  const [o] = q.splice(i, 1), s = stk(o.id), neuf = gagner([o.id], o.via || 'paquet').includes(o.id);
+  amitie(.3);
+  const l = e ? parseFloat(e.style.left) : x, b = e ? (parseFloat(e.style.bottom) || 0) + e.offsetHeight / 2 : u(30);
+  if (e) {
+    paillettes(l, b, neuf ? 12 : 6, s.rar === 'o');
+    anim(e, [{ translate: '0 0', scale: '1', opacity: 1 }, { translate: `0 ${-u(34)}px`, scale: '1.25', opacity: 1, offset: .4 }, { translate: `0 ${-u(90)}px`, scale: '.6', opacity: 0 }], 650, 'ease-in').then(() => e.remove());
+  }
+  const t = `${neuf ? 'Nouveau ! ' : ''}« ${nomSticker(s)} » rejoint l'album${o.via === 'action' && neuf && s.comment ? `, obtenu ${s.comment}` : ''}.`;
+  etiquette(t, l, b + u(46), neuf ? 5200 : 3600);
+  dire(t);
+}
+/* Il part chercher le premier sticker de la file et le rapporte dans sa gueule */
+async function apporter(g) {
+  action = 'apporter';
+  const o = fileApporter()[0];
+  if (!o) return;
+  const s = stk(o.id);
+  if (!s) { fileApporter().shift(); sauver(); return; }
+  const src = await srcPetit(s); if (g !== gen) return;
+  const cote = coinS();
+  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
+  dir = cote; bulle('Mrrp ?', 1200); dire(o.via === 'trouvaille' ? 'Il a senti quelque chose, par là…' : 'Il part chercher quelque chose pour toi…');
+  if (!await attendre(1100, g)) return;
+  // il sort par le bord de son coin…
+  if (!await marcher(cote > 0 ? droiteB() + u(130) : gaucheB() - u(130), g, 1.8)) return;
+  if (!await attendre(1300, g)) return;
+  // … et revient avec le sticker dans la gueule
+  dir = -cote;
+  if (src) {
+    bouche.src = src; await bouche.decode().catch(() => {}); if (g !== gen) return;
+    const r = bouche.naturalHeight / bouche.naturalWidth || 1;
+    bouche.w0 = Math.min(74, 60 / r); bouche.hidden = false; majBouche();
+  }
+  dire(`Il revient avec un sticker dans la gueule : « ${nomSticker(s)} ».`);
+  const place = placeLibre(), xs = xParTerre(place), mo = ((BOUCHE[porte] || [250])[0] - ((imgDe('marche') || {}).naturalWidth || 300) / 2) * k;
+  if (!await marcher(xs + cote * mo, g, 1.3)) return;
+  // il le pose par terre, près de son coin : il y attend qu'on le range dans l'album
+  const br0 = bouche.getBoundingClientRect(), sr = scene.getBoundingClientRect(), hb = Math.max(0, sr.bottom - br0.bottom);
+  bouche.hidden = true;
+  const q = fileApporter(), i = q.findIndex(a => a.n === o.n);
+  if (i >= 0) q.splice(i, 1);
+  parTerre().push({ id: o.id, via: o.via, n: o.n, s: place }); sauver();
+  majParTerre();
+  const e = ELS_TERRE.get(o.n);
+  if (e) anim(e, [{ translate: `0 ${-hb}px`, rotate: '0deg' }, { translate: '0 0', rotate: e.style.rotate }], 380, 'ease-in');
+  await poser('assis', 'arreter'); if (g !== gen) return;
+  coeurs(1); bulle('Prrr…', 1500);
+  dire(`Il a posé « ${nomSticker(s)} » par terre, près de son coin : clique dessus pour le ranger dans l'album.`);
+  action = 'assis';
+  await attendre(2200, g);
 }
 function annonce(t, ms = 4200) {
   scene.querySelectorAll('.annonce').forEach(e => e.remove());
   const e = document.createElement('div');
   e.className = 'annonce'; e.textContent = fr(t); scene.appendChild(e);
+  // 2.0 : en haut de sa bande, au-dessus de son coin, jamais au milieu de l'écran
+  e.style.left = (gaucheB() + droiteB()) / 2 + 'px'; e.style.maxWidth = droiteB() - gaucheB() - 20 + 'px';
+  e.style.top = Math.max(10, H - (bureau && BANDE.height ? BANDE.height : H) + 10) + 'px';
   anim(e, [{ opacity: 0, translate: '-50% -8px' }, { opacity: 1, translate: '-50% 0' }], 300);
   setTimeout(() => anim(e, [{ opacity: 1 }, { opacity: 0 }], 400).then(() => e.remove()), ms);
 }
-/* Un exploit : le sticker apparaît au-dessus de lui, se colle sur l'écran, et le bandeau dit comment elle l'a obtenu */
+/* Un exploit : le sticker part dans la file ; Ramsès le rapportera dès qu'il sera libre */
 let essaiGen = -1;   // la réaction lancée par un bouton « Essayer » ne rapporte pas d'exploit
-function debloquer(id, ms = 1400) {
+function debloquer(id) {
   const s = stk(id);
-  if (!s || R.album[id] || !dispo(s) || gen === essaiGen) return;
-  gagner([id], 'action').forEach((n, i) => setTimeout(() => {
-    if (!demarre || cache) return;
-    const t = stk(n);
-    poserSticker(n, x, hauteur() * .8, clampX(x + (x > W / 2 ? -1 : 1) * u(150 + 60 * i)), Math.min(H - u(50), hauteur() + u(30)), true);
-    annonce(`Nouveau sticker : ${t.nom}. Obtenu ${t.comment}.`, 6500);
-  }, ms + i * 7000));
+  if (!s || R.album[id] || enAttente(id) || !dispo(s) || gen === essaiGen) return;
+  enfiler(id, 'action');
+  prochaineLivraison = Math.min(prochaineLivraison, performance.now() + 15e3);   // un exploit arrive vite
 }
 const trouverSecret = debloquer;
 /* Un compteur d'exploit (dans R.stats) ; au seuil, le sticker. jour : le compteur repart à zéro chaque jour */
 function exploit(cle, seuil, id, jour = false) {
-  if (gen === essaiGen || R.album[id]) return;
+  if (gen === essaiGen || R.album[id] || enAttente(id)) return;
   const st = stats();
   if (jour && st[cle + 'J'] !== aujourdhui()) { st[cle + 'J'] = aujourdhui(); st[cle] = 0; }
   st[cle] = (st[cle] || 0) + 1; sauver();
@@ -2861,7 +3254,7 @@ async function deballer(p, c, bx, cote) {
   oter(p, 0);
 }
 /* Une fois par jour : un paquet tombe du ciel. Il le renifle, l'ouvre d'un coup de patte, les stickers jaillissent
-   et se collent sur l'écran… puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton. */
+   et atterrissent par terre, près de son coin… puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton. */
 /* Le calendrier de l'Avent : le sticker du jour (1er – 24 décembre) et deux jours manqués au plus par paquet ;
    le 25, Ramsès roi, en or */
 function avent(d = new Date()) {
@@ -2873,13 +3266,20 @@ function avent(d = new Date()) {
 async function cadeau(g) {
   action = 'cadeau';
   const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : []), ...avent()];
-  const ids = tirer(Math.min(6, Math.max(force.length + 2, premier ? 4 : 3 + (Math.random() < .5) + (Math.random() < .2))), force);
+  // 2.0 : 3 ou 4 stickers (4 le premier jour), un peu moins qu'avant
+  const ids = tirer(Math.min(5, Math.max(force.length + 1, premier ? 4 : 3 + (Math.random() < .35))), force);
   R.cadeauJour = aujourdhui();
-  const neufs = gagner(ids);   // dans l'album tout de suite : rien ne se perd si on l'interrompt
+  // ils sont déjà par terre, encore cachés dans le paquet : rien ne se perd si on l'interrompt ; ils rejoignent l'album quand on clique dessus
+  const neufs = ids.filter((id, i) => !R.album[id] && ids.indexOf(id) === i);
+  const lot = ids.map(id => ({ id, via: 'paquet', n: Date.now() + Math.random(), p: 1 }));
+  parTerre().push(...lot); sauver();
+  ids.forEach(id => srcPetit(stk(id)));   // les petites images se préparent pendant qu'il le renifle
   compter('paquets'); amitie(1);
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  const cote = x > W / 2 ? -1 : 1, bw = 279 * k, vrai = CARTON.every(neuve);
-  const bx = Math.max(bw / 2 + u(8), Math.min(W - bw / 2 - u(8), x + cote * u(270)));
+  const bw = 279 * k, vrai = CARTON.every(neuve), sc = coinS();
+  // le paquet tombe juste après les places des stickers, en partant de son coin
+  const bx = Math.max(gaucheB() + bw / 2 + u(8), Math.min(droiteB() - bw / 2 - u(8), (sc > 0 ? droiteB() : gaucheB()) - sc * (u(bordCoin() + 105 + 52 * 6 + 30) + bw / 2)));
+  const cote = bx < x ? -1 : 1;
   const c = vrai ? objet('carton-vide', 6, 279, { clic: true }) : null;
   if (c) { c.style.left = bx + 'px'; c.style.scale = cote > 0 ? '-1 1' : ''; c.style.opacity = 0; }
   const p = paquet(bx);
@@ -2916,18 +3316,32 @@ async function cadeau(g) {
   await anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${rec / 2}px,${-u(28)}px)`, offset: .5 }, { transform: `translate(${rec}px,0)` }], 420, 'ease-out');
   x += rec; placer(); poussiere();
   if (g !== gen) { lent = false; return; }
-  // les stickers jaillissent un par un et se collent sur l'écran ; il les suit des yeux
+  // les stickers jaillissent un par un et atterrissent par terre, près de son coin ; il les suit des yeux
   dire(`Des stickers ! ${ids.length} stickers pour ${LILOU}.`);
-  const pts = places(ids.length);
-  for (let i = 0; i < ids.length; i++) {
-    const [sx, sb] = pts[i];
+  const xs = [];
+  for (let i = 0; i < lot.length; i++) {
+    const o = lot[i];
+    delete o.p; o.s = placeLibre(); sauver();
+    const sx = xParTerre(o.s), sb = bParTerre(o.s); xs.push(sx);
     if (nat()) { dir = sx > x ? 1 : -1; lent = false; await poser('tete'); lent = true; }
-    poserSticker(ids[i], bx, 150 * k, sx, sb, neufs.includes(ids[i]));
-    if (!await attendre(i === ids.length - 1 ? 1000 : 430, g)) { lent = false; return; }
+    majParTerre();
+    const e = ELS_TERRE.get(o.n);
+    if (e) {
+      const dx = bx - sx, dy = 150 * k - sb, r = parseFloat(e.style.rotate) || 0;
+      anim(e, [
+        { translate: `${dx}px ${-dy}px`, scale: '.4', rotate: `${r - 300}deg` },
+        { translate: `${dx * .5}px ${-dy - u(90)}px`, scale: '.9', rotate: `${r - 120}deg`, offset: .5 },
+        { translate: '0 0', scale: '1', rotate: `${r}deg`, offset: .82 },
+        { translate: `0 ${-u(6)}px`, scale: '1', rotate: `${r}deg`, offset: .91 },
+        { translate: '0 0', scale: '1', rotate: `${r}deg` }
+      ], 760, 'ease-out').then(() => { if (neufs.includes(o.id) && e.isConnected) paillettes(sx, sb + u(20), stk(o.id).rar === 'o' ? 14 : 8, stk(o.id).rar === 'o'); });
+    }
+    if (!await attendre(i === lot.length - 1 ? 1000 : 480, g)) { lent = false; return; }
   }
   lent = false;
-  const nn = ids.filter(id => neufs.includes(id)).length;
-  annonce(`${ids.length} stickers ${pourToi()} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''}`, 4800);
+  const nn = neufs.length;
+  etiquette(`${ids.length} stickers ${pourToi()} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''} Clique dessus pour les ranger dans l'album.`,
+    (Math.min(...xs) + Math.max(...xs)) / 2, u(95), 5600);
   await poser('assis'); if (g !== gen) return;
   coeurs(3); bulle('Prrr…', 1500);
   if (!await attendre(1900, g)) return;
@@ -2938,7 +3352,7 @@ async function cadeau(g) {
     if (Math.abs(tx - x) > u(8)) { if (!await marcher(tx, g, 1.2)) return; dir = cote; await poser('assis', 'arreter'); if (g !== gen) return; }
     return dansLeCarton(c, bx, cote, g);
   }
-  dire(`Les stickers sont dans l'album de ${LILOU}.`);
+  dire(`Les stickers attendent ${LILOU} par terre, près de son coin : un clic sur chacun, et il rejoint l'album.`);
   if (!await attendre(2400, g)) return;
   if (c) oter(c, 700);
 }
@@ -2990,7 +3404,9 @@ function texteMot() {
    Dans le texte : {prenom} (la personne pour qui est l'application), {alexis}, {lilou}, {noel} (jours avant Noël).
    Humour bienveillant, que des prénoms, et pour la bourse que des clins d'œil, jamais de conseil. */
 const THEMES = { moments: 'Bonjour, bon appétit, bonne nuit', lilou: 'Stickers, livres et sorties', jeux: 'Jeux de société', mangas: 'Mangas',
-  bourse: 'Bourse (que des blagues)', sport: 'Sport', quotidien: 'Petits riens du quotidien', vacances: 'Vacances et famille', noel: 'Noël (en décembre)' };
+  bourse: 'Bourse (que des blagues)', sport: 'Sport', quotidien: 'Petits riens du quotidien', vacances: 'Vacances et famille', noel: 'Noël (en décembre)',
+  sapin: 'Le sapin et sa guirlande (en décembre)' };
+const THEMES_OFF = new Set(['sapin']);   // 2.0 : décochés tant qu'on ne les coche pas
 const PHRASES = [
   // le matin (6 h – 11 h), à midi (12 h – 14 h), le soir (21 h – minuit) : une fois par jour chacun
   { c: 'moments', mo: 'matin', t: 'Bonjour {prenom} ! Bien dormi ?' },
@@ -3103,7 +3519,7 @@ const MOMENTS = { matin: [6, 11], midi: [12, 14], soir: [21, 24] };
 const pourAlexis = () => R.pour === 'alexis';
 const prenomUtil = () => (pourAlexis() ? alexis() : LILOU);
 const pourToi = () => (pourAlexis() ? `pour ${LILOU}` : `pour toi, ${LILOU}`);
-const theme = c => !R.cats || R.cats[c] !== false;
+const theme = c => (R.cats && R.cats[c] !== undefined ? R.cats[c] !== false : !THEMES_OFF.has(c));
 const avantNoel = (d = new Date()) => Math.round((new Date(d.getFullYear(), 11, 25) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
 function phraseOk(p, d = new Date(), sansTheme = false) {
   const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, h = d.getHours(), we = [0, 6].includes(d.getDay());
@@ -3195,8 +3611,8 @@ IM.enveloppe = new Image(); IM.enveloppe.src = SRC.enveloppe; LARG.enveloppe = 5
 /* Sa gamelle, ton stylo rouge (pixel art, comme les accessoires des stickers) et un rayon de soleil */
 Object.assign(SRC, { gamelle: DECO.gamelle, gamelleVide: DECO.gamelleVide, stylo: DECO.stylo,
   rayon: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="260" height="220" viewBox="0 0 260 220"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0"/><stop offset="1" stop-color="#ffd45c" stop-opacity=".5"/></linearGradient><radialGradient id="b"><stop offset="0" stop-color="#ffd45c" stop-opacity=".65"/><stop offset="1" stop-color="#ffd45c" stop-opacity="0"/></radialGradient></defs><polygon points="150,0 205,0 258,214 22,214" fill="url(#a)"/><ellipse cx="140" cy="214" rx="128" ry="12" fill="url(#b)"/></svg>') });
-/* 1.8 : le poisson doré, le dé, la pile de mangas, le mini-haltère, la fusée (pixel art) */
-['poisson', 'haltere', 'mangas', 'fusee', 'de1', 'de2', 'de3', 'de4', 'de5', 'de6'].forEach(n => { SRC[n] = DECO[n]; });
+/* 1.8 : le poisson doré, le dé, le mini-haltère, la fusée (pixel art) */
+['poisson', 'haltere', 'fusee', 'de1', 'de2', 'de3', 'de4', 'de5', 'de6'].forEach(n => { SRC[n] = DECO[n]; });
 let prochainMot = performance.now() + (datePerso() || fete() ? 2 : rnd([20, 30])) * 60e3;
 let prochainCadeau = performance.now() + (R.cadeauJour ? rnd([4, 30]) * 60e3 : 25e3);
 const tirageMot = () => rnd([25, 35]) * 60e3;   // une lettre toutes les demi-heures environ (25 à 35 min)
@@ -3251,8 +3667,8 @@ function fermerLettre() {
   LETTRE = null; clearTimeout(e.t);
   anim(e, [{ opacity: 1, transform: 'scale(1,1)' }, { opacity: 0, transform: 'translateY(30px) scale(.9,.05)' }], 360, 'ease-in').then(() => e.remove());
 }
-/* Le pointeur au-dessus d'un sticker collé ou de la lettre : dans l'application, ils prennent le clic */
-const surUI = (cx, cy) => [...COLLES].some(e => dans(e.firstChild, cx, cy)) || (!!LETTRE && dans(LETTRE, cx, cy));
+/* Le pointeur au-dessus de la lettre : dans l'application, elle prend le clic (les stickers par terre sont des objets cliquables) */
+const surUI = (cx, cy) => !!LETTRE && dans(LETTRE, cx, cy);
 /* À Noël, il neige */
 setInterval(() => {
   if (!demarre || RM || document.hidden || fete() !== 'noel') return;
@@ -3268,10 +3684,10 @@ var sapin = null, guirl = null, jourDec = '';
 SRC.sapin = DECO.sapin;
 function majDecembre() {
   if (jourDec !== aujourdhui()) { jourDec = aujourdhui(); majAlbum(); majTray(); }
-  const on = demarre && W > 0 && new Date().getMonth() === 11 && theme('noel');
+  const on = demarre && W > 0 && new Date().getMonth() === 11 && theme('sapin');
   if (!on) { if (sapin) { OBJ.delete(sapin); sapin.remove(); guirl.remove(); sapin = guirl = null; } return; }
   if (!sapin) { sapin = objet('sapin', 2, 82, { temp: false }); guirl = document.createElement('div'); guirl.className = 'guirlande'; scene.appendChild(guirl); }
-  const gauche = bureau && R.zone === 'gauche', tx = gauche ? u(36) : W - u(36), lg = Math.min(W * .4, u(320));
+  const gauche = bureau && R.zone === 'gauche', tx = gauche ? gaucheB() + u(36) : droiteB() - u(36), lg = Math.min((droiteB() - gaucheB()) * .4, u(320));
   sapin.style.left = tx + 'px';
   guirl.style.width = lg + 'px'; guirl.style.left = (gauche ? tx : tx - lg) + 'px';
 }
@@ -3331,8 +3747,8 @@ majEssais();
 
 /* ----- Au fil du temps passé avec lui : des trouvailles et des paliers ----- */
 /* Ramsès compte les minutes passées ensemble (une minute compte si la souris a bougé) et les jours où elle était là.
-   Toutes les 30 minutes, il trouve un sticker (4 par jour au plus) ; les paliers se débloquent seuls. */
-const TROUVAILLE_MIN = 30, TROUVAILLE_MAX = 4;
+   Toutes les 45 minutes, il trouve un sticker (3 par jour au plus) ; les paliers se débloquent seuls. Il les rapporte dans sa gueule. */
+const TROUVAILLE_MIN = 45, TROUVAILLE_MAX = 3;   // 2.0 : un peu moins souvent
 const jourDe = t => { const [a, m, j] = t.split('-').map(Number); return new Date(a, m - 1, j); };
 const stats = () => (R.stats && typeof R.stats === 'object' ? R.stats : (R.stats = {}));
 const VALEUR = { jours: () => stats().jours || 0, heures: () => (stats().actif || 0) / 60, caresses: () => stats().caresses || 0, lettres: () => R.lues || 0, paquets: () => stats().paquets || 0,
@@ -3347,27 +3763,11 @@ function progres(s) {
 }
 function compter(cle, n = 1) { const st = stats(); st[cle] = (st[cle] || 0) + n; sauver(); paliers(); }
 function paliers() {
-  const ids = STK.filter(s => s.pal && !R.album[s.id] && VALEUR[s.pal[0]]() >= s.pal[1]).map(s => s.id);
-  if (!ids.length) return;
-  gagner(ids, 'palier');
-  ids.forEach((id, i) => {
-    const s = stk(id);
-    setTimeout(() => montrerPalier(id), 600 + i * 1800);
-  });
-}
-/* Le sticker du palier jaillit de lui et se colle sur l'écran (après la lettre ou la cachette, s'il le faut) */
-function montrerPalier(id, essais = 0) {
-  if (!demarre) return;
-  if ((LETTRE || cache || trans || action === 'cadeau') && essais < 30) return void setTimeout(() => montrerPalier(id, essais + 1), 2000);
-  if (cache) return;
-  const [sx, sb] = places(1)[0];
-  poserSticker(id, x, hauteur() * .8, sx, sb, true);
-  annonce(`Palier atteint : ${stk(id).nom} !`, 4600);
-  coeurs(2);
+  STK.filter(s => s.pal && !R.album[s.id] && !enAttente(s.id) && VALEUR[s.pal[0]]() >= s.pal[1]).forEach(s => enfiler(s.id, 'palier'));
 }
 /* Chaque minute passée avec lui */
 setInterval(() => {
-  if (!demarre || (!bureau && document.hidden) || performance.now() - dernierMvt > 60e3) return;
+  if (APERCU || !demarre || (!bureau && document.hidden) || performance.now() - dernierMvt > 60e3) return;
   const st = stats(), auj = aujourdhui();
   if (st.jour !== auj) {
     // jours de suite, et retour après une absence
@@ -3387,36 +3787,13 @@ setInterval(() => {
   if (!bureau) majAlbum();
 }, 60e3);
 const trouvaillePrete = () => { const st = stats(); return (st.trouv || 0) >= TROUVAILLE_MIN && st.trouvJour === aujourdhui() && (st.trouvN || 0) < TROUVAILLE_MAX; };
-/* Une trouvaille : il était assis sur un sticker, ou il en cachait un dans sa fourrure */
+/* Une trouvaille : il a senti quelque chose plus loin ; il part le chercher et le rapporte dans sa gueule */
 async function trouvaille(g) {
-  action = 'trouvaille';
-  const [id] = tirer(1), neuf = gagner([id], 'trouvaille').includes(id);
-  stats().trouvailles = (stats().trouvailles || 0) + 1; sauver();
-  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  const [sx, sb] = places(1)[0], cote = sx > x ? 1 : -1;
-  if (nat() && Math.random() < .5) {
-    bulle('?', 900); dire('Il sent quelque chose sous ses pattes…');
-    if (!await attendre(1100, g)) return;
-    forceFlip = cote > 0; await poser('coucou'); if (g !== gen) return;
-    poserSticker(id, x + cote * L[vis].offsetWidth * .2, u(8), sx, sb, neuf);
-    dire('Il était assis sur un sticker !');
-  } else {
-    dire('Il se secoue…');
-    for (let i = 0; i < 2; i++) {   // il s'ébroue : tout le corps tremble et se balance
-      await anim(fx, [0, 1, -1, 1, -1, 1, -.5, 0].map(v => ({ translate: `${v * u(3)}px 0`, rotate: `${v * 2.5}deg` })), 460, 'linear');
-      if (!await attendre(160, g)) return;
-    }
-    poussiere();
-    poserSticker(id, x, hauteur() * .6, sx, sb, neuf);
-    dire('Un sticker était caché dans sa fourrure !');
-  }
-  forceFlip = null; bulle('!', 800);
-  if (nat()) { dir = cote; await poser('tete'); if (g !== gen) return; }
-  annonce(`Une trouvaille ${pourToi()} : ${stk(id).nom}${neuf ? ' (nouveau)' : ''} !`, 4200);
-  if (!await attendre(1500, g)) return;
-  await poser('assis'); if (g !== gen) return;
-  coeurs(2); bulle('Prrr…', 1400);
-  await attendre(1800, g);
+  const [id] = tirer(1);
+  if (!id) return;
+  stats().trouvailles = (stats().trouvailles || 0) + 1;
+  fileApporter().unshift({ id, via: 'trouvaille', n: Date.now() + Math.random() }); sauver();
+  return apporter(g);
 }
 
 /* ----- Amitié et humeur (1.8) ----- */
@@ -3440,7 +3817,7 @@ function majAmitie() {
 /* Son humeur : joueuse, câline, fatiguée ou affamée. Elle change toutes les heures environ, selon le moment de la journée,
    et rend certaines scènes plus fréquentes (BOOST). */
 const HUMEURS = { joueur: ['joueuse', 'il joue plus souvent'], calin: ['câline', 'il réclame plus de caresses'], fatigue: ['fatiguée', 'il dort plus souvent'], affame: ['affamée', 'il pense surtout à sa gamelle'] };
-const BOOST = { joueur: ['papier', 'sourisJouet', 'plume', 'papillon', 'laser', 'folie', 'poisson', 'de', 'cache'], calin: ['reclame', 'ventre', 'coucou', 'petrir'], fatigue: ['dort', 'piquer', 'bailler', 'mangas', 'soleil'], affame: ['gamelle'] };
+const BOOST = { joueur: ['papier', 'sourisJouet', 'plume', 'papillon', 'laser', 'folie', 'poisson', 'de', 'cache'], calin: ['reclame', 'ventre', 'coucou', 'petrir'], fatigue: ['dort', 'piquer', 'bailler', 'arbre', 'soleil'], affame: ['gamelle'] };
 function humeur() {
   const now = Date.now();
   if (R.humeur && HUMEURS[R.humeur.id] && R.humeur.fin > now) return R.humeur.id;
@@ -3459,7 +3836,7 @@ function majHumeur() {
   majTray();
 }
 /* Ses siestes, en minutes (palier « 8 heures de sieste ») */
-setInterval(() => { if (!demarre || cache || !SOMMEIL.has(pose)) return; const st = stats(); st.sommeil = (st.sommeil || 0) + 1; sauver(); paliers(); }, 60e3);
+setInterval(() => { if (APERCU || !demarre || cache || !SOMMEIL.has(pose)) return; const st = stats(); st.sommeil = (st.sommeil || 0) + 1; sauver(); paliers(); }, 60e3);
 setInterval(() => { if (demarre) humeur(); }, 5 * 60e3);
 
 /* ----- L'album, dans la page de réglages ----- */
@@ -3471,7 +3848,7 @@ function quand(id) {
   const [a, m, j] = q.split('-').map(Number);
   return `le ${j === 1 ? '1er' : j} ${MOIS[m - 1]}${a !== new Date().getFullYear() ? ' ' + a : ''}`;
 }
-const VIA = { paquet: 'dans le paquet du jour', trouvaille: 'dans une trouvaille : Ramsès l\'avait sur lui' };
+const VIA = { paquet: 'dans le paquet du jour', trouvaille: 'dans une trouvaille : Ramsès te l\'a rapporté dans sa gueule', palier: 'en atteignant un palier' };
 /* « Obtenu le 7 décembre, en le laissant dormir… » */
 function obtenu(s) {
   const q = quand(s.id), c = s.comment || VIA[(R.via || {})[s.id]] || 'dans un paquet ou une trouvaille';
@@ -3485,7 +3862,7 @@ const VUE = !!(window.claude && window.claude.use) && location.protocol !== 'cha
 let DL = null;
 if (VUE) window.claude.use('downloads').then(x => { DL = x; }, () => {});
 const charger = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-async function imageSticker(s) {
+async function dessinSticker(s) {
   const P = 26, rayon = 9;                     // marge, épaisseur du contour blanc
   const A = document.createElement('canvas'), ctx = A.getContext('2d');
   if (s.im) {
@@ -3540,7 +3917,10 @@ async function imageSticker(s) {
   const fc = F.getContext('2d');
   fc.shadowColor = 'rgba(0,0,0,.28)'; fc.shadowBlur = 10; fc.shadowOffsetY = 4; fc.drawImage(O, 0, 0);
   fc.shadowColor = 'transparent'; fc.drawImage(A, 0, 0);
-  const blob = await new Promise(res => F.toBlob(res, 'image/png'));
+  return F;
+}
+async function imageSticker(s) {
+  const F = await dessinSticker(s), blob = await new Promise(res => F.toBlob(res, 'image/png'));
   if (DL) { await DL.save({ filename: `ramses-${s.id}.png`, data: blob }); return F; }
   if (VUE) throw { code: 'unavailable' };
   const lien = document.createElement('a');
@@ -3556,17 +3936,17 @@ document.addEventListener('click', e => {
   if (s && R.album[s.id]) imageSticker(s).catch(e => { if (!e || e.code !== 'declined') b.textContent = 'Image impossible ici, désolé'; });
 });
 function carte(s, neufs) {
-  const a = R.album[s.id], cache = !a && s.secret;
-  const txt = a ? obtenu(s) : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Dans le paquet du ${s.avent} décembre. Patience !` : 'Dans un prochain paquet du jour.')
+  const a = R.album[s.id], cache = !a && s.secret && !enAttente(s.id);
+  const txt = a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Dans le paquet du ${s.avent} décembre. Patience !` : 'Dans un prochain paquet du jour.')
     : s.rar === 'o' ? 'Ultra-rare : dans les paquets du jour, et à coup sûr le 25 décembre.' : s.rar ? 'Dans les paquets du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
   return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
 }
 function majAlbum() {
   const el = $('#album');
   if (!el) return;
-  const A = R.album, base = STK.filter(s => s.rar), exps = STK.filter(s => !s.rar && !s.pal && !s.saison), pals = STK.filter(s => s.pal), tous = [...base, ...exps], n = tous.filter(s => A[s.id]).length, neufs = R.neufs || [];
+  const A = R.album, base = STK.filter(s => s.rar), exps = STK.filter(s => !s.rar && !s.pal && !s.saison && (!s.retire || A[s.id])), pals = STK.filter(s => s.pal), tous = [...base, ...exps], n = tous.filter(s => A[s.id]).length, neufs = R.neufs || [];
   $('#albumBar').style.width = n / tous.length * 100 + '%';
-  $('#albumTxt').textContent = fr(`Chaque jour, Ramsès apporte un paquet de 3 à 5 stickers, et il en trouve d'autres au fil du temps passé avec toi. Les exploits se gagnent en faisant des choses avec lui. Chaque sticker se colle sur l'écran, puis rejoint cet album, qui dit comment tu l'as obtenu. ${n} sur ${tous.length} trouvés. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`);
+  $('#albumTxt').textContent = fr(`Chaque jour, Ramsès apporte un paquet de 3 ou 4 stickers, et il en trouve d'autres au fil du temps passé avec toi. Les exploits se gagnent en faisant des choses avec lui. Chaque sticker arrive par terre, près de son coin (il te l'apporte souvent dans sa gueule) : clique dessus, et il rejoint cet album, qui dit comment tu l'as obtenu. ${n} sur ${tous.length} trouvés. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`);
   const ne = exps.filter(s => A[s.id]).length;
   $('#exploitsTxt').textContent = fr(`${ne} sur ${exps.length}. Les secrets ne montrent qu'un indice.`);
   $('#exploits').innerHTML = exps.map(s => carte(s, neufs)).join('');
@@ -3579,7 +3959,7 @@ function majAlbum() {
   $('#paliersTxt').textContent = fr(`Ils se gagnent en passant du temps avec Ramsès : ${np} sur ${pals.length}. Ensemble depuis ${st.jours || 0} jour${(st.jours || 0) > 1 ? 's' : ''}, ${duree(st.actif || 0)} de compagnie, ${st.caresses || 0} caresse${(st.caresses || 0) > 1 ? 's' : ''}.`);
   $('#paliers').innerHTML = pals.map(s => {
     const a = A[s.id], [cle, obj] = s.pal, v = Math.min(VALEUR[cle](), obj);
-    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : progres(s))}</p></figcaption>${a ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : progres(s))}</p></figcaption>${a || enAttente(s.id) ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
   }).join('');
   el.innerHTML = base.map(s => carte(s, neufs)).join('');
   // le calendrier de l'Avent : en décembre, ou dès qu'elle en a un
@@ -3598,7 +3978,7 @@ $('#albumZero').addEventListener('click', () => {
 if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });
 
 /* ---------- Pointeur ---------- */
-const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'gamelle', 'stylo', 'soleil', 'poisson', 'de', 'mangas', 'haltere', 'fusee', 'phrase']);   // le pointeur ne les interrompt pas
+const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'gamelle', 'stylo', 'soleil', 'poisson', 'de', 'arbre', 'haltere', 'fusee', 'phrase', 'apporter', 'lancer']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -3632,19 +4012,19 @@ function setIgnore(m) {
 function activite(now = performance.now()) {
   if (now - dernierMvt > 5 * 60e3) actifDepuis = now;
   dernierMvt = now;
-  if (absent) { absent = false; reagir(retour); }
+  if (absent) { absent = false; if (action !== 'arbre') reagir(retour); }
 }
 function curseur(cx, cy) {
   const now = performance.now();
-  if (cx == null) { C = null; if (!cache && !drag) setIgnore('forward'); return; }
+  if (cx == null) { C = null; if (!cache && !drag && !jeuSouris.tenue) setIgnore('forward'); return; }
   const prev = C;
   C = { x: cx, y: cy, t: now, m: prev && Math.hypot(cx - prev.x, cy - prev.y) <= 1.5 ? prev.m : now };   // m : dernier vrai mouvement
   const surChat = !cache && touche(cx, cy), sur = surChat || (!cache && ((!menuEl.hidden && dans(menuEl, cx, cy)) || surUI(cx, cy)));
-  if (!cache) setIgnore(sur || drag ? 'non' : 'forward');
+  if (!cache) setIgnore(sur || drag || jeuSouris.tenue ? 'non' : 'forward');
   if (!prev || !demarre) return;
   const dx = cx - prev.x, d = Math.hypot(dx, cy - prev.y), v = d / Math.max(8, now - prev.t) * 1000;
   if (d > 1.5) activite(now);
-  if (cache || drag || absent || action === 'demo' || action === 'cache' || habillage || PRENANT.has(action)) return;
+  if (cache || drag || jeuSouris.tenue || absent || action === 'demo' || action === 'cache' || habillage || PRENANT.has(action)) return;
   const dc = Math.hypot(cx - x, cy - (H - hauteur() / 2));
   if (v > 2600 && dc < u(200) && now > coolS && !SOMMEIL.has(pose)) { coolS = now + 15000 * rythme().reac; return reagir(sursaut); }
   if (surChat && Math.abs(dx) > 2) {
@@ -3676,16 +4056,31 @@ function curseur(cx, cy) {
 }
 
 /* ---------- Gestes sur le chat ---------- */
+/* 2.0 : remis d'aplomb : plus de rotation ni de décalage qui traîne, et la marche repart (après l'avoir porté) */
+function remiseAZero() {
+  [mv, fx, ...L].forEach(e => e.getAnimations().forEach(a => a.cancel()));
+  br.getAnimations().forEach(a => { if (!(a instanceof CSSAnimation)) a.cancel(); });
+  for (const e of [mv, fx, br]) { e.style.transform = ''; e.style.rotate = ''; e.style.translate = ''; e.style.scale = ''; e.style.transformOrigin = ''; }
+  chat.style.rotate = ''; chat.style.translate = ''; chat.style.scale = ''; chat.style.visibility = '';
+  L.forEach(e => { e.style.rotate = ''; e.style.translate = ''; e.style.scale = ''; });
+  couches();
+  trans = false; tPas = 0; phase = 0; vitPas = 1; lent = false; seq = null; yeuxClos = false; forceFlip = null; hausse = 0;
+}
 chat.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   e.preventDefault();
+  // la souris reste à lui jusqu'au lâcher, même si le pointeur sort de la fenêtre
+  try { chat.setPointerCapture(e.pointerId); } catch (err) {}
   drag = { x0: e.clientX, y0: e.clientY, actif: false, vx: 0, px: e.clientX, t: performance.now(), lift: 0 };
 });
 window.addEventListener('pointermove', e => {
   if (!drag) return;
+  if (!(e.buttons & 1)) { if (performance.now() - redimT < 500) return; return lacherChat(); }   // le bouton a été relâché sans qu'on le voie : on le pose
+  if (drag.perdu) { drag.perdu = false; try { chat.setPointerCapture(e.pointerId); } catch (err) {} }
   if (!drag.actif && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
-    drag.actif = true; gen++; finEffets(); fermerMenu(); action = 'porte'; hausse = 0;
-    poser('assis', 'net'); trans = true; br.className = '';
+    drag.actif = true; gen++; finEffets(); fermerMenu(); ranger(); action = 'porte';
+    remiseAZero(); poser('assis', 'net'); trans = true; br.className = '';
+    etendre('plein');   // 2.0 : on peut le porter partout sur l'écran
     if (nat()) {
       // au naturel : tenu par la peau du cou, les yeux écarquillés, il se balance (le dessin « porte » de Lilou, s'il arrive)
       drag.t0 = performance.now(); drag.yeux = 'surpris';
@@ -3719,7 +4114,9 @@ function majPortage() {
   bulle(y === 'mi' ? '…' : '!', 1100);
   if (y === 'mi') dire('Il pend, résigné, l\'air blasé.');
 }
-window.addEventListener('pointerup', () => {
+/* Lâché : jamais posé en hauteur. Il retombe sur la ligne habituelle, sur ses pattes, rentre dans son coin
+   si on l'a lâché loin, et la fenêtre redevient une bande. sans : on le repose sans scène (« Remettre Ramsès »). */
+function lacherChat(sans = false) {
   if (!drag) return;
   const d = drag;
   drag = null;
@@ -3727,12 +4124,29 @@ window.addEventListener('pointerup', () => {
   clearInterval(d.iv);
   if (!d.actif) return;
   finDrag = performance.now();
-  fx.style.transform = ''; fx.style.transformOrigin = '';
-  reagir(async g => { action = 'reaction'; exploit('glisses', 10, 'voyage'); if (d.lift > (H - hauteur()) * .7) debloquer('haut', 2400); await chute(d.lift); if (g !== gen) return; if (d.lift > u(90) && Math.random() < .4) return bouder(g); bulle('!'); dire('Il atterrit en douceur.'); await attendre(1500, g); });
-});
-async function chute(h) {
-  mv.style.transform = ''; trans = true; setImg(L[vis], 'marche');   // il tombe pattes écartées
-  await anim(mv, [{ transform: `translateY(${-h}px)` }, { transform: 'translateY(0)' }], 160 + Math.sqrt(h) * 22, 'cubic-bezier(.55,0,1,.45)');
+  remiseAZero();
+  if (sans) return;
+  mv.style.transform = `translateY(${-d.lift}px)`;   // il part d'où on l'a lâché
+  reagir(async g => {
+    action = 'reaction'; extGen = g;
+    exploit('glisses', 10, 'voyage'); if (d.lift > (H - hauteur()) * .7) debloquer('haut', 2400);
+    await chute(d.lift, g); if (g !== gen) return;
+    if (bureau && !dansBande(x)) { dire('Il rentre dans son coin.'); if (!await marcher(clampX(x), g, Math.abs(clampX(x) - x) > u(500) ? 2.2 : 1.4)) return; await poser('assis', 'arreter'); if (g !== gen) return; }
+    await etendre(''); if (g !== gen) return;
+    if (d.lift > u(90) && Math.random() < .4) return bouder(g);
+    bulle('!'); dire('Il atterrit sur ses pattes.'); await attendre(1500, g);
+  });
+}
+window.addEventListener('pointerup', () => lacherChat());
+window.addEventListener('pointercancel', () => lacherChat());
+// la fenêtre qui s'agrandit fait perdre la capture du pointeur (Chromium) : on ne le lâche pas pour autant,
+// on la reprend au mouvement suivant ; seul le bouton relâché le pose
+chat.addEventListener('lostpointercapture', () => { if (drag) drag.perdu = true; });
+async function chute(h, g) {
+  trans = true; setImg(L[vis], 'marche');   // il tombe pattes écartées
+  await anim(mv, [{ transform: `translateY(${-h}px)` }, { transform: 'translateY(0)' }], 160 + Math.sqrt(Math.max(0, h)) * 22, 'cubic-bezier(.55,0,1,.45)');
+  mv.style.transform = '';
+  if (g !== undefined && g !== gen) return;
   await poser('assis', 'atterrir');
 }
 chat.addEventListener('click', e => {
@@ -3748,8 +4162,10 @@ chat.addEventListener('contextmenu', e => { e.preventDefault(); menuContextuel(e
 peek.addEventListener('click', () => { trouve = true; });
 
 /* ---------- Menus ---------- */
-function modele() {
+function modele(tray = false) {
   return [
+    // près de l'horloge : de quoi le retrouver (dans l'appli Windows, main.js l'ajoute lui-même)
+    ...(tray && !(D && D.window && D.window.retour) ? [{ label: 'Remettre Ramsès sur le bureau', click: remettre }, { type: 'separator' }] : []),
     { label: 'Tenue', submenu: IDS.map(id => ({ label: NOMS[id], type: 'radio', checked: R.tenue === id, click: () => tenue(id) })) },
     { label: 'Taille', submenu: [['petit', 'Petit'], ['moyen', 'Moyen'], ['grand', 'Grand']].map(([v, l]) => ({ label: l, type: 'radio', checked: R.taille === v, click: () => taille(v) })) },
     { label: 'Place', submenu: [['droite', 'Coin droit'], ['gauche', 'Coin gauche'], ['bas', "Tout le bas de l'écran"]].map(([v, l]) => ({ label: l, type: 'radio', checked: R.zone === v, click: () => zone(v) })) },
@@ -3808,21 +4224,21 @@ const REACTIONS = [
   ['Clic', 'Petit bond, un bruit de chat écrit dans une bulle (« Miaou ! », « Mrrp ? » ou « Prrr… ») et un cœur. S\'il dort, il se réveille.', clic],
   ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
-  ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 à 5 stickers jaillissent et se collent sur l'écran (touchez-en un pour le décoller). Ils rejoignent l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
+  ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 ou 4 stickers jaillissent et atterrissent par terre, près de son coin. Un clic sur chacun, et il rejoint l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
   ['Environ toutes les demi-heures, à tour de rôle avec ses petites phrases', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire. (Quand l'application est pour ${alexis()}, pas de lettre : ce sont les siennes.)`, () => reagir(lettre)],
   ['Le matin, à midi et le soir (une fois chacun)', '« Bonjour ! », « Bon appétit ! », « Bonne nuit, à demain » : il vous fait coucou, avec une bulle.', () => reagir(g => phrase(g, momentTexte(momentActuel() || pick(Object.keys(MOMENTS)), true)))],
   ['Une surprise sur deux (réglable)', 'Une petite phrase dans une bulle : stickers, livres, jeux de société, mangas, sport, bourse (que des blagues, jamais de conseil)… Chaque thème se coupe dans « Ses petites phrases », plus haut.', () => reagir(g => phrase(g, choisirPhrase(true)))],
-  ['Toutes les 30 min passées avec lui (4 fois par jour au plus)', 'Il était assis sur un sticker, ou il en cachait un dans sa fourrure : une trouvaille, qui se colle sur l\'écran et rejoint l\'album.', () => reagir(trouvaille)],
+  ['Toutes les 45 min passées avec lui (3 fois par jour au plus)', 'Il a senti quelque chose : il sort par le bord de son coin et revient avec un sticker dans la gueule, qu\'il pose par terre près de lui. Un clic dessus, et il rejoint l\'album.', () => reagir(trouvaille)],
   ['Au fil des jours', 'Des stickers de palier : 3 jours, 1 semaine, 1 mois et 100 jours avec lui ; 1, 10 et 50 heures ; 10, 100 et 500 caresses ; 5 et 20 lettres lues ; 7 paquets ouverts.', null],
-  ['En faisant des choses avec lui', 'Des exploits : le laisser dormir, le laisser vous attraper, remplir sa gamelle, venir le voir à minuit ou sept jours de suite… Chaque sticker gagné se colle sur l\'écran, et l\'album dit comment vous l\'avez obtenu.', null],
-  ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le paquet du jour contient le sticker du jour, numéroté (un jour manqué arrive dans un prochain paquet). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Un petit sapin et sa guirlande s\'installent près de son coin, et l\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
+  ['En faisant des choses avec lui', 'Des exploits : le laisser dormir, le laisser vous attraper, remplir sa gamelle, venir le voir à minuit ou sept jours de suite… Ramsès vous apporte chaque sticker gagné dans sa gueule et le pose par terre, près de son coin ; l\'album dit comment vous l\'avez obtenu.', null],
+  ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le paquet du jour contient le sticker du jour, numéroté (un jour manqué arrive dans un prochain paquet). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Si tu coches « Le sapin et sa guirlande » (décoché au départ), un petit sapin et sa guirlande s\'installent près de son coin. L\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
   ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
   ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, partie de poisson doré, petites phrases, rappel de pause, album de stickers.', null],
-  ['Glisser-déposer', 'Vous le portez, il se balance selon votre vitesse, puis atterrit avec un petit nuage.', null],
+  ['Glisser-déposer', 'Vous le portez partout sur l\'écran, il se balance selon votre vitesse. Lâché, il retombe toujours sur la ligne habituelle, sur ses pattes, avec un petit nuage, et rentre dans son coin s\'il est loin.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
   ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],
   ['Pointeur immobile 3 minutes (40 s ici)', 'Il retourne dans son coin et s\'endort. À votre retour : étirement, coucou, « Miaou ! ».', () => reagir(async g => { await sieste(g, 5000); if (g === gen) await retour(g); })],
-  ['Une heure d\'activité sans pause', 'Il part chercher une de ses souris (la verte en feutre, puis la rose en tricot la fois suivante) et vous la rapporte dans sa gueule : « Miaou ! ». Touchez-la pour jouer avec lui (désactivable).', () => reagir(rappel)],
+  ['Une heure d\'activité sans pause', 'Il part chercher une de ses souris (la verte en feutre, puis la rose en tricot la fois suivante) et vous la rapporte dans sa gueule : « Miaou ! ». Attrapez-la avec le curseur et lancez-la : il court la chercher, s\'accroupit, bondit dessus, la promène dans sa gueule et lui saute dessus. Relancez-la quand vous voulez (désactivable).', () => reagir(rappel)],
   ['De temps en temps (au naturel)', 'Sa boulette de papier : il la pousse à coups de patte, elle roule et rebondit sur le bord de l\'écran.', () => auNaturel(papier)],
   ['De temps en temps (au naturel)', 'Une de ses souris : il la guette en position d\'attaque, bondit dessus, puis la promène dans sa gueule.', () => auNaturel(sourisJouet)],
   ['De temps en temps (au naturel)', 'Sa longue plume bleu foncé : couché sur le dos, il attrape la plume qui s\'agite au-dessus de lui.', () => auNaturel(plume)],
@@ -3847,7 +4263,7 @@ const REACTIONS = [
   ['De temps en temps', 'Le poisson doré, son trésor (il vaut +5, comme dans Flappy Ramsès), saute hors de la barre des tâches. Touchez-le pendant un saut : +5, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus.', () => reagir(poisson)],
   ['Clic droit, « Jouer au poisson doré »', 'Une partie de 30 secondes : chaque poisson touché rapporte 5 points, mais Ramsès bondit aussi. Le record est gardé.', () => reagir(g => poisson(g, true))],
   ['De temps en temps (thème « Jeux de société »)', 'Un dé tombe : il le pousse d\'un coup de patte et regarde le résultat, perplexe. Sur un six, il est très fier.', () => reagir(de)],
-  ['De temps en temps (thème « Mangas »)', 'Une pile de mangas : il saute dessus, s\'y endort (le meilleur marque-page), puis redescend d\'un bond.', () => reagir(mangas)],
+  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin : il s\'accroupit, saute d\'un bond dans le panier du haut, regarde autour de lui, s\'y endort, puis redescend d\'un bond.', () => auNaturel(arbre)],
   ['De temps en temps (thème « Sport »)', 'Un mini-haltère : il essaie trois fois de le soulever, renonce, et fait la sieste à côté. Jour de repos.', () => reagir(haltere)],
   ['De temps en temps (thème « Bourse »)', 'Une fusée décolle de la barre des tâches en traçant une courbe qui monte. Il la suit des yeux, puis fait la sieste : stratégie long terme.', () => reagir(fusee)],
   ['En vous occupant de lui', 'Une jauge d\'amitié monte avec les caresses, les câlins, la gamelle et les jeux : Nouveaux amis, Copains, Amis, Meilleurs amis, Inséparables, Pour la vie. Son humeur change dans la journée (joueur, câlin, fatigué ou affamé) et guide ce qu\'il fait. Les deux s\'affichent dans « Son rythme », plus haut.', null],
@@ -3953,25 +4369,98 @@ async function demo(id) {
 }
 
 /* ---------- Mode bureau (application installée) ---------- */
-async function placerFenetre() {
-  if (!bureau) return;
+/* La fenêtre du bureau : d'ordinaire une bande au ras de la barre des tâches, dans son coin (BANDE).
+   2.0 : ext l'agrandit le temps d'une scène : 'plein' (tout l'écran : on le porte, on lance sa souris),
+   'haut' (plus haute : l'arbre à chat) ; '' : la bande. Le bas de la fenêtre ne bouge jamais ; si son bord gauche bouge,
+   decaler() déplace tout ce qui est à l'écran d'autant, pour que rien ne saute. */
+let ext = '', extH = 0, extGen = -1, fileFenetre = Promise.resolve();   // extGen : la scène qui a besoin de la fenêtre agrandie
+function placerFenetre() {
+  if (!bureau) return Promise.resolve();
+  return (fileFenetre = fileFenetre.then(placer1, placer1));   // un placement à la fois
+}
+async function placer1() {
   let ds = [];
   try { ds = await D.screen.getAllDisplays(); } catch (e) { return; }
   const d = ds.find(s => s.bounds.x === 0 && s.bounds.y === 0) || ds[0];
   if (!d) return;
   const wa = d.workArea, kk = TAILLES[R.taille] || .58;
   const h = Math.round(250 * kk + 130), w = R.zone === 'bas' ? wa.width : Math.min(wa.width, Math.round(Math.max(380, 900 * kk)));
-  const nb = { x: R.zone === 'gauche' ? wa.x : wa.x + wa.width - w, y: wa.y + wa.height - h, width: w, height: h };
-  if (nb.x !== B.x || nb.y !== B.y || nb.width !== B.width || nb.height !== B.height) { try { await D.window.setBounds(nb); } catch (e) {} }
+  BANDE = { x: R.zone === 'gauche' ? wa.x : wa.x + wa.width - w, y: wa.y + wa.height - h, width: w, height: h };
+  let nb = BANDE;
+  if (ext === 'plein') nb = { x: wa.x, y: wa.y, width: wa.width, height: wa.height };
+  else if (ext === 'haut') { const hh = Math.min(wa.height, Math.max(h, Math.round(extH))); nb = { ...BANDE, y: wa.y + wa.height - hh, height: hh }; }
+  const avant = B;
+  if (nb.x !== B.x || nb.y !== B.y || nb.width !== B.width || nb.height !== B.height) { redimT = performance.now(); try { await D.window.setBounds({ ...nb, temp: !!ext }); } catch (e) {} redimT = performance.now(); }
   try { B = await D.window.getBounds(); } catch (e) { B = nb; }
+  if (!B || !B.width) B = nb;
+  if (!avant.width) ox = B.x;
+  else if (B.x !== ox) decaler(ox - B.x);
 }
-async function taille(v) { R.taille = v; sauver(); await placerFenetre(); geo(); majTray(); }
-async function zone(v) { const avant = R.zone; R.zone = v; sauver(); await placerFenetre(); geo(); x = clampX(homeX()); placer(); majTray(); reagir(); if (avant && v !== avant) debloquer('demenage', 2000); }
+/* Le bord gauche de la fenêtre a bougé de -dx : tout ce qui est à l'écran se décale de +dx (le chat, les objets, les effets) */
+function decaler(dx) {
+  ox -= dx;
+  x += dx; placer();
+  for (const e of scene.children) {
+    if (e === chat || !e.style.left.endsWith('px')) continue;
+    e.style.left = parseFloat(e.style.left) + dx + 'px';
+  }
+  DECALES.forEach(f => f(dx));
+  if (drag && drag.actif) { drag.x0 += dx; drag.px += dx; }
+}
+/* Agrandir la fenêtre (ou la rendre à la bande). Dans l'aperçu des réglages, seul l'arbre agrandit la scène. */
+async function etendre(mode = '', hauteur = 0) {
+  if (!bureau) {
+    const ap = $('#apercu');
+    if (ap) ap.style.height = mode === 'haut' ? Math.max(ap.offsetHeight, Math.ceil(hauteur) + 44) + 'px' : '';
+    await attenteMs(60); geo();
+    return;
+  }
+  if (mode === ext && (mode !== 'haut' || hauteur === extH)) return;
+  ext = mode; extH = hauteur;
+  await placerFenetre();
+  await attenteMs(60);   // le temps que la page prenne sa nouvelle taille
+  geo();
+}
+/* Toutes les secondes : la fenêtre agrandie redevient une bande dès que plus rien n'en a besoin */
+function besoinFenetre() {
+  if ((drag && drag.actif) || jeuSouris.tenue || jeuSouris.vol) return 'plein';
+  if (ext && extGen === gen) return ext;
+  const g = gaucheB(), d = droiteB(), dehors = v => v > 0 && v < W && (v < g + u(20) || v > d - u(20));
+  if (dehors(x) || [...OBJ].some(e => e.isConnected && e.jouet && dehors(parseFloat(e.style.left) || 0))) return 'plein';
+  if (arbreEl && OBJ.has(arbreEl)) return 'haut';
+  return '';
+}
+function surveillerFenetre() {
+  if (!bureau || !ext) return;
+  const b = besoinFenetre();
+  if (b === ext) return;
+  if (b === '' || (b === 'haut' && ext === 'plein')) etendre(b, b === 'haut' ? extH || (ARBRE.h + HAUT_SAUT) * k + u(16) : 0);
+}
+async function taille(v, sync = false) { if (!sync) { R.taille = v; sauver(); } await placerFenetre(); geo(); x = clampX(x); placer(); majParTerre(); majTray(); }
+async function zone(v, sync = false) {
+  const avant = sync ? '' : R.zone;
+  if (!sync) { R.zone = v; sauver(); }
+  await placerFenetre(); geo(); x = clampX(homeX()); placer(); majParTerre(); majDecembre(); majTray(); reagir();
+  if (avant && v !== avant) debloquer('demenage', 2000);
+}
 async function quitterBureau() {
+  // 2.0 : dans l'application Windows, les réglages s'ouvrent dans leur propre fenêtre : Ramsès reste sur le bureau
+  if (D && D.window && D.window.reglages) { D.window.reglages().catch(() => {}); return; }
   R.mode = 'fenetre'; sauver();
   try { await D.globalShortcut.unregisterAll(); } catch (e) {}
   try { await D.window.setOptions({}); } catch (e) {}
 }
+/* 2.0 : « Remettre Ramsès sur le bureau » : où qu'il soit et quoi qu'il fasse, il revient dans son coin, bien visible */
+async function remettre() {
+  if (!bureau) return;
+  if (drag) lacherChat(true);
+  jeuSouris.tenue = jeuSouris.vol = false;
+  ext = ''; await placerFenetre(); geo();
+  if (cache) { x = clampX(homeX()); placer(); return montrer(); }
+  remiseAZero(); x = clampX(homeX()); placer();
+  reagir(async g => { await poser(nat() ? 'coucou' : 'assis', 'net'); if (nat()) effet('wave'); bulle('Miaou !'); dire('Le revoilà dans son coin.'); await attendre(2200, g); finEffets(); });
+}
+window.addEventListener('chat-retour', remettre);
 let iconeTray = '';
 function icone(cote) {
   const c = document.createElement('canvas'); c.width = c.height = cote;
@@ -3997,7 +4486,7 @@ function infobulle() {
 }
 function majTray() {
   if (!bureau || !trayOk) return;
-  D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : infobulle(), menu: modele() }).catch(() => { trayOk = false; });
+  D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : infobulle(), menu: modele(true) }).catch(() => { trayOk = false; });
 }
 async function entrerBureau(ps) {
   const o = await D.window.getOptions().catch(() => null);
@@ -4014,7 +4503,7 @@ async function entrerBureau(ps) {
   if (demarre) { geo(); x = clampX(homeX()); placer(); }
   setIgnore('forward');
   document.addEventListener('mousemove', e => curseur(e.clientX, e.clientY));
-  html.addEventListener('mouseleave', () => { if (!drag && menuEl.hidden) setIgnore('forward'); });
+  html.addEventListener('mouseleave', () => { if (!drag && !jeuSouris.tenue && menuEl.hidden) setIgnore('forward'); });
   const sonder = async () => {
     try { const p = await D.screen.getCursorScreenPoint(); curseur(p.x - B.x, p.y - B.y); } catch (e) {}
     setTimeout(sonder, 90);
@@ -4042,8 +4531,13 @@ function modeFenetre(ps, msg) {
     txt.textContent = "La fenêtre flottante n'est pas disponible pour le moment (application en cours de connexion, ou désactivée par votre organisation). Réessayez dans un instant.";
     bt.textContent = 'Réessayer';
     bt.onclick = () => location.reload();
+  } else if (APERCU && D.window.retour) {
+    // 2.0 : Ramsès est resté sur le bureau ; le bouton le remet dans son coin (et ferme les réglages)
+    txt.textContent = 'Ramsès est resté sur ton bureau, dans son coin. Cette fenêtre ne sert qu\'aux réglages et à l\'album ; le chat ci-dessous n\'est qu\'un aperçu.';
+    bt.textContent = 'Remettre Ramsès sur le bureau';
+    bt.onclick = () => D.window.retour().catch(() => {});
   } else {
-    bt.textContent = R.mode === 'bureau' || msg ? 'Remettre le chat sur le bureau' : 'Installer le chat sur le bureau';
+    bt.textContent = R.mode === 'bureau' || msg ? 'Remettre Ramsès sur le bureau' : 'Installer le chat sur le bureau';
     bt.onclick = async () => {
       bt.disabled = true;
       const r = await D.permissions.request(['overlay', 'menu-bar', 'shortcuts']).catch(() => null);
@@ -4062,6 +4556,8 @@ async function initApp() {
   D.app.dock.setIcon(icone(256)).catch(() => {});
   iconeTray = icone(32);
   const ps = await D.permissions.state().catch(() => ({}));
+  if (APERCU) return modeFenetre(ps);                              // 2.0 : la fenêtre de réglages, à part
+  if (D.window.reglages && ps.overlay === 'granted') return entrerBureau(ps);   // 2.0 : la fenêtre du chat est toujours sur le bureau
   if (R.mode === 'bureau' && ps.overlay === 'granted') return entrerBureau(ps);
   const o = await D.window.getOptions().catch(() => null);
   if (o && o.applied && (o.applied.transparent || o.applied.frame === false || o.applied.alwaysOnTop)) { await D.window.setOptions({}).catch(() => {}); return; }
@@ -4095,18 +4591,41 @@ function demarrerChat() {
   IDS.reduce((p, id) => p.then(() => charge(id)), Promise.resolve());
 }
 new ResizeObserver(() => { if (demarre) geo(); }).observe(scene);
+/* 2.0 : deux fenêtres (le chat, les réglages) partagent les mêmes réglages : chacune reprend ceux que l'autre enregistre */
+window.addEventListener('storage', e => {
+  if (e.key !== 'chat-bureau' || !e.newValue) return;
+  let n; try { n = JSON.parse(e.newValue); } catch (err) { return; }
+  if (!n || typeof n !== 'object') return;
+  const avant = { taille: R.taille, zone: R.zone, tenue: R.tenue };
+  Object.keys(R).forEach(c => { if (!(c in n)) delete R[c]; });
+  Object.assign(R, n);
+  if (!R.album || typeof R.album !== 'object') R.album = {};
+  if (bureau && D && D.window && D.window.reglages) R.mode = 'bureau';
+  if (R.taille !== avant.taille) taille(R.taille, true);
+  if (R.zone !== avant.zone) zone(R.zone, true);
+  if (R.tenue !== avant.tenue) { charge(R.tenue); if (demarre && !cache && !habillage && !drag && R.tenue !== porte) reagir(habiller); }
+  majTenues(); majPour(); majReactions(); majTray(); majDecembre(); majAlbum(); majHumeur(); majAmitie(); majEssais(); majParTerre();
+  document.querySelectorAll('[name=rythme]').forEach(r => { r.checked = r.value === (RYTHMES[R.rythme] ? R.rythme : 'calme'); });
+});
 scene.addEventListener('pointermove', e => { if (bureau) return; const r = scene.getBoundingClientRect(); curseur(e.clientX - r.left, e.clientY - r.top); });
 scene.addEventListener('pointerleave', () => { if (!bureau) curseur(null); });
 document.addEventListener('pointermove', () => { if (!bureau) activite(); });
 setInterval(() => {
+  surveillerFenetre();   // 2.0 : la fenêtre agrandie redevient une bande dès que possible
   if (!demarre || cache || drag || action === 'demo' || habillage) return;
   const now = performance.now();
-  if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; reagir(sieste); return; }
-  if (bureau && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); return; }
+  // dans son arbre à chat, il reste là-haut : ni la sieste d'absence ni le rappel ne l'en font descendre
+  if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; if (action !== 'arbre') reagir(sieste); return; }
+  if (bureau && !APERCU && action !== 'arbre' && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); return; }
   const libre = !trans && VISITABLE.has(action) && !SOMMEIL.has(pose);
+  if (APERCU) { if (now > prochainVisiteur && libre) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? oiseau : souris); } return; }   // l'aperçu des réglages : le reste se passe sur le bureau
   // le paquet du jour peut le réveiller d'une sieste, si vous êtes là
   const reveillable = !trans && action === 'dort' && now - dernierMvt < 60e3;
   if ((libre || reveillable) && R.cadeauJour !== aujourdhui() && now > prochainCadeau && new Date().getHours() >= 6) { prochainCadeau = now + 10 * 60e3; reagir(cadeau); return; }
+  // 2.0 : la souris lancée pendant qu'il était occupé : il va la chercher dès qu'il est libre
+  if (libre && jeuSouris.aChercher && !jeuSouris.tenue && !jeuSouris.vol && jeuSouris.el && OBJ.has(jeuSouris.el)) { const j = jeuSouris.el; reagir(g => rapporterJouet(j, g)); return; }
+  // 2.0 : un sticker gagné (exploit, palier, trouvaille) : il part le chercher et le rapporte dans sa gueule
+  if (libre && (R.aApporter || []).length && now - dernierMvt < 60e3 && now > prochaineLivraison) { prochaineLivraison = now + 75e3; reagir(apporter); return; }
   if (libre && trouvaillePrete() && now - dernierMvt < 60e3) { const st = stats(); st.trouv = 0; st.trouvN = (st.trouvN || 0) + 1; sauver(); reagir(trouvaille); return; }
   if (libre && now - dernierMvt < 60e3 && now > 20e3 && now - derniereSurprise > 5 * 60e3) { const t = momentDuJour(); if (t) { prochainMot = Math.max(prochainMot, now + 10 * 60e3); reagir(g => phrase(g, t)); return; } }
   if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); const s = surprise(); if (s) { reagir(s); return; } }
@@ -4123,7 +4642,7 @@ setTimeout(() => { if (!bureau) html.classList.remove('attente'); }, 2500);
   if (!use) { await charge('naturel'); demarrerChat(); afficherInstall('unavailable'); return; }
   const essai = window.claude.use('desktop').catch(() => null);
   await charge('naturel');
-  if (!demarre && R.mode !== 'bureau') demarrerChat();
+  if (!demarre && R.mode !== 'bureau' && (location.protocol !== 'chat:' || APERCU)) demarrerChat();
   D = await essai;
   if (D && D.window) return initApp();
   html.classList.remove('attente');

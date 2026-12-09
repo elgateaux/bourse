@@ -3,7 +3,38 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 1.9.1 du 8 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.0.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 2.0 : le porter partout, les stickers dans sa gueule, l'arbre à chat, la souris à lancer
+
+Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
+
+**1. Le porter partout.** Pendant qu'on le tient, la fenêtre prend tout l'écran : on le promène où l'on veut. Lâché, il retombe toujours sur la ligne habituelle, atterrit sur ses pattes, puis rentre chez lui. On ne le pose jamais en hauteur. Lâché loin de son coin, il rentre plus vite (au lieu d'une vingtaine de secondes).
+
+**2. Plus de chat penché ni de pattes figées après le lâcher.** Au lâcher, la rotation, le balancement et la marche sont remis à zéro. Cause trouvée en test : quand la fenêtre change de taille, Chromium perd la capture du pointeur et envoie un faux mouvement « bouton relâché ». Le chat était alors posé en pleine prise. Ces signaux sont ignorés 500 ms après chaque changement de taille, et la capture est reprise.
+
+**3. Il ne disparaît plus.** Les réglages et l'album s'ouvrent dans une fenêtre à part, avec un cadre. Ramsès reste sur le bureau pendant ce temps. Le bouton « Remettre Ramsès sur le bureau » est en tête des réglages et du menu de l'icône près de l'horloge. Fermer les réglages laisse le chat en place. Si la fenêtre du chat se ferme ou plante, elle est recréée.
+
+**4. Les stickers arrivent par terre.**
+- Plus rien au milieu de l'écran.
+- Trouvailles, exploits et paliers : Ramsès sort par le bord de son coin, revient avec une petite version du sticker dans la gueule et la pose par terre, près de son coin.
+- Le paquet du jour s'ouvre près de son coin : les stickers en sortent un à un et restent par terre.
+- Un sticker reste par terre jusqu'au clic de Lilou. Il rejoint alors l'album, avec ses paillettes s'il est nouveau.
+- Un peu moins souvent : paquet de 3 ou 4 stickers (au lieu de 3 à 5), trouvaille toutes les 45 min passées avec lui (au lieu de 30), 3 par jour au plus (au lieu de 4).
+- Dans l'album, un sticker gagné mais encore par terre affiche « Gagné ! Ramsès te l'apporte ».
+
+**5. L'arbre à chat remplace la pile de mangas.** L'arbre apparaît dans son coin. Ramsès s'accroupit (`naturel-saut-prepare`), saute en arc (`naturel-saut-monte`), regarde depuis le panier (`arbre-regarde`), puis s'y endort (`arbre-dort`), parfois longtemps. Réveillé, il redescend d'un bond (`naturel-bond`), et l'arbre disparaît. Pendant la scène, la fenêtre monte (492 px de haut à la taille moyenne) pour que l'arbre tienne en entier. `naturel-grimpe-1.png` et `naturel-grimpe-2.png` seront joués entre l'accroupi et le panier dès qu'ils seront dans `page/img/`.
+
+**6. Le sorcier assis.** Le trait vertical vient de l'image elle-même : `sorcier-assis.png` (186 × 233 px) porte une ligne brun foncé de 2 px vers x = 75–76, y = 162–210, de la broche jusqu'entre les pattes. Elle partira avec le dessin corrigé.
+
+**7. Noël.** « Le sapin et sa guirlande » est décoché au départ.
+
+**8. Lancer la souris.** Après le rappel de pause, la souris reste par terre. On l'attrape avec le curseur et on la lance : direction et vitesse du geste, gravité, petits rebonds, puis elle glisse jusqu'à l'arrêt sur la ligne du sol. La fenêtre prend tout l'écran pendant le lancer. Ramsès la suit des yeux, court vers elle, s'arrête juste avant et s'accroupit (`naturel-attaque`), bondit (`naturel-bond`), la prend dans sa gueule et fait quelques pas, la lâche et lui saute dessus une ou deux fois. Elle reste par terre et se relance ; sinon elle disparaît au bout de 3 minutes.
+
+**Images qui manquent.**
+- `naturel-course-1.png` et `naturel-course-2.png` : la course vers la souris. En attendant, il marche vite.
+- `naturel-grimpe-1.png` et `naturel-grimpe-2.png` : la montée dans l'arbre. En attendant, il saute directement dans le panier.
+- `naturel-porte.png` (porté par la peau du cou) et `naturel-peur.png` manquent toujours. Les yeux ronds de `naturel-assis-surpris` les remplacent.
 
 ## Version 1.9.1 : plus de fond noir sur certains PC
 
@@ -324,7 +355,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 109 images (1.9). |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 114 images (2.0). |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -449,6 +480,13 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
   - aucun son : la page ne crée ni son ni lecteur audio.
+- **La 2.0, dans le navigateur.** Avec le même serveur, `node tests/test-v20.js` vérifie :
+  - le paquet du jour : les stickers par terre, tous au sol et dans la scène, plus rien au milieu de l'écran ;
+  - le clic sur un sticker par terre : il rejoint l'album ;
+  - la trouvaille : le sticker dans sa gueule, puis posé par terre ;
+  - l'arbre à chat : accroupi, saut, regarde, dort, arbre entièrement visible, réveil et descente d'un bond ;
+  - la souris lancée : elle monte, retombe et s'arrête au sol ; Ramsès s'accroupit, bondit, la prend dans sa gueule ; elle reste relançable ;
+  - le lâcher : plus de chat penché, aucune animation restée en cours.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
 - **Application Electron, sous Linux.** Lancer `xvfb-run -a node tests/test-electron.js` après `npm install` dans `windows/`. Le test vérifie :
@@ -458,6 +496,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la marche en 4 temps ;
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
+  - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (fenêtre de 492 px, puis retour) ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
   - le raccourci Alt+Maj+C.
 - **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
   - que l'accélération graphique est bien coupée par `main.js` ;

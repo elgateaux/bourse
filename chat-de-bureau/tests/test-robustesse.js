@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const URL = 'http://127.0.0.1:8766/index.html';
 // fichiers sondés exprès (dessins attendus) : leur absence est normale
-const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png|\/perso\/phrases\.json/;
+const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png|\/perso\/phrases\.json/;
 let echecs = 0;
 const bilan = (nom, err) => { console.log(nom, err.length ? 'ÉCHEC' : 'OK', err.length ? JSON.stringify(err.slice(0, 8)) : ''); if (err.length) echecs++; };
 

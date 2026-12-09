@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(`${__dirname}/captures`, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   // fichiers sondés exprès (dessins pas encore livrés) : leur absence est normale
-  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
+  const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte|grimpe-\d)\.png/;
   const err = []; pg.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
   // le chat est muet : on compte tout ce qui pourrait faire du son
   await pg.addInitScript(() => {
@@ -91,25 +91,31 @@ const { chromium } = require('playwright');
   const toile = await pg.evaluate(() => { const c = document.querySelector('canvas.dessin'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let rouge = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 80 && d[i + 3] > 200) rouge++; return { w: c.width, h: c.height, rouge }; });
   console.log('cœur', toile && toile.rouge > 200 ? 'OK' : 'ÉCHEC', JSON.stringify(toile), '|', await cap());
   await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-coeur.png` });
-  const album = () => pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau') || '{}').album || {});
+  // 2.0 : un sticker gagné attend d'être rapporté ou ramassé par terre ; il compte comme obtenu
+  const album = () => pg.evaluate(() => { const R = JSON.parse(localStorage.getItem('chat-bureau') || '{}'), a = { ...(R.album || {}) }; [...(R.aApporter || []), ...(R.parTerre || [])].forEach(o => { a[o.id] = (a[o.id] || 0) + 1; }); return a; });
   console.log('pas d\'exploit par « Essayer »', (await album()).coeur ? 'ÉCHEC' : 'OK');
   await pg.waitForTimeout(3000);
   // un vrai triple clic sur lui : le sticker du cœur, et le bandeau qui dit comment elle l'a obtenu
   const centre = () => pg.evaluate(() => { const l = [...document.querySelectorAll('#l1,#l2')].find(e => getComputedStyle(e).opacity > .5); const r = l.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * .45 }; });
   { const c = await centre(); await pg.mouse.click(c.x, c.y, { clickCount: 3 }); const t = Date.now(); let a = '';
-    while (Date.now() - t < 14000) { a = await pg.evaluate(() => [...document.querySelectorAll('.annonce')].map(e => e.textContent).join(' ')); if ((await album()).coeur && /Obtenu en cliquant trois fois/.test(a)) break; await pg.waitForTimeout(200); }
+    while (Date.now() - t < 14000) { if ((await album()).coeur) break; await pg.waitForTimeout(200); }
     await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/exploit-coeur.png` });
-    console.log('exploit du cœur     ', (await album()).coeur && /Obtenu en cliquant trois fois/.test(a) ? 'OK ' : 'ÉCHEC', a); await pg.mouse.move(5, 5); await pg.waitForTimeout(4000); }
+    console.log('exploit du cœur     ', (await album()).coeur ? 'OK ' : 'ÉCHEC', 'à rapporter :', await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).aApporter || []).map(o => o.id).join(' '))); await pg.mouse.move(5, 5); await pg.waitForTimeout(4000); }
   // 7. pour Lilou : le paquet de stickers, la lettre d'Alexis, le coffre à secrets
   await ligne('Un paquet tombe du ciel'); { const t = Date.now(); let n = 0;
-    while (Date.now() - t < 26000) { n = await pg.evaluate(() => document.querySelectorAll('.colle').length); if (n >= 3 && /carton/.test(await cap())) break; await pg.waitForTimeout(250); }
+    while (Date.now() - t < 30000) { n = await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); if (n >= 3 && /carton|attendent/.test(await cap())) break; await pg.waitForTimeout(250); }
     await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-cadeau.png` });
-    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} collés, album : ${Object.keys(a).join(' ')}`);
+    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} par terre, obtenus : ${Object.keys(a).join(' ')}`);
     // 1.8 : en décembre, le sticker de l'Avent du jour est dans le paquet (et deux jours manqués au plus)
     const d = new Date(); if (d.getMonth() === 11 && d.getDate() <= 24) { const av = Object.keys(a).filter(k => /^avent\d+$/.test(k));
       const np = await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).stats || {}).paquets || 1);   // le jour même, et deux jours manqués au plus par paquet
       console.log('calendrier de l\'Avent', a['avent' + d.getDate()] && av.length <= 1 + 2 * np ? 'OK ' : 'ÉCHEC', av.join(' '), `(${np} paquet${np > 1 ? 's' : ''})`, '|', await pg.evaluate(() => document.querySelector('#aventBloc').hidden ? 'planche cachée' : document.querySelector('#aventTxt').textContent.slice(0, 40))); } }
   await pg.waitForTimeout(6000);
+  // 2.0 : un clic sur chaque sticker par terre le range dans l'album
+  { const avant = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;
+    for (let i = 0; i < 8 && await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); i++) { await pg.locator('img.objet.parterre').first().click({ force: true }); await pg.waitForTimeout(400); }
+    const apres = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;
+    console.log('stickers ramassés   ', apres > avant ? 'OK ' : 'ÉCHEC', `album : ${avant} → ${apres}`); }
   await ligne('une enveloppe'); { const t = Date.now(); let env = null;
     while (Date.now() - t < 20000 && !(env = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(250);
     await pg.waitForTimeout(1500); if (env) await env.click({ force: true }); await pg.waitForTimeout(900);
@@ -119,10 +125,10 @@ const { chromium } = require('playwright');
     console.log('scène sans défilement', await pg.evaluate(() => document.querySelector('#scene').scrollTop) === 0 ? 'OK' : 'ÉCHEC');
     console.log('palier « 5 lettres »  ', (await album()).l5 ? 'OK' : 'ÉCHEC'); }
   await pg.waitForTimeout(4000);
-  // une trouvaille : un sticker de plus dans l'album, collé sur l'écran
+  // une trouvaille : il la rapporte dans sa gueule et la pose par terre
   { const total = async () => Object.values(await album()).reduce((a, b) => a + b, 0), avant = await total();
-    await ligne('Toutes les 30 min'); const t = Date.now(); let c = '';
-    while (Date.now() - t < 9000) { c = await cap(); if (/sticker (était|sous)|assis sur un sticker|fourrure/.test(c) && await total() > avant) break; await pg.waitForTimeout(200); }
+    await ligne('Toutes les 45 min'); const t = Date.now(); let c = '';
+    while (Date.now() - t < 25000) { c = await cap(); if (/posé .* par terre/.test(c) && await total() > avant) break; await pg.waitForTimeout(200); }
     console.log('trouvaille          ', await total() > avant ? 'OK ' : 'ÉCHEC', c); await pg.waitForTimeout(4000); }
   await pg.locator('#albumSec').screenshot({ path: `${__dirname}/captures/album.png` });
   // les dessins à l'essai : activés par défaut, « Voir » les montre même désactivés, l'ancien ventre reste disponible
@@ -153,7 +159,7 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(1500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-gamelle.png` });
     console.log('gamelle remplie     ', gm && vu ? 'OK ' : 'ÉCHEC', vu); await pg.waitForTimeout(8000); }
   { const ex = await pg.evaluate(() => [...document.querySelectorAll('#exploits figure')].map(f => f.textContent));
-    console.log('album des exploits  ', ex.length === 43 && ex.some(t => /Le cœur.*Obtenu le .*cliquant trois fois/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes'); }
+    console.log('album des exploits  ', ex.length === 43 && ex.some(t => /Le cœur.*(Obtenu le .*cliquant trois fois|Gagné.{1,3}Ramsès te l.apporte)/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes', ex.filter(t => /Le cœur|longue sieste|Chut/.test(t)).join(' || ')); }
   // porté par la peau du cou : les yeux ronds, puis l'air blasé
   { await pg.locator('#apercu').scrollIntoViewIfNeeded(); await pg.waitForTimeout(500); const c = await centre(); await pg.mouse.move(c.x, c.y); await pg.mouse.down();
     for (let i = 1; i <= 10; i++) { await pg.mouse.move(c.x, c.y - i * 16); await pg.waitForTimeout(30); }
@@ -164,8 +170,8 @@ const { chromium } = require('playwright');
   // le temps passé avec lui est compté (une minute compte si la souris a bougé)
   { const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).stats || {});
     console.log('temps compté        ', st.jours === 1 && st.actif >= 1 ? 'OK ' : 'ÉCHEC', JSON.stringify(st), '|', await pg.evaluate(() => document.querySelector('#trouvTxt').textContent)); }
-  // 1.8 : les clins d'œil (dé, mangas, haltère, fusée), les petites phrases, la partie de poisson doré
-  for (const [q, re, ms] of [['Un dé tombe', /dé tombe/, 8000], ['Une pile de mangas', /pile de mangas/, 9000], ['Un mini-haltère', /mini-haltère/, 8000], ['Une fusée décolle', /fusée décolle/, 8000], ['Une surprise sur deux', /^Ramsès : « /, 8000]]) {
+  // 1.8 : les clins d'œil (dé, arbre à chat en 2.0, haltère, fusée), les petites phrases, la partie de poisson doré
+  for (const [q, re, ms] of [['Un dé tombe', /dé tombe/, 8000], ['Son arbre à chat', /arbre à chat apparaît/, 9000], ['Un mini-haltère', /mini-haltère/, 8000], ['Une fusée décolle', /fusée décolle/, 8000], ['Une surprise sur deux', /^Ramsès : « /, 8000]]) {
     await ligne(q); const t = Date.now(); let vu = '';
     while (Date.now() - t < ms) { const c = await cap(); if (re.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
     await pg.waitForTimeout(1800); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.8-${q.split(' ').pop()}.png` });
