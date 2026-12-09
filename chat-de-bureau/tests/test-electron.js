@@ -2,9 +2,9 @@ const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
   fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
-  const ud = path.join(__dirname, 'test-userdata');
+  const ud = path.join(__dirname, process.env.ECHELLE ? 'test-userdata-' + process.env.ECHELLE : 'test-userdata');   // un profil par échelle : les trois peuvent tourner ensemble
   fs.rmSync(ud, { recursive: true, force: true });
-  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox'], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
+  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', ...(process.env.ECHELLE ? [`--force-device-scale-factor=${process.env.ECHELLE}`] : [])], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
   // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
@@ -33,9 +33,14 @@ const path = require('path'), fs = require('fs');
       await pg.waitForTimeout(1500); }
     await pg.evaluate(() => reagir());
     await pg.waitForTimeout(1500);
+    // 2.2 : après le paquet et le carton, Ramsès est visible jusqu'au dernier calque (un calque animé restait parfois
+    // « caché » quand seul #chat changeait de visibilité : Ramsès invisible et insaisissable)
+    const calques = await pg.evaluate(() => ['chat', 'mv', 'fx', 'br'].map(i => getComputedStyle(document.querySelector('#' + i)).visibility).concat([...document.querySelectorAll('#l1,#l2')].filter(e => e.style.opacity === '1').map(e => getComputedStyle(e).visibility)));
+    console.log('1 ter. visible jusqu\'au dernier calque', calques.every(v => v === 'visible') ? 'OK' : 'ÉCHEC', calques.join(' '));
     const bande = (await fenetres())[0].b;
     const c = await pg.evaluate(() => { const r = document.querySelector('#chat').getBoundingClientRect(), l = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1').getBoundingClientRect(); return { x: l.left + l.width / 2, y: l.top + l.height * .55 }; });
-    await pg.mouse.move(c.x, c.y); await pg.mouse.down();
+    await pg.mouse.move(c.x, c.y); await pg.waitForTimeout(500);   // le survol d'abord (la fenêtre laisse passer les clics hors du chat)
+    await pg.mouse.down();
     for (let i = 1; i <= 6; i++) { await pg.mouse.move(c.x - i * 8, c.y - i * 6); await pg.waitForTimeout(40); }
     await pg.waitForTimeout(700);
     const pleine = (await fenetres())[0].b, ecran = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea);
@@ -69,28 +74,46 @@ const path = require('path'), fs = require('fs');
     const apres = (await fenetres())[0].b;
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-souris.png') });
     console.log('1 quater. souris lancée', pendant.height > 400 && /Relancez-la/.test(fin) && apres.height < 400 ? 'OK' : 'ÉCHEC', JSON.stringify({ pendant, apres, fin })); }
-  // 1 quinquies. 2.1 : l'arbre à chat (planches griffe, grimpe, sieste, jouet, descente) ; la fenêtre grandit en hauteur
-  // le temps de la scène, puis redevient une bande. Dans le coin droit : il saute sur le plateau et s'y endort, un clic
-  // le réveille ; dans le coin gauche (arbre retourné) : les griffes, puis il s'en va.
-  const zoneTest = z => pg.evaluate(z => { const r = JSON.parse(localStorage.getItem('chat-bureau') || '{}'); r.zone = z; window.dispatchEvent(new StorageEvent('storage', { key: 'chat-bureau', newValue: JSON.stringify(r) })); }, z);
-  const objArbre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src'))).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), vis: e.style.visibility !== 'hidden', haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right), miroir: e.style.scale === '-1 1' }; }));
-  for (const [zone, choix, attendu] of [['droite', { r: .8, jeu: false, dodo: true }, 'arbre-sieste-4'], ['gauche', { r: .1 }, 'arbre-griffe-4']]) {
+  // 1 quinquies. 2.2 : la fenêtre couvre toute la largeur de l'écran et ne bouge jamais de côté ; dans chaque zone,
+  // Ramsès reste entier (son dessin dans la fenêtre), même au bord, même à « Coin gauche »
+  const zoneTest = (z, tenue = 'naturel') => pg.evaluate(([z, tenue]) => { const r = JSON.parse(localStorage.getItem('chat-bureau') || '{}'); r.zone = z; r.tenue = tenue; window.dispatchEvent(new StorageEvent('storage', { key: 'chat-bureau', newValue: JSON.stringify(r) })); }, [z, tenue]);
+  const dessin = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'), r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(innerWidth - r.right), vu: document.querySelector('#chat').style.visibility !== 'hidden', n: (e.getAttribute('src') || '').split('/').pop(), cap: document.querySelector('#cap').textContent }; });
+  // les sorties voulues : il quitte l'écran par le bord de son coin pour aller chercher un sticker, une lettre, sa souris,
+  // ou se changer, et revient par là
+  const SORTIE = /part chercher|senti quelque chose|une idée|se changer|Il revient avec|Nouvelle tenue/;
+  for (const [zone, tenue] of [['gauche'], ['bas'], ['droite'], ['gauche', 'requin'], ['droite', 'roi']]) {
+    await zoneTest(zone, tenue); await pg.waitForTimeout(tenue ? 6000 : 2000);
+    const ecran = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea), b = (await fenetres())[0].b, iw = await pg.evaluate(() => innerWidth);
+    let coupe = [], sorties = [], n = 0; const t = Date.now();
+    while (Date.now() - t < 12000) { const v = await dessin(); n++; if (v.vu && (v.g < -1 || v.d < -1)) (SORTIE.test(v.cap) ? sorties : coupe).push(JSON.stringify(v)); await pg.waitForTimeout(120); }
+    const ok = b.x === ecran.x && b.width === ecran.width && Math.abs(iw - b.width) <= 1 && !coupe.length;
+    console.log(`1 quinquies. fenêtre et zone « ${zone} »${tenue ? ' en ' + tenue : ''}`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ ecran, b, innerWidth: iw, mesures: n, coupe: coupe.slice(0, 3), sortiesVoulues: sorties.length }));
+  }
+  // 1 sexies. 2.2 : l'arbre à chat (images d'Alexis) ; la fenêtre grandit en hauteur le temps de la scène, puis redevient
+  // une bande. Coin gauche : comme sur l'aperçu ; coin droit : retourné. Il s'endort dans le panier, un clic le réveille.
+  const objArbre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right), miroir: e.style.scale === '-1 1' }; }));
+  for (const zone of ['droite', 'gauche']) {
     await zoneTest(zone); await pg.waitForTimeout(2500);
-    await pg.evaluate(c => { window.arbreChoix = c; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); }, choix);
-    let vu = null; const t = Date.now(), caps = [];
-    while (Date.now() - t < 45000) { const o = await objArbre(); vu = o.find(e => e.n === attendu && e.vis); if (vu) break; const c = await pg.evaluate(() => document.querySelector('#cap').textContent); if (c !== caps[caps.length - 1]) caps.push(c); await pg.waitForTimeout(150); }
+    await pg.evaluate(() => { window.arbreDodoMs = 60000; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); });
+    let vu = null, sorti = []; const t = Date.now(), caps = [];
+    while (Date.now() - t < 45000) {
+      const o = await objArbre(); vu = o.find(e => e.n === 'arbre-dort'); if (vu) break;
+      const v = await dessin(); if (o.length && v.vu && (v.g < -1 || v.d < -1)) sorti.push(JSON.stringify(v));
+      const h = await pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return document.querySelector('#chat').style.visibility !== 'hidden' ? Math.round(e.getBoundingClientRect().top) : 0; }); if (h < -1) sorti.push('haut ' + h);
+      const c = await pg.evaluate(() => document.querySelector('#cap').textContent); if (c !== caps[caps.length - 1]) caps.push(c); await pg.waitForTimeout(60);
+    }
     if (!vu) console.log('   arbre : légendes vues', caps.join(' / '));
     await pg.waitForTimeout(700);
-    const haute = (await fenetres())[0].b, objs = await objArbre(), base = objs.find(e => /arbre-(souris|sans-oiseau)/.test(e.n));
+    const haute = (await fenetres())[0].b, base = (await objArbre())[0];
     await pg.screenshot({ path: path.join(__dirname, 'captures', `electron-arbre-${zone}.png`) });
-    if (zone === 'droite') await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-sieste-4/.test(e.getAttribute('src'))).click());
+    await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))).click());
     const t2 = Date.now(); while (Date.now() - t2 < 30000 && (await objArbre()).length) await pg.waitForTimeout(200);
     await pg.waitForTimeout(2500);
     const apres = (await fenetres())[0].b, chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
-    const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.miroir === (zone === 'gauche') && apres.height < 300 && chatVu && !(await objArbre()).length;
-    console.log(`1 quinquies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu }));
+    const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.bas >= -1 && base.miroir === (zone === 'droite') && !sorti.length && haute.height > 400 && apres.height < 300 && chatVu && !(await objArbre()).length;
+    console.log(`1 sexies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu, sorti: sorti.slice(0, 3) }));
   }
-  // 1 sexies. 2.1 : le carton ; après son bond, il se couche contre son carton (4e vignette de la planche), dans la bande
+  // 1 septies. 2.1 : le carton ; après son bond, il se couche contre son carton (4e vignette de la planche), dans la bande
   // du bureau, des deux côtés ; puis il se relève et le carton s'en va
   const objCarton = () => pg.evaluate(() => [...document.querySelectorAll('img.objet:not(.parterre)')].filter(e => /carton-/.test(e.getAttribute('src'))).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), vis: e.style.visibility !== 'hidden', g: Math.round(r.left), d: Math.round(innerWidth - r.right), haut: Math.round(r.top), z: +e.style.zIndex, miroir: e.style.scale === '-1 1' }; }));
   for (const zone of ['gauche', 'droite']) {
@@ -105,9 +128,9 @@ const path = require('path'), fs = require('fs');
     await pg.waitForTimeout(800);
     const chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
     const ok = couche && boite && couche.z > boite.z && couche.g >= 0 && couche.d >= 0 && couche.haut >= 0 && chatVu && !(await objCarton()).length;
-    console.log(`1 sexies. couché contre son carton (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ couche, boite, chatVu }));
+    console.log(`1 septies. couché contre son carton (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ couche, boite, chatVu }));
   }
-  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreChoix; delete window.coucheMs; });
+  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreDodoMs; delete window.coucheMs; });
   // 2. 2.0 : « Réglages et aperçu » ouvre une fenêtre à part ; Ramsès reste sur le bureau
   const p2 = app.waitForEvent('window');
   await pg.evaluate(() => window.claude.use('desktop').then(D => D.window.reglages()));

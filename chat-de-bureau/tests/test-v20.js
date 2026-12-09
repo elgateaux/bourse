@@ -51,33 +51,50 @@ const { chromium } = require('playwright');
   ok((await terre()).length === n0 + 1, `trouvaille : posé par terre (${n0} → ${(await terre()).length})`);
   console.log('   ', await cap());
 
-  // 3. L'arbre à chat (2.1, planches griffe, grimpe, sieste, jouet, descente) : il se fait les griffes, grimpe au panier,
-  // redescend sur le plateau, joue avec la souris suspendue, s'endort ; un clic le réveille ; il redescend à reculons,
-  // s'assoit au pied, et l'arbre s'en va. arbreChoix fixe le chemin (sinon tiré au sort).
+  // 3. L'arbre à chat (2.2, images d'Alexis, enchaînement de son aperçu) : l'arbre apparaît (arbre-vide), il se ramasse
+  // (saut-prepare), se fait les griffes (griffe-1 ⇄ -2), se ramasse, bondit sur le plateau (saut-monte), tape l'oiseau
+  // (plateau ⇄ jouet), bondit dans le panier (saut-monte), vous regarde, fait sa toilette, s'endort (arbre-dort) ; un clic
+  // le réveille (arbre-regarde) ; il redescend d'un bond (bond), s'assoit, et l'arbre s'en va. arbreDodoMs : la sieste.
   await pg.waitForTimeout(4000);
-  await pg.evaluate(() => { window.arbreChoix = { r: .3, jeu: true, dodo: true }; });
+  await pg.evaluate(() => { window.arbreDodoMs = 60000; });
   await ligne('Son arbre à chat');
   const vus = []; t = Date.now();
   const img = () => pg.evaluate(() => {
-    const n = e => e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), ob = [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src')));
+    const n = e => e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), ob = [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src')) && e.isConnected);
     const c = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1');
-    return (ob.length ? ob.map(e => n(e) + (e.style.visibility === 'hidden' ? '(caché)' : '')).join('+') : '-') + ' | ' + (c && document.querySelector('#chat').style.visibility !== 'hidden' ? n(c) : 'caché');
+    return (ob.length ? ob.map(n).join('+') : '-') + ' | ' + (c && document.querySelector('#chat').style.visibility !== 'hidden' ? n(c) : 'caché');
   });
-  while (Date.now() - t < 60000) { const v = await img(); if (v !== vus[vus.length - 1]) vus.push(v); if (v.includes('arbre-sieste-4 ')) break; await pg.waitForTimeout(50); }
-  console.log(vus.filter(v => !/naturel-4t/.test(v)).join('\n'));
+  const boite = () => pg.evaluate(() => {
+    const s = (document.querySelector('#scene') || document.querySelector('#apercu')).getBoundingClientRect(), b = e => { const r = e.getBoundingClientRect(); return { haut: Math.round(r.top - s.top), bas: Math.round(s.bottom - r.bottom), l: Math.round(r.left - s.left), r: Math.round(s.right - r.right) }; };
+    const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src'))), c = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1');
+    return { arbre: a && b(a), chat: c && b(c) };
+  });
+  let pris = new Set(), sorti = [];
+  while (Date.now() - t < 60000) {
+    const v = await img(); if (v !== vus[vus.length - 1]) vus.push(v);
+    if (/saut-monte/.test(v)) { const bx = await boite(); if (bx.chat && (bx.chat.haut < 0 || bx.chat.l < 0 || bx.chat.r < 0)) sorti.push('saut ' + JSON.stringify(bx.chat)); }
+    for (const [cle, re] of [['prepare', /arbre-vide \| naturel-saut-prepare/], ['griffe', /arbre-griffe-2 \| caché/], ['monte', /arbre-vide \| naturel-saut-monte/], ['plateau', /arbre-jouet \| caché/], ['regarde', /arbre-regarde \| caché/], ['toilette', /arbre-toilette \| caché/]])
+      if (re.test(v) && !pris.has(cle)) { pris.add(cle); if (cle === 'monte') await pg.waitForTimeout(300); await shot('arbre-' + cle); const bx = await boite(); if (bx.chat && cle !== 'regarde' && (bx.chat.haut < 0 || bx.chat.l < 0 || bx.chat.r < 0)) sorti.push(cle + ' ' + JSON.stringify(bx.chat)); }
+    if (v.includes('arbre-dort ')) break; await pg.waitForTimeout(40);
+  }
+  console.log(vus.filter(v => !/naturel-4t|naturel-marche/.test(v)).join('\n'));
   await pg.waitForTimeout(1200); await shot('arbre-dort');
-  const a = n => vus.some(v => v.includes('arbre-' + n + ' '));
-  ok(['griffe-1', 'griffe-2', 'griffe-3', 'griffe-4', 'grimpe-1', 'grimpe-4', 'descente-1', 'descente-3', 'jouet-1', 'jouet-3', 'jouet-4', 'sieste-3', 'sieste-4'].every(a), 'arbre : griffes, escalade, panier, plateau, souris, sieste');
-  ok(vus.filter(v => /arbre-jouet-[234] /.test(v)).every(v => v.startsWith('arbre-sans-oiseau')) && vus.filter(v => /arbre-(griffe|sieste|jouet-1)/.test(v)).every(v => v.startsWith('arbre-souris')), 'arbre : la souris pend sous le plateau, sauf quand il la tient');
-  ok(vus.filter(v => /\| caché/.test(v)).every(v => /arbre-[a-z]+-\d /.test(v)) && vus.filter(v => /arbre-[a-z]+-\d /.test(v)).every(v => v.endsWith('caché')), 'arbre : un seul Ramsès à la fois (dessin de la planche ou dessin habituel)');
-  const ht = await pg.evaluate(() => { const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-souris/.test(e.getAttribute('src'))), s = (document.querySelector('#scene') || document.querySelector('#apercu')).getBoundingClientRect(), r = a.getBoundingClientRect(); return { haut: Math.round(r.top - s.top), bas: Math.round(s.bottom - r.bottom), l: Math.round(r.left - s.left), r: Math.round(s.right - r.right) }; });
-  ok(ht.haut >= 0 && ht.l >= 0 && ht.r >= 0, 'arbre : entièrement visible ' + JSON.stringify(ht));
-  await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-sieste-4/.test(e.getAttribute('src'))).click());
-  const vus2 = []; t = Date.now();
-  while (Date.now() - t < 30000) { const v = await img(); if (v !== vus2[vus2.length - 1]) vus2.push(v); if (v.startsWith('-') && !v.includes('caché')) break; await pg.waitForTimeout(50); }
+  const suite = ['arbre-vide | naturel-saut-prepare', 'arbre-griffe-1 | caché', 'arbre-griffe-2 | caché', 'arbre-vide | naturel-saut-prepare', 'arbre-vide | naturel-saut-monte', 'arbre-plateau | caché', 'arbre-jouet | caché', 'arbre-plateau | caché', 'arbre-vide | naturel-saut-monte', 'arbre-regarde | caché', 'arbre-toilette | caché', 'arbre-regarde | caché', 'arbre-dort | caché'];
+  let ou = -1; const ordre = suite.map(q => (ou = vus.findIndex((v, i) => i > ou && v.startsWith(q))));
+  ok(ordre.every(o => o >= 0), 'arbre : l\'enchaînement de l\'aperçu (griffes, plateau, oiseau, panier, toilette, sieste) ' + ordre.join(','));
+  ok(vus.filter(v => /arbre-(griffe|plateau|jouet|regarde|toilette|dort)/.test(v)).every(v => v.endsWith('caché')), 'arbre : un seul Ramsès à la fois (dans l\'arbre, l\'image le dessine)');
+  ok(!sorti.length, 'arbre : Ramsès reste dans la scène pendant le saut ' + sorti.join(' '));
+  const ht = (await boite()).arbre;
+  ok(ht.haut >= 0 && ht.bas >= -1 && ht.bas <= 2 && ht.l >= 0 && ht.r >= 0, 'arbre : entièrement visible, posé au sol ' + JSON.stringify(ht));
+  await pg.waitForTimeout(1500);
+  ok((await img()).startsWith('arbre-dort'), 'arbre : il dort toujours (arbreDodoMs)');
+  await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))).click());
+  const vus2 = []; t = Date.now(); let tBond = 0;
+  while (Date.now() - t < 30000) { const v = await img(); if (v !== vus2[vus2.length - 1]) vus2.push(v); if (/naturel-bond/.test(v) && !tBond) { tBond = 1; await pg.waitForTimeout(200); await shot('arbre-bond'); } if (v.startsWith('-') && !v.includes('caché')) break; await pg.waitForTimeout(40); }
   console.log(vus2.join('\n'));
-  ok(vus2.some(v => v.includes('arbre-sieste-1 ')) && vus2.some(v => v.includes('arbre-griffe-4 ')) && /^- \| naturel-assis/.test(vus2[vus2.length - 1]), 'arbre : réveillé, il redescend à reculons, s\'assoit au pied, et l\'arbre s\'en va');
-  await pg.evaluate(() => { delete window.arbreChoix; });
+  const iR = vus2.findIndex(v => /^arbre-regarde/.test(v)), iB = vus2.findIndex(v => /^arbre-vide \| naturel-bond/.test(v));
+  ok(iR >= 0 && iB > iR && /^- \| naturel-assis/.test(vus2[vus2.length - 1]), 'arbre : réveillé (arbre-regarde), il redescend d\'un bond, s\'assoit, et l\'arbre s\'en va');
+  await pg.evaluate(() => { delete window.arbreDodoMs; });
   await pg.waitForTimeout(1500); await shot('arbre-fin');
 
   // 4. Lancer la souris : il la rapporte (rappel), on la lance, il court la chercher, bondit, la promène, lui saute dessus

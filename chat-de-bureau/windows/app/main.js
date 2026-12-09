@@ -52,9 +52,12 @@ function demarrer() {
   const OPTS_BUREAU = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false };
   const OPTS_FENETRE = { frame: true, transparent: false, alwaysOnTop: false, resizable: true, hasShadow: true };
   function creerChat() {
+    // 2.2 : toujours toute la largeur du bas de l'écran (la page place Ramsès dans son coin) ; seule la hauteur de la bande
+    // est reprise des réglages. La fenêtre ne bouge plus jamais de côté : sa place ne dépend plus de ce que Windows
+    // accepte de faire quand on la déplace ou l'élargit (mise à l'échelle, PC à deux cartes graphiques).
     const wa = screen.getPrimaryDisplay().workArea;
-    const c = lireConf().bornes;
-    const b = c && c.width ? c : { width: 520, height: 275, x: wa.x + wa.width - 520, y: wa.y + wa.height - 275 };
+    const c = lireConf().bornes, h = c && c.height >= 150 && c.height <= Math.min(500, wa.height) ? c.height : 275;
+    const b = { x: wa.x, y: wa.y + wa.height - h, width: wa.width, height: h };
     const w = new BrowserWindow({
       ...b, ...OPTS_BUREAU, backgroundColor: '#00000000', skipTaskbar: true, show: false,
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab

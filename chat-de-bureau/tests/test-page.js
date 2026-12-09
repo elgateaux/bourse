@@ -152,14 +152,10 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(2500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-${q.split(' ').pop()}.png` });
     console.log(q.padEnd(22), vu ? 'OK ' : 'ÉCHEC', vu, '| objets :', (await pg.evaluate(() => document.querySelectorAll('img.objet').length)));
   }
-  await ligne('Sa gamelle est vide'); { const t = Date.now(); let gm = null, vu = '';
-    while (Date.now() - t < 12000 && !(gm = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(200);
-    await pg.waitForTimeout(3000); if (gm) await gm.click({ force: true });
-    while (Date.now() - t < 25000) { const c = await cap(); if (/Il mange/.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
-    await pg.waitForTimeout(1500); await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-1.7-gamelle.png` });
-    console.log('gamelle remplie     ', gm && vu ? 'OK ' : 'ÉCHEC', vu); await pg.waitForTimeout(8000); }
+  // 2.2 : plus de gamelle (ni scène, ni humeur « affamée »)
+  console.log('plus de gamelle     ', await pg.evaluate(() => ![...document.querySelectorAll('#reactions tr')].some(t => /gamelle/i.test(t.textContent)) && !/affam/i.test(document.body.innerText)) ? 'OK' : 'ÉCHEC');   // le texte affiché (pas celui des scripts)
   { const ex = await pg.evaluate(() => [...document.querySelectorAll('#exploits figure')].map(f => f.textContent));
-    console.log('album des exploits  ', ex.length === 43 && ex.some(t => /Le cœur.*(Obtenu le .*cliquant trois fois|Gagné.{1,3}Ramsès te l.apporte)/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes', ex.filter(t => /Le cœur|longue sieste|Chut/.test(t)).join(' || ')); }
+    console.log('album des exploits  ', ex.length === 42 && ex.some(t => /Le cœur.*(Obtenu le .*cliquant trois fois|Gagné.{1,3}Ramsès te l.apporte)/.test(t)) && ex.some(t => /À gagner en le laissant faire une longue sieste/.test(t)) ? 'OK ' : 'ÉCHEC', ex.length, 'cartes', ex.filter(t => /Le cœur|longue sieste|Chut/.test(t)).join(' || ')); }
   // porté par la peau du cou : les yeux ronds, puis l'air blasé
   { await pg.locator('#apercu').scrollIntoViewIfNeeded(); await pg.waitForTimeout(500); const c = await centre(); await pg.mouse.move(c.x, c.y); await pg.mouse.down();
     for (let i = 1; i <= 10; i++) { await pg.mouse.move(c.x, c.y - i * 16); await pg.waitForTimeout(30); }

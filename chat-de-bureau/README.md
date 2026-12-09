@@ -3,7 +3,62 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.1.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.2.0 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0 et 2.1.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Nouveautés de la version 2.2 : la fenêtre sur toute la largeur, l'arbre à chat d'Alexis, plus de gamelle
+
+Ce qui marchait reste tel quel, en particulier la sieste seul dans son coin.
+
+**1. Ramsès n'est plus coupé sur les côtés.**
+- Le défaut, signalé sur le PC de Lilou (portable, cartes Intel et NVIDIA) : depuis la 2.0, Ramsès est coupé net sur les côtés. Il n'est entier que vers le milieu, même avec « Tout le bas de l'écran », au naturel comme en costume. Avec « Coin gauche », il disparaît. La 1.9 était juste.
+- Ce qui avait changé en 2.0 : la fenêtre n'était plus la bande du bas de l'écran. C'était une fenêtre de la largeur de son coin, que la page déplaçait et élargissait. Pour dessiner Ramsès, la page partait de la fenêtre qu'elle avait demandée (`BANDE`) et d'un décalage recalculé après chaque agrandissement (`ox`, `decaler`).
+- Hypothèse : si Windows donne une fenêtre un peu différente de celle demandée (mise à l'échelle, arrondis, deux cartes graphiques), ce décalage est faux. Ramsès est alors dessiné en partie hors de la fenêtre, donc coupé net, ou tout entier hors d'elle en coin gauche.
+- Le défaut ne se reproduit pas ici (Linux, 100 %, 125 % et 150 %). La cause exacte sur ce PC reste donc une hypothèse.
+- La correction ne dépend pas de cette hypothèse. Comme en 1.9, la fenêtre couvre toute la largeur du bas de l'écran, et elle ne bouge plus jamais de côté. Seule sa hauteur change, le temps de l'arbre à chat, quand on le porte ou quand on lance sa souris. La page ne convertit plus aucune position horizontale entre l'écran et la fenêtre : `BANDE`, `ox`, `decaler` et `DECALES` sont supprimés.
+- Le coin gauche ou droit n'est plus une fenêtre, mais une partie de la page : 522 px de large à la taille moyenne (900 px × l'échelle, au moins 380 px).
+- La marge au bord dépend du dessin : la moitié du plus large dessin de la tenue portée, plus 6 px, et au moins 70 px à la taille moyenne. Ramsès et ce qu'il tient restent entiers, au naturel comme en costume.
+- Vérifié dans l'application (Electron, sous Linux) à 100 %, 125 % et 150 % : la fenêtre a la largeur de l'écran. Dans les zones gauche, bas et droite, au naturel, en requin et en roi, aucun dessin n'est coupé. Seule exception, voulue : quand il sort par le bord de son coin pour aller chercher un sticker, une lettre ou sa souris, ou pour se changer.
+
+**1 bis. Ramsès ne devient plus invisible.** Un second défaut, trouvé en testant à 125 %.
+- Ce qui se passait : Ramsès devenait parfois invisible, et donc impossible à attraper, jusqu'au redémarrage. La bulle et le texte continuaient, le chat non.
+- La cause : pour le cacher le temps d'une scène (carton, arbre), la page ne cachait que son conteneur (`#chat`). Ses calques (`#mv`, `#fx`, `#br` et les deux images) suivaient par héritage. Quand le conteneur réapparaissait pendant qu'un calque était animé (par exemple le petit sursaut au départ de la marche), Chromium laissait parfois ce calque « caché ».
+- Mesuré dans l'application à 125 % : environ un lancement sur trois quand la scène du carton suit le premier paquet de stickers, et 1 scène du carton sur 27 jouée en boucle.
+- La correction : chaque calque reçoit lui-même la consigne (fonction `voile`). Pour le montrer, la page alterne « inherit » et « », ce qui oblige le navigateur à recalculer chaque calque à chaque fois. Même traitement à la fin du voile du démarrage.
+- Après correction : 0 défaut sur 25 scènes du carton, et 56 prises réussies sur 56, sur 7 lancements. Le test Electron le vérifie désormais (« visible jusqu'au dernier calque »).
+- Ce défaut peut expliquer une partie des disparitions signalées. Ce n'est pas certain : il touche toutes les places, pas seulement « Coin gauche ».
+
+**2. Plus de gamelle.**
+- La scène de la gamelle, son sticker « Gamelle pleine » et l'humeur « affamée » sont retirés. Le poisson doré reste comme il est.
+- Qui a déjà « Gamelle pleine » le garde dans son album. Il ne compte plus pour l'album complet et n'apparaît plus pour qui ne l'a pas.
+- Les humeurs sont désormais joueuse, câline ou fatiguée.
+- Quatre petites phrases d'Alexis parlent encore de gamelle (« Bon appétit ! Ramsès a déjà fini sa gamelle. », le PEG « Plaid, Envie, Gamelle », et deux sur les 10 000 pas). Elles restent : ce sont des phrases, pas la scène.
+
+**3. Le sorcier assis.**
+- Le fichier reçu (zip « Image sorcier assis corrigee ») est identique, octet pour octet, à l'ancien : le trait y était encore.
+- `images/sorcier.py` l'efface. Le trait fait 2 px de large (x = 75–76, y = 161–209). Chacun de ses pixels est remplacé par le mélange de ses deux voisins (colonnes 74 et 77), seulement là où il est plus sombre qu'eux deux de plus de 25. Le script peut être relancé sans rien abîmer.
+- Les yeux mi-clos, fermés et surpris sont refaits à partir de l'image corrigée (`clignement.py sorcier`, `surpris.py sorcier`) : le trait ne revient plus quand il cligne des yeux.
+
+**4. L'arbre à chat d'Alexis.** Ses images remplacent celles de la 2.1 (planches, calques, souris suspendue).
+- Huit images de l'arbre, de même cadre (353 × 700 px) : `arbre-vide`, `arbre-griffe-1`, `arbre-griffe-2`, `arbre-plateau`, `arbre-jouet`, `arbre-regarde`, `arbre-toilette`, `arbre-dort`. Plus `naturel-saut-prepare` (il se ramasse en regardant en haut) et `naturel-saut-monte` (il bondit vers le haut).
+- L'enchaînement reprend l'aperçu d'Alexis (`images/planches/2026-12-09_apercu-arbre-complet.gif`), image par image :
+  1. l'arbre apparaît dans son coin, entièrement visible ; Ramsès s'approche et se ramasse en le regardant (0,9 s) ;
+  2. il se fait les griffes (griffe-1 et griffe-2 en alternance, 8 × 230 ms), puis se ramasse de nouveau (0,6 s) ;
+  3. il bondit sur le plateau du milieu (8 × 50 ms) ; couché là, il tape l'oiseau suspendu (plateau et jouet en alternance, 5 × 300 ms), puis le regarde encore (1,1 s) ;
+  4. il bondit dans le panier du haut (8 × 50 ms) ; il vous regarde (1,6 s), fait sa toilette (2 s), vous regarde (0,6 s) et s'endort.
+- Ce que l'aperçu ne montre pas, d'après la demande d'Alexis : il dort longtemps (150 à 420 s au rythme calme, moins aux autres rythmes). Un clic le réveille : il vous regarde. Puis il redescend d'un bond (`naturel-bond`), et l'arbre s'en va.
+- Un clic pendant qu'il est sur le plateau ou dans le panier : « Mrrp ? » et deux cœurs.
+- `images/arbre_apercu.py` relève l'aperçu : où le GIF pose le cadre de l'arbre, quelle image de l'arbre chaque image montre, et où est le dessin de Ramsès pendant les deux sauts (8 positions chacun, toutes les 50 ms). Le GIF pose l'arbre et les dessins de Ramsès à l'échelle 1 : l'arbre est donc affiché à la même échelle que Ramsès.
+- L'aperçu dessine l'arbre à gauche et Ramsès qui arrive par la droite : c'est le coin gauche. Dans le coin droit (et avec « Tout le bas de l'écran »), l'arbre et Ramsès sont retournés.
+- Les passages entre le dessin habituel de Ramsès et les images de l'arbre sont des coupes nettes, comme dans l'aperçu (par exemple de « accroupi » aux griffes).
+- Pendant la scène, la fenêtre monte à 484 px (taille moyenne) : l'arbre, plus le haut du second saut, qui dépasse le cadre de 96 px. Si elle ne peut pas grandir, il n'y a pas d'arbre (jamais d'arbre coupé).
+- Le sticker « Sieste perchée » montre le panier de la nouvelle image `arbre-dort`, où Ramsès dort : `images/arbre_sticker.py` le recadre (`arbre-sticker.png`), sans rien redessiner. L'arbre entier, réduit à la taille d'un sticker, rendait Ramsès minuscule. Il se gagne toujours en le laissant dormir plus d'une minute dans son arbre.
+- `naturel-grimpe-1.png` et `naturel-grimpe-2.png`, si elles arrivent, sont prises toutes seules : du plateau, il monte au panier le long du poteau en alternant les deux images, au lieu du second saut. Il faudra caler leur position à réception.
+- Supprimés : les 19 calques de la 2.1, `arbre-souris`, `arbre-sans-oiseau` et `images/arbre.py`. Les cinq planches de la 2.1 restent dans `images/planches/`, sans servir.
+
+**Images qui manquent toujours.**
+- `naturel-course-1.png` et `naturel-course-2.png` : la course vers la souris. En attendant, il marche vite.
+- `naturel-porte.png` (porté par la peau du cou) et `naturel-peur.png`. Les yeux ronds de `naturel-assis-surpris` les remplacent.
+- `naturel-grimpe-1.png` et `naturel-grimpe-2.png` : facultatives (voir plus haut).
 
 ## Nouveautés de la version 2.1 : l'arbre à chat en cinq planches, couché contre son carton
 
@@ -173,8 +228,8 @@ Couper un thème coupe aussi sa scène.
 
 ### Amitié et humeurs
 
-- **La jauge d'amitié** monte avec les caresses (+2), les câlins accordés (+3), la gamelle remplie (+3), les jeux (+2), le cache-cache trouvé (+2), le cœur du triple-clic (+2), une lettre lue, un paquet ouvert ou un bisou de chat (+1), et chaque clic (+0,2). Six niveaux : Nouveaux amis, Copains (25), Amis (75), Meilleurs amis (200), Inséparables (500), Pour la vie (1 000). Elle s'affiche dans « Son rythme ».
-- **Son humeur** change toutes les heures environ : joueuse (le matin surtout), câline, fatiguée (la nuit et après le déjeuner) ou affamée (à l'heure des repas, si la gamelle n'a pas été remplie depuis 3 heures). Elle double les chances des scènes qui vont avec, et quadruple celle de la gamelle quand il a faim. Remplir la gamelle le rend câlin ou fatigué. L'humeur s'affiche dans « Son rythme » et dans l'infobulle de l'icône.
+- **La jauge d'amitié** monte avec les caresses (+2), les câlins accordés (+3), les jeux (+2), le cache-cache trouvé (+2), le cœur du triple-clic (+2), une lettre lue, un paquet ouvert ou un bisou de chat (+1), et chaque clic (+0,2). Six niveaux : Nouveaux amis, Copains (25), Amis (75), Meilleurs amis (200), Inséparables (500), Pour la vie (1 000). Elle s'affiche dans « Son rythme ».
+- **Son humeur** change toutes les heures environ : joueuse (le matin surtout), câline, fatiguée (la nuit et après le déjeuner) *(2.2 : plus d'humeur « affamée », ni de gamelle.)* Elle double les chances des scènes qui vont avec. L'humeur s'affiche dans « Son rythme » et dans l'infobulle de l'icône.
 
 ### Décembre
 
@@ -241,14 +296,14 @@ Demandes d'Alexis du 7 décembre 2026. Seul le chat au naturel change ; les cost
   - **Infatigable** : le rythme de la 1.6, sans pause.
 - **Quatre nouvelles scènes** (bouton « Essayer » dans le tableau des réactions) :
   - **il réclame de l'attention**, seulement si la souris a bougé dans les 20 dernières secondes : il vient vers vous, « Mrrp ? », coucou, il se roule sur le dos. Une caresse ou un clic, et c'est un câlin ; sinon, il boude ;
-  - **sa gamelle est vide**, même condition : il la fixe, vous regarde, « Miaou ! ». Touchez la gamelle pour la remplir : il mange, ronronne et fait sa toilette ;
+  - **sa gamelle est vide**, même condition : il la fixe, vous regarde, « Miaou ! ». Touchez la gamelle pour la remplir : il mange, ronronne et fait sa toilette *(retirée en 2.2)* ;
   - **votre stylo rouge** traîne près de lui : il le regarde, vous regarde… et le pousse dans le vide, d'un coup de patte ;
   - **la sieste au soleil** : un rayon se pose sur le bureau ; il va s'y coucher de tout son long, se retourne sur le dos, puis s'étire quand le soleil tourne.
 - **Porté par la peau du cou.** Soulevé au naturel, il ne garde plus sa pose : il fait des yeux ronds (le dessin `naturel-assis-surpris` de Lilou), pend un peu et se balance. Tenu plus de 2 secondes sans bouger, il prend l'air blasé (`naturel-assis-mi`, « … ») ; secoué, il refait des yeux ronds. Lâché, il tombe pattes écartées comme avant. Un dessin dédié, `naturel-porte.png`, le remplacera dès qu'il sera déposé dans `page/img/` (voir « Les dessins de Lilou »).
 - **38 exploits** : des stickers gagnés en faisant des choses avec lui, dans une nouvelle planche de l'album, « Les exploits ». Chaque carte dit comment le gagner ; une fois gagné : « Obtenu le 7 décembre, en le laissant faire une longue sieste sans le réveiller. » Le sticker jaillit de lui, se colle sur l'écran, et le bandeau le dit aussi. Les stickers des paquets disent de même « Obtenu le …, dans le paquet du jour » ou « dans une trouvaille ». Les boutons « Essayer » ne rapportent aucun exploit.
   - sommeil et réveil : le laisser dormir 1 min 30 au moins ; le réveiller trois fois le même jour ;
   - attention : l'ignorer quand il réclame ; le caresser ou cliquer à ce moment-là ; cinq caresses en deux minutes ; dix clics en une minute ;
-  - scènes : remplir sa gamelle ; le stylo rouge ; la sieste au soleil jusqu'au bout ; le papillon ; les cinq minutes de folie ; un éternuement ; le point rouge (3 fois) ; ses quatre jouets (boulette, plume, souris verte et rose) ; le regarder fixer le vide ; l'oiseau (2 fois) ; la souris qui le fait fuir ; cache-cache ;
+  - scènes : remplir sa gamelle *(retirée en 2.2)* ; le stylo rouge ; la sieste au soleil jusqu'au bout ; le papillon ; les cinq minutes de folie ; un éternuement ; le point rouge (3 fois) ; ses quatre jouets (boulette, plume, souris verte et rose) ; le regarder fixer le vide ; l'oiseau (2 fois) ; la souris qui le fait fuir ; cache-cache ;
   - corps : dix bâillements ; cinq pétrissages ; un étirement en croissant ;
   - pointeur : se faire attraper 5 fois ; lui échapper 5 fois ;
   - portage : le porter tout en haut ; le glisser 10 fois ; changer son coin d'écran ;
@@ -396,7 +451,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 134 images (2.1). |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 121 images (2.2). |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
@@ -415,7 +470,10 @@ Chaque tenue a 4 dessins : `assis`, `marche`, `pain` et `dort`, plus sa marche d
 | `marche4.py` | Découpe une planche de 4 temps de marche, la met à l'échelle de votre dessin, aligne la tête et les pieds, et écrit `marche` à `marche4`. |
 | `recolore.py` | Ramène le bleu d'un costume généré sur celui de vos dessins, sans toucher aux yeux. |
 | `pattes/exporter_marches.py` | *Archive depuis la 1.9 : toutes les tenues ont leur marche dessinée.* La marche en 4 temps des 7 tenues hors requin (série 3, « Pas à pas, 4 dessins ») : écrit `<tenue>-4t1.png` à `4t4.png` dans `page/img/` et `pattes/marches.json` (durée du cycle, vitesse). Avec `--huit`, la marche en 8 images dans `pattes/vraie-marche-8/`. Voir `pattes/README.md`. |
-| `arbre.py` | *2.1.* L'arbre à chat à partir des cinq planches du 9 décembre (`planches/2026-12-09_arbre-*.jpg`) : arbre vide de chaque planche, calage sur la planche « descente », un calque de Ramsès par vignette (`arbre-<planche>-<n>.png`, 543 × 499 px, transparent autour de lui), l'arbre fixe (`arbre-souris`, `arbre-sans-oiseau`) et l'image du sticker (`arbre-dort`). Environ 65 s. Détails dans l'en-tête du script. |
+| `arbre_apercu.py` | *2.2.* Relève l'aperçu de la scène de l'arbre (`planches/2026-12-09_apercu-arbre-complet.gif`) : cadre de l'arbre dans le GIF, image de l'arbre montrée à chaque instant, positions de Ramsès accroupi et pendant les deux sauts. Écrit les lignes que la page reprend (`SAUT_PLATEAU`, `SAUT_PANIER`). Environ 30 s : `python3 -I images/arbre_apercu.py images/planches/2026-12-09_apercu-arbre-complet.gif`. |
+| `arbre_sticker.py` | *2.2.* L'image du sticker « Sieste perchée » : le panier du haut d'`arbre-dort` (lignes 0 à 215), recadré au plus près, sans retouche (`arbre-sticker.png`). |
+| `sorcier.py` | *2.2.* Efface le trait brun de 2 px du sorcier assis (x = 75–76, y = 161–209) par le mélange des colonnes voisines. Relançable sans dommage. Ensuite : `clignement.py sorcier` et `surpris.py sorcier`. |
+| `arbre.py` | *2.1, supprimé en 2.2.* L'arbre à chat à partir des cinq planches du 9 décembre (`planches/2026-12-09_arbre-*.jpg`) : arbre vide de chaque planche, calage sur la planche « descente », un calque de Ramsès par vignette (`arbre-<planche>-<n>.png`, 543 × 499 px, transparent autour de lui), l'arbre fixe (`arbre-souris`, `arbre-sans-oiseau`) et l'image du sticker (`arbre-dort`). Environ 65 s. Détails dans l'en-tête du script. |
 | `carton.py` | *2.1.* Ramsès couché, tiré de la 4e vignette de la planche du carton (`planches/2026-12-09_carton.jpg`) sans le carton de la vignette : `carton-couche.png`. Écrit aussi `sortie/carton/couche.json` (échelle, milieu des yeux), dont la page reprend les valeurs (`CARTON_COUCHE`). |
 | `accessoires/accessoires.py` | Dessine la pelote (plus utilisée depuis la 1.2), le carton en deux calques (le chat passe entre les deux ; secours si une image complète du carton manque), le jouet poisson (secours du rappel), l'oiseau et la souris, dans le style du chat (trait sombre, tracé 4× puis réduit). Écrit dans `page/img/`. |
 
@@ -435,7 +493,10 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `carton-vide.png`, `carton-saut.png`, `carton-oreilles.png`, `carton-tete.png` | Le carton, chat et carton dessinés ensemble, tous les 4 sur le même cadre. Il faut les 4 ; sinon, l'ancienne version en calques. | Saut dessiné pour un chat qui arrive par la droite (retourné sinon) | oui |
 | `naturel-etire-croissant.png` | Couché sur le côté, le corps courbé en C et vrillé : 1 étirement sur 4 (à l'essai, se désactive dans les réglages). | Tête à gauche | oui (1.6) |
 | `naturel-attaque.png` | Accroupi, yeux grands ouverts : devant l'oiseau (à la place de `pain` aux yeux mi-clos) et avant de bondir sur une souris, et quand il chasse le pointeur. | Vers la droite | oui (1.6) |
-| `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`). | Vers la droite | oui (1.6) |
+| `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`) ; en 2.2, pour redescendre de l'arbre à chat. | Vers la droite | oui (1.6) |
+| `arbre-vide.png`, `arbre-griffe-1.png`, `arbre-griffe-2.png`, `arbre-plateau.png`, `arbre-jouet.png`, `arbre-regarde.png`, `arbre-toilette.png`, `arbre-dort.png` | L'arbre à chat (2.2), 353 × 700 px, même cadre ; le bas du cadre est le sol. Ramsès y est dessiné, sauf dans `arbre-vide`. | Ramsès arrive par la droite | oui (2.2) |
+| `naturel-saut-prepare.png`, `naturel-saut-monte.png` | Il se ramasse en regardant en haut ; il bondit vers le haut (l'arbre à chat). | Vers la droite | oui (2.2) |
+| `naturel-grimpe-1.png`, `naturel-grimpe-2.png` | Il grimpe le long du poteau de l'arbre, du plateau au panier (les deux en alternance). Facultatives. | Vers la droite | non |
 | `naturel-porte.png` | Porté par la peau du cou : de face, les yeux ronds, les pattes qui pendent (à la place de `assis-surpris` quand on le soulève, 1.7). Le haut de l'image est la prise. | De face | non |
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
@@ -519,7 +580,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
-  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, la gamelle remplie d'un clic, les cartes des exploits (43 depuis la 1.8, avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
+  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, plus aucune gamelle ni humeur « affamée » (2.2), les cartes des exploits (42 en 2.2 : les 43 de la 1.8, moins « Gamelle pleine » ; avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
   - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
   - aucun son : la page ne crée ni son ni lecteur audio.
@@ -527,7 +588,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le paquet du jour : les stickers par terre, tous au sol et dans la scène, plus rien au milieu de l'écran ;
   - le clic sur un sticker par terre : il rejoint l'album ;
   - la trouvaille : le sticker dans sa gueule, puis posé par terre ;
-  - l'arbre à chat (2.1), par le chemin le plus long : griffes, escalade, panier, descente, plateau, souris, sieste ; la souris pend sous le plateau, sauf quand il la tient ; un seul Ramsès à la fois (calque ou dessin habituel) ; l'arbre entièrement visible ; réveillé d'un clic, il redescend à reculons, s'assoit au pied, et l'arbre s'en va ;
+  - l'arbre à chat (2.2) : l'enchaînement de l'aperçu d'Alexis, dans l'ordre (accroupi, griffes, accroupi, saut, plateau et oiseau, saut, panier, toilette, sieste) ; un seul Ramsès à la fois (image de l'arbre ou dessin habituel) ; Ramsès dans la scène pendant les sauts ; l'arbre entièrement visible et posé au sol ; réveillé d'un clic, il vous regarde, redescend d'un bond, s'assoit, et l'arbre s'en va ;
   - la souris lancée : elle monte, retombe et s'arrête au sol ; Ramsès s'accroupit, bondit, la prend dans sa gueule ; elle reste relançable ;
   - le lâcher : plus de chat penché, aucune animation restée en cours.
 
@@ -539,8 +600,11 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la marche en 4 temps ;
   - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
-  - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.1 : fenêtre de 323 px, puis retour à 275 px ; dans le coin droit, il s'endort sur le plateau et un clic le réveille ; dans le coin gauche, l'arbre retourné, il se fait les griffes puis s'en va ; arbre entièrement visible) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
+  - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.2 : fenêtre de 484 px, puis retour à 275 px ; dans les deux coins, il s'endort dans le panier et un clic le réveille ; arbre entièrement visible, retourné dans le coin droit ; Ramsès jamais hors de la fenêtre pendant les sauts) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
+  - en 2.2 : Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé (hors sorties voulues par le bord de son coin) ;
   - le raccourci Alt+Maj+C.
+
+  Avec `ECHELLE=1.25` ou `ECHELLE=1.5` devant la commande, l'application est lancée comme sur un écran Windows à 125 % ou 150 % (`--force-device-scale-factor`). Chaque échelle a son propre profil (`tests/test-userdata-1.25`…) : les trois peuvent tourner en même temps.
 - **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
   - que l'accélération graphique est bien coupée par `main.js` ;
   - que les coins de la fenêtre sont transparents (alpha 0) ;
@@ -550,6 +614,6 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
 - **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
   - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;
   - en contraste élevé et en thème sombre (captures `robustesse-contraste.png` et `robustesse-sombre.png`) ;
-  - dans les 6 tenues, en lançant à la suite les 18 démos et les 43 réactions « Essayer » : chacune interrompt la précédente, et il reste visible.
+  - dans les 6 tenues, en lançant à la suite les 18 démos et les 42 réactions « Essayer » (43 avant la 2.2 et le retrait de la gamelle) : chacune interrompt la précédente, et il reste visible.
 - **Endurance, sous Linux.** Lancer `xvfb-run -a node tests/test-endurance.js 30` (en minutes ; 10 par défaut). L'application tourne au rythme « vif », avec des phrases « souvent », et une souris qui bouge (caresses, barre des tâches, ailleurs). Chaque minute, le test relève les éléments de la page, le tas JavaScript, la mémoire et le processeur. Il échoue en cas d'erreur, ou si les éléments ou la mémoire gonflent. Le 8 décembre 2026, sur 30 minutes : 1 739 → 1 724 éléments, tas de 8,1 à 11,7 Mo (stable autour de 11,5 Mo après 12 minutes), processeur à 3,9 % en moyenne dans le conteneur de test, 25 images différentes vues.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre et l'icône près de l'horloge.
