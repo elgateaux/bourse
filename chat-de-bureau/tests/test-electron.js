@@ -66,19 +66,28 @@ const path = require('path'), fs = require('fs');
     const apres = (await fenetres())[0].b;
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-souris.png') });
     console.log('1 quater. souris lancée', pendant.height > 400 && /Relancez-la/.test(fin) && apres.height < 400 ? 'OK' : 'ÉCHEC', JSON.stringify({ pendant, apres, fin })); }
-  // 1 quinquies. 2.0 : l'arbre à chat ; la fenêtre grandit en hauteur le temps de la scène, puis redevient une bande
-  { await pg.evaluate(() => [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click());
-    let vu = ''; const t = Date.now(), caps = [];
-    while (Date.now() - t < 40000) { vu = await pg.evaluate(() => { const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))); return a ? 'dort' : ''; }); if (vu) break; const c = await pg.evaluate(() => document.querySelector('#cap').textContent); if (c !== caps[caps.length - 1]) caps.push(c); await pg.waitForTimeout(200); }
+  // 1 quinquies. 2.1 : l'arbre à chat (planches griffe, grimpe, sieste, jouet, descente) ; la fenêtre grandit en hauteur
+  // le temps de la scène, puis redevient une bande. Dans le coin droit : il saute sur le plateau et s'y endort, un clic
+  // le réveille ; dans le coin gauche (arbre retourné) : les griffes, puis il s'en va.
+  const zoneTest = z => pg.evaluate(z => { const r = JSON.parse(localStorage.getItem('chat-bureau') || '{}'); r.zone = z; window.dispatchEvent(new StorageEvent('storage', { key: 'chat-bureau', newValue: JSON.stringify(r) })); }, z);
+  const objArbre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet')].filter(e => /arbre-/.test(e.getAttribute('src'))).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('src').replace(/.*img\//, '').replace('.png', ''), vis: e.style.visibility !== 'hidden', haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right), miroir: e.style.scale === '-1 1' }; }));
+  for (const [zone, choix, attendu] of [['droite', { r: .8, jeu: false, dodo: true }, 'arbre-sieste-4'], ['gauche', { r: .1 }, 'arbre-griffe-4']]) {
+    await zoneTest(zone); await pg.waitForTimeout(2500);
+    await pg.evaluate(c => { window.arbreChoix = c; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); }, choix);
+    let vu = null; const t = Date.now(), caps = [];
+    while (Date.now() - t < 45000) { const o = await objArbre(); vu = o.find(e => e.n === attendu && e.vis); if (vu) break; const c = await pg.evaluate(() => document.querySelector('#cap').textContent); if (c !== caps[caps.length - 1]) caps.push(c); await pg.waitForTimeout(150); }
     if (!vu) console.log('   arbre : légendes vues', caps.join(' / '));
-    await pg.waitForTimeout(800);
-    const haute = (await fenetres())[0].b, arbre = await pg.evaluate(() => { const a = [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src'))), r = a.getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(innerHeight - r.bottom), g: Math.round(r.left), d: Math.round(innerWidth - r.right) }; });
-    await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-arbre.png') });
-    await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-/.test(e.getAttribute('src'))).click());
-    const t2 = Date.now(); while (Date.now() - t2 < 20000 && await pg.evaluate(() => [...document.querySelectorAll('img.objet')].some(e => /arbre-/.test(e.getAttribute('src'))))) await pg.waitForTimeout(200);
+    await pg.waitForTimeout(700);
+    const haute = (await fenetres())[0].b, objs = await objArbre(), base = objs.find(e => /arbre-(souris|sans-oiseau)/.test(e.n));
+    await pg.screenshot({ path: path.join(__dirname, 'captures', `electron-arbre-${zone}.png`) });
+    if (zone === 'droite') await pg.evaluate(() => [...document.querySelectorAll('img.objet')].find(e => /arbre-sieste-4/.test(e.getAttribute('src'))).click());
+    const t2 = Date.now(); while (Date.now() - t2 < 30000 && (await objArbre()).length) await pg.waitForTimeout(200);
     await pg.waitForTimeout(2500);
-    const apres = (await fenetres())[0].b;
-    console.log("1 quinquies. arbre à chat", vu && haute.height > 450 && arbre.haut >= 0 && arbre.d >= 0 && apres.height < 300 ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, arbre, apres })); }
+    const apres = (await fenetres())[0].b, chatVu = await pg.evaluate(() => document.querySelector('#chat').style.visibility !== 'hidden');
+    const ok = vu && base && base.haut >= 0 && base.g >= 0 && base.d >= 0 && base.miroir === (zone === 'gauche') && apres.height < 300 && chatVu && !(await objArbre()).length;
+    console.log(`1 quinquies. arbre à chat (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ haute, base, apres, chatVu }));
+  }
+  await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreChoix; });
   // 2. 2.0 : « Réglages et aperçu » ouvre une fenêtre à part ; Ramsès reste sur le bureau
   const p2 = app.waitForEvent('window');
   await pg.evaluate(() => window.claude.use('desktop').then(D => D.window.reglages()));

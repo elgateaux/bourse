@@ -426,8 +426,9 @@ function charge(id) {
 /* Images ajoutées après coup (dessins de Lilou) : prises si le fichier est là, sinon l'ancienne image sert de secours. */
 const NEUVES = ['naturel-dort-rond', 'naturel-porte', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
   'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier',
-  // 2.0 : l'arbre à chat (le chat est dessiné dans « regarde » et « dort »), le saut, et l'escalade du poteau quand ses dessins arriveront
-  'arbre-vide', 'arbre-regarde', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-grimpe-1', 'naturel-grimpe-2'];
+  // 2.1 : l'arbre à chat (la souris suspendue, l'arbre sans jouet, l'image du sticker) et les 19 calques joués des planches
+  'arbre-souris', 'arbre-sans-oiseau', 'arbre-dort',
+  ...['griffe', 'grimpe', 'sieste', 'jouet'].flatMap(p => [1, 2, 3, 4].map(i => `arbre-${p}-${i}`)), 'arbre-descente-1', 'arbre-descente-2', 'arbre-descente-3'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
 /* Dessins à l'essai : Lilou n'a pas encore tranché. Chacun se règle dans la fenêtre de réglages, section « Les dessins à l'essai »
@@ -436,7 +437,7 @@ const CROISSANT = .25;
 let voir = null;   // bouton « Voir » des réglages : montre le dessin même s'il est désactivé
 const essai = id => !!R[id] || voir === id;
 /* Poses du chat au naturel qui n'existent que si leur dessin est arrivé ; dessinées tournées vers la droite, comme la marche */
-const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2', 'saut-prepare', 'saut-monte', 'grimpe-1', 'grimpe-2'];
+const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2', 'saut-prepare'];
 const aPose = p => porte === 'naturel' && (!p.startsWith('petrit') || essai('petrir')) && !!neuve(`naturel-${p}`);
 /* Les mêmes, dessinées de face comme « assis » : jamais retournées */
 const DE_FACE = ['baille', 'petrit-1', 'petrit-2'];
@@ -2257,115 +2258,135 @@ async function de(g) {
   await clignerLent(g); if (g !== gen) return;
   action = 'assis'; await attendre(1200, g);
 }
-/* ---------- 2.0 : l'arbre à chat (dessins de Lilou), toujours dans son coin, à la place de la pile de mangas ----------
-   L'arbre apparaît (« arbre-vide ») ; Ramsès s'accroupit au pied (« saut-prepare »), bondit en arc jusqu'au panier du haut
-   (« saut-monte »), regarde un moment (« arbre-regarde », le chat est dessiné dedans) puis s'endort (« arbre-dort ») ;
-   pour redescendre, un bond (« naturel-bond »), et l'arbre s'en va. Les positions du saut sont celles de l'aperçu animé
-   de Lilou, à la même échelle que les dessins : coin haut-gauche de « saut-monte » (300 × 226), l'arbre (314 × 681)
-   posé en (329, 140), le sol en y = 821, une image toutes les 50 ms.
-   Quand « naturel-grimpe-1 » et « naturel-grimpe-2 » arriveront dans img/, il passera par le plateau du milieu et
-   grimpera le poteau en alternant les deux dessins (voir grimper()). */
-const ARBRE = { w: 314, h: 681, panier: 118, fondPanier: 190, plateau: 368, poteau: 117 };
-// [centre x depuis le bord gauche de l'arbre, bas au-dessus du sol], en px du dessin
-const SAUT = [[44, 496], [76, 404], [107, 319], [135, 242], [161, 175], [186, 119], [208, 74], [227, 41], [244, 18], [258, 7], [268, 7], [273, 19]].map(([l, t]) => [l - 329 + 150, 455 - (t - 140)]);
-const PREPARE = 10 - 329 + 301 / 2;   // centre de « saut-prepare », accroupi au pied de l'arbre, face au panier
-const HAUT_SAUT = 140;                // le saut passe jusqu'à 133 px du dessin au-dessus de l'arbre
-const arbrePret = () => ['arbre-vide', 'arbre-regarde', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-bond'].every(n => neuve(n));
+/* ---------- 2.1 : l'arbre à chat, en cinq planches (griffe, grimpe, sieste, jouet, descente) ----------
+   Toujours dans son coin, à la place de la pile de mangas. L'arbre (« arbre-souris » : une souris pend sous le plateau)
+   reste immobile ; chaque dessin de Ramsès est un calque transparent du même cadre (« arbre-griffe-2 »…), posé
+   exactement dessus : images/arbre.py les découpe dans les planches et les recale tous sur le même arbre.
+   Cadre de 543 × 499 px, sol en y = 497 ; 1 px du cadre vaut 1,06 px des dessins de Ramsès (assis : 205 px dans
+   « griffe-4 », 216 px dans « naturel-assis »). Dessiné pour un chat qui arrive par la gauche : retourné à gauche.
+   Il marche jusqu'au pied, se fait les griffes, s'assoit ; puis il grimpe jusqu'au panier (il guette, il redescend
+   sur le plateau) ou saute sur le plateau ; là, il joue avec la souris suspendue ou fait la sieste ; il redescend à
+   reculons et s'assoit au pied ; l'arbre s'en va. Entre deux dessins, rien ne glisse : on passe d'un dessin à l'autre,
+   comme dans les planches. Ses dessins habituels ne prennent le relais qu'à terre, au pied de l'arbre (« griffe-1 »,
+   « griffe-4 »), là où les planches le dessinent à sa taille habituelle. */
+const ARBRE = { w: 543, h: 499, e: 1.06, sol: 497 };
+// Ramsès dans chaque dessin : [milieu, haut], en px du cadre (mesurés sur les calques : ce qui n'est pas l'arbre).
+// « descente-4 » (il repart à pied) n'est pas joué : il y est dessiné à 0,7 de sa taille, en partie derrière le poteau ;
+// passer de là au dessin « marche » le ferait grossir d'un coup. Il quitte le plateau à reculons (« sieste-1 », le bond
+// sur le plateau, joué à l'envers : les chats descendent ainsi) et s'assoit au pied (« griffe-4 », à sa taille habituelle).
+const AR = {
+  'griffe-1': [160, 146], 'griffe-2': [200, 201], 'griffe-3': [150, 200], 'griffe-4': [157, 300],
+  'grimpe-1': [151, 309], 'grimpe-2': [249, 284], 'grimpe-3': [184, 192], 'grimpe-4': [280, 21],
+  'sieste-1': [273, 188], 'sieste-2': [321, 177], 'sieste-3': [352, 197], 'sieste-4': [354, 212],
+  'jouet-1': [370, 146], 'jouet-2': [333, 145], 'jouet-3': [386, 146], 'jouet-4': [352, 148],
+  'descente-1': [271, 6], 'descente-2': [364, 15], 'descente-3': [322, 179]
+};
+const ARBRE_IM = ['arbre-souris', 'arbre-sans-oiseau', ...Object.keys(AR).map(n => 'arbre-' + n)];
+const arbrePret = () => ARBRE_IM.every(n => neuve(n));
+const hautArbre = () => ARBRE.h * ARBRE.e * k + u(16);
 let arbreEl = null;
 async function arbre(g) {
   action = 'arbre';
   if (!arbrePret() || !nat()) return;
   if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  // la fenêtre s'agrandit vers le haut : l'arbre entier, et le saut qui passe au-dessus du panier
-  await etendre('haut', (ARBRE.h + HAUT_SAUT) * k + u(16)); if (g !== gen) return;
-  // dans son coin, le panier tourné vers l'écran (à gauche, l'arbre est retourné) ; ax : x du dessin → x de la scène
-  const s = bureau && R.zone === 'gauche' ? -1 : 1, aw = ARBRE.w * k;
-  const t0 = s > 0 ? droiteB() - u(6) - aw : gaucheB() + u(6) + aw, ax = X => t0 + s * X * k;
-  const arb = objet('arbre-vide', 3, ARBRE.w); arbreEl = arb;
-  arb.style.left = t0 + s * aw / 2 + 'px'; if (s < 0) arb.style.scale = '-1 1';
+  // la fenêtre s'agrandit vers le haut, le temps de la scène
+  await etendre('haut', hautArbre()); if (g !== gen) return;
+  // dans son coin, le cadre contre le bord ; ax : x du cadre → x de la scène
+  const s = bureau && R.zone === 'gauche' ? -1 : 1, f = ARBRE.e * k, fw = ARBRE.w * f;
+  const t0 = s > 0 ? droiteB() - u(6) - fw : gaucheB() + u(6) + fw, ax = X => t0 + s * X * f;
+  const cadre = (n, z) => { const e = objet(n, z, ARBRE.w * ARBRE.e, { clic: true }); e.style.left = ax(ARBRE.w / 2) + 'px'; if (s < 0) e.style.scale = '-1 1'; return e; };
+  const arb = cadre('arbre-souris', 3), cal = cadre('arbre-griffe-1', 3.5); arbreEl = arb;
+  cal.style.visibility = 'hidden';
+  let touche = false; arb.onclick = cal.onclick = e => { e.stopPropagation(); touche = true; };
+  // un dessin : la couche du chat se cache, le calque prend le relais ; x et hausse suivent Ramsès (bulles, zzz)
+  // pendant la partie avec la souris (« jouet-2 » à « -4 »), la souris est dans le calque : l'arbre n'en a plus
+  const montre = n => {
+    chat.style.visibility = 'hidden'; arret(); mv.style.transform = ''; trans = false; br.className = '';
+    arb.src = neuve(/^jouet-[234]$/.test(n) ? 'arbre-sans-oiseau' : 'arbre-souris').src;
+    cal.src = neuve('arbre-' + n).src; cal.style.visibility = '';
+    const [cx, h] = AR[n]; x = ax(cx); placer(); hausse = Math.max(0, (ARBRE.sol - h) * f - hauteur() * .7);
+  };
+  // retour à la couche du chat, au même endroit que le dessin quitté
+  const sortir = (p, cx, d) => {
+    cal.style.visibility = 'hidden'; hausse = 0; x = ax(cx); placer(); dir = d;
+    pose = versTenue(p); trans = false; setImg(L[vis], pose); chat.style.visibility = ''; respire();
+  };
+  const suite = async l => { for (const [n, ms] of l) { montre(n); if (!await attendre(ms, g)) return false; } return true; };
   dire('Son arbre à chat apparaît dans son coin.');
   await anim(arb, [{ opacity: 0, translate: `0 ${-u(24)}px` }, { opacity: 1, translate: '0 0' }], 500, 'ease-in'); if (g !== gen) return;
-  [-1, 1].forEach(c => coller('pous', t0 + s * aw / 2 + c * aw * .4, 0, { '--dx': c * 22 + 'px' }));
+  [-1, 1].forEach(c => coller('pous', ax(315) + c * 100 * f, 0, { '--dx': c * 22 + 'px' }));
   dir = s; bulle('!', 800);
   if (!await attendre(1000, g)) return;
-  // il se place au pied de l'arbre, tourné vers le panier
-  const xp = ax(PREPARE);
-  if (Math.abs(xp - x) > u(8)) { dire('Il s\'approche de son arbre…'); if (!await marcher(xp, g)) return; }
-  dir = s; await poser('assis', 'arreter'); if (g !== gen) return;
-  if (!await attendre(600, g)) return;
-  // accroupi (900 ms, comme dans l'aperçu), puis le saut en arc jusqu'au panier du haut
-  dire('Il s\'accroupit, les yeux sur le panier…');
-  await poser('saut-prepare', 'installer'); if (g !== gen) return;
-  if (!await attendre(900, g)) return;
-  if (aPose('grimpe-1') && aPose('grimpe-2')) { if (!await grimper(ax, s, g)) return; }
-  else {
-    dire('Hop, tout là-haut !');
-    trans = true; br.className = '';
-    setImg(L[vis], 'saut-monte');
-    const a = tenir(mv, SAUT.map(([cx, b]) => ({ transform: `translate(${ax(cx) - x}px,${-b * k}px)` })), 600, 'linear');
-    if (a) await a.finished.catch(() => {});
-    if (g !== gen) return;
+  // il marche jusqu'au pied de l'arbre, tourné vers lui ; le premier dessin le prend en pleine marche
+  dire('Il va voir son arbre…');
+  const xg = ax(AR['griffe-1'][0]);
+  if (s * (x - xg) > -u(20) && !await marcher(xg - s * u(110), g)) return;   // du mauvais côté : il fait le tour
+  if (!await marcher(xg, g)) return;
+  dire('Il se fait les griffes sur son arbre.');
+  if (!await suite([['griffe-1', 420], ['griffe-2', 520]])) return;
+  for (let i = 0, n = 8 + Math.floor(Math.random() * 7); i < n; i++) { montre(i % 2 ? 'griffe-2' : 'griffe-3'); if (!await attendre(230 + Math.random() * 60, g)) return; }
+  montre('griffe-4'); dire('Il s\'assoit au pied de son arbre.');
+  if (!await attendre(rnd([1800, 2800]), g)) return;
+  const choix = window.arbreChoix || {}, r = choix.r ?? Math.random();   // arbreChoix : les tests choisissent le chemin
+  if (r < .15) return arbreFin(g, arb, cal, () => sortir('assis', AR['griffe-4'][0], s));
+  if (r < .6) {
+    // il grimpe le long du poteau jusqu'au panier, il guette, puis redescend sur le plateau
+    dire('Il grimpe le long du poteau…');
+    if (!await suite([['grimpe-1', 560], ['grimpe-2', 430], ['grimpe-3', 430]])) return;
+    montre('grimpe-4'); dire('Tout là-haut, dans son panier, il surveille le bureau.');
+    const t1 = performance.now(), ms = rnd([5000, 9000]);
+    while (performance.now() - t1 < ms) {
+      if (!await attendre(ms - (performance.now() - t1), g, () => touche)) return;
+      if (touche) { touche = false; bulle('Mrrp ?', 1100); coeurs(2); amitie(.2); }
+    }
+    dire('Il redescend.');
+    if (!await suite([['descente-1', 900], ['descente-2', 260]])) return;
+    montre('descente-3'); [-1, 1].forEach(c => coller('pous', x + c * 60 * f, (ARBRE.sol - 291) * f, { '--dx': c * 16 + 'px' }));
+    if (!await attendre(800, g)) return;
+  } else {
+    // de là où il est assis, il bondit sur le plateau du milieu
+    dire('Hop, sur le plateau !');
+    if (!await suite([['sieste-1', 330], ['sieste-2', 1300]])) return;
   }
-  // dans le panier : le chat est dessiné dans l'arbre
-  chat.style.visibility = 'hidden'; arret(); mv.style.transform = ''; trans = false;
-  arb.src = neuve('arbre-regarde').src;
-  x = ax(ARBRE.panier); placer(); hausse = (ARBRE.h - ARBRE.fondPanier) * k; pose = 'assis';
-  let reveil = false;
-  arb.classList.add('clic'); arb.onclick = e => { e.stopPropagation(); reveil = true; };
-  dire('Il s\'installe dans le panier, tout en haut, et regarde autour de lui.');
-  if (!await attendre(rnd([3500, 6000]), g, () => reveil)) return;
-  if (!reveil) {
-    arb.src = neuve('arbre-dort').src; pose = 'boule';   // pour le compteur de sieste
-    dire('Il s\'endort dans son panier, tout là-haut.'); effet('zzz');
+  // sur le plateau : la souris suspendue, la sieste, ou les deux
+  const jeu = choix.jeu ?? Math.random() < .5, dodo = choix.dodo ?? (!jeu || Math.random() < .45);
+  if (jeu) {
+    montre('jouet-1'); dire('La souris qui pend sous le plateau l\'intrigue.');
+    if (!await attendre(rnd([1800, 2600]), g)) return;
+    dire('Il l\'attrape du bout de la patte !');
+    if (!await suite([['jouet-2', 520], ['jouet-3', 300], ['jouet-2', 300], ['jouet-3', 300], ['jouet-2', 280], ['jouet-3', 320]])) return;
+    montre('jouet-4'); dire('Attrapée : il la serre contre lui.'); coeurs(3); amitie(.2);
+    if (!await attendre(2600, g)) return;
+  }
+  if (dodo) {
+    montre('sieste-3'); dire('Il se couche sur le plateau.');
+    if (!await attendre(rnd([2000, 3000]), g)) return;
+    montre('sieste-4'); pose = 'boule';   // pour le compteur de sieste
+    x = ax(392) - face() * L[vis].offsetWidth * .3; placer();   // les « z » partent de sa tête (zzz() les décale de là)
+    dire('Il s\'endort sur son plateau. Un clic le réveille.'); effet('zzz'); touche = false;
     const ms = rnd([90, 240]) * 1000 * rythme().repos / 3, t1 = performance.now();
-    if (!await attendre(ms, g, () => reveil)) return;
+    if (!await attendre(ms, g, () => touche)) return;
     finEffets();
-    if (performance.now() - t1 > 60e3) debloquer('arbre', 2500);
-    arb.src = neuve('arbre-regarde').src; pose = 'assis';
-    if (reveil) { bulle('?', 1100); dire('Réveillé, il regarde en bas.'); amitie(.2); } else dire('Il se réveille et regarde en bas.');
-    if (!await attendre(1800, g)) return;
-  } else { bulle('Mrrp ?', 1100); if (!await attendre(1400, g)) return; }
-  // il redescend d'un bond, de l'autre côté, et l'arbre s'en va
-  arb.onclick = null; arb.classList.remove('clic');
-  const h0 = (ARBRE.h - ARBRE.fondPanier) * k, xl = clampX(ax(-170));
-  arb.src = neuve('arbre-vide').src;
-  dir = -s; hausse = 0; trans = true; br.className = '';
-  setImg(L[vis], 'bond'); mv.style.transform = `translate(0,${-h0}px)`; chat.style.visibility = '';
-  dire('Il redescend d\'un bond.');
-  await Promise.all([
-    anim(mv, [{ transform: `translate(0,${-h0}px)` }, { transform: `translate(${(xl - x) * .4}px,${-(h0 + u(34))}px)`, offset: .3 }, { transform: `translate(${xl - x}px,0)` }], 640, 'ease-in'),
-    anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-6 * dir}deg)`, offset: .3 }, { transform: `rotate(${12 * dir}deg)` }], 640)
-  ]);
-  mv.style.transform = ''; x = xl; placer();
-  if (g !== gen) return;
-  pose = 'pain'; trans = false; setImg(L[vis], 'pain'); poussiere(); respire();
-  anim(fx, [S(1.22, .78), S(.96, 1.04), S(1, 1)], 300);
-  oter(arb, 800); arbreEl = null;
-  if (!await attendre(600, g)) return;
-  await poser('assis'); if (g !== gen) return;
+    if (performance.now() - t1 > 60e3) debloquer('arbre');
+    montre('sieste-3'); pose = 'assis';
+    if (touche) { touche = false; bulle('?', 1100); dire('Réveillé, il lève la tête.'); amitie(.2); } else dire('Il se réveille.');
+    if (!await attendre(1600, g)) return;
+  }
+  // il redescend à reculons, comme les chats, et s'assoit au pied de son arbre
+  dire('Il redescend de son arbre, à reculons.');
+  if (!await suite([['sieste-2', 700], ['sieste-1', 320]])) return;
+  montre('griffe-4'); poussiere();
+  if (!await attendre(rnd([1200, 1800]), g)) return;
+  return arbreFin(g, arb, cal, () => sortir('assis', AR['griffe-4'][0], s));
+}
+/* Fin de la scène : Ramsès, assis au pied, reprend son dessin habituel (sortir), et l'arbre s'en va */
+async function arbreFin(g, arb, cal, sortir) {
+  sortir();
+  arb.onclick = cal.onclick = null;
+  oter(cal, 0); oter(arb, 800); arbreEl = null;
+  if (!await attendre(900, g)) return;
   await etendre(''); if (g !== gen) return;
   action = 'assis'; await attendre(1500, g);
-}
-/* Plus tard (dessins « naturel-grimpe-1 » et « -2 ») : un saut jusqu'au plateau du milieu, puis il grimpe le poteau
-   en alternant les deux dessins, jusqu'au panier. Renvoie false si on l'interrompt. */
-async function grimper(ax, s, g) {
-  dire('Hop, sur le plateau du milieu !');
-  trans = true; br.className = '';
-  const xa = ax(ARBRE.poteau), b1 = (ARBRE.h - ARBRE.plateau) * k;
-  setImg(L[vis], 'saut-monte');
-  const a = tenir(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${(xa - x) * .55}px,${-(b1 + u(50))}px)`, offset: .55 }, { transform: `translate(${xa - x}px,${-b1}px)` }], 480, 'ease-out');
-  if (a) await a.finished.catch(() => {});
-  if (g !== gen) return false;
-  arret(); x = xa; placer(); mv.style.transform = `translateY(${-b1}px)`;
-  dire('Il grimpe le long du poteau…');
-  const im = neuve('naturel-grimpe-1'), b2 = Math.max(b1, (ARBRE.h - ARBRE.fondPanier) * k - im.naturalHeight * k * .55), t1 = performance.now(), ms = 1400;
-  while (performance.now() - t1 < ms) {
-    const t = (performance.now() - t1) / ms;
-    setImg(L[vis], Math.floor(t * 8) % 2 ? 'grimpe-2' : 'grimpe-1');
-    mv.style.transform = `translateY(${-(b1 + (b2 - b1) * t)}px)`;
-    if (!await attendre(16, g)) return false;
-  }
-  return true;
 }
 /* ---------- Le mini-haltère (thème sport) : il essaie de le soulever, renonce, et fait la sieste à côté ---------- */
 async function haltere(g) {
@@ -2895,7 +2916,7 @@ const STK = [
   { id: 'poisson', im: 'naturel-assis', nom: 'Chasseur de poisson doré', comment: 'en attrapant cinq poissons dorés (touche-le quand il saute)', deco: [['poisson', 56, 58, 48, -14], ['eclat', 92, 36, 8], ['eclat', 2, 18, 7]] },
   { id: 'six', im: 'naturel-coucou', nom: 'Le six', theme: 'jeux', comment: 'en le regardant faire un six au dé', deco: [['de6', 72, 68, 28, 12]] },
   // 2.0 : l'arbre à chat remplace la pile de mangas ; « Le meilleur marque-page » (retire) reste dans l'album de qui l'a déjà
-  { id: 'arbre', im: 'arbre-dort', z: 1.2, nom: 'Tout là-haut', comment: 'en le laissant dormir dans son arbre à chat' },
+  { id: 'arbre', im: 'arbre-dort', z: 1.2, nom: 'Sieste perchée', comment: 'en le laissant dormir dans son arbre à chat' },
   { id: 'mangas', im: 'naturel-pain', nom: 'Le meilleur marque-page', retire: 1, comment: 'en le laissant dormir sur la pile de mangas', deco: [['mangas', 64, 50, 42], ['z', 4, -4, 10], ['z', 14, -18, 7]] },
   { id: 'haltere', im: 'naturel-pain', nom: 'Jour de repos', theme: 'sport', comment: 'en le regardant renoncer au mini-haltère', deco: [['haltere', 64, 70, 38, -8], ['z', 4, -4, 10]] },
   { id: 'fusee', im: 'naturel-tete', nom: 'Vers la Lune', theme: 'bourse', comment: 'en le regardant suivre la fusée des yeux', deco: [['fusee', 76, -28, 14, 30], ['lune', 2, -18, 18]] },
@@ -4434,7 +4455,7 @@ function surveillerFenetre() {
   if (!bureau || !ext) return;
   const b = besoinFenetre();
   if (b === ext) return;
-  if (b === '' || (b === 'haut' && ext === 'plein')) etendre(b, b === 'haut' ? extH || (ARBRE.h + HAUT_SAUT) * k + u(16) : 0);
+  if (b === '' || (b === 'haut' && ext === 'plein')) etendre(b, b === 'haut' ? extH || hautArbre() : 0);
 }
 async function taille(v, sync = false) { if (!sync) { R.taille = v; sauver(); } await placerFenetre(); geo(); x = clampX(x); placer(); majParTerre(); majTray(); }
 async function zone(v, sync = false) {
