@@ -69,6 +69,10 @@ h1{margin:0;font:700 clamp(32px,4.4vw,48px)/1.05 'Pixelify Sans',monospace;lette
 .rond{width:140px;height:140px;border:5px solid #fff;border-radius:50%;animation:rond .6s ease-out forwards}
 @keyframes pouf{from{transform:translate(-50%,50%) scale(.3)}60%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(50% + var(--dy))) scale(1.1) rotate(90deg);opacity:0}}
 @keyframes rond{from{transform:translate(-50%,50%) scale(.2)}to{transform:translate(-50%,50%) scale(1.3);opacity:0}}
+/* 2.3 : il tape l'écran de la patte (un petit rond sur la vitre) ; la queue qui bat (traits de mouvement) */
+.rond.toc{width:46px;height:46px;border-width:3px;box-shadow:0 0 0 2px #2b1a0c,inset 0 0 0 2px #2b1a0c;animation-duration:.5s}
+.z.fouet{font-size:30px;-webkit-text-stroke:2px #2b1a0c;animation:fouet .55s ease-out forwards}
+@keyframes fouet{0%{opacity:0;transform:translate(0,4px) scale(.7)}20%,70%{opacity:1}100%{opacity:0;transform:translate(calc(var(--s) * 9px),-4px) scale(1.15)}}
 .bulle{transform:translateX(-50%);padding:5px 10px 4px;border:2px solid #2b1a0c;border-radius:10px;background:#fff;color:#2b1a0c;font:700 15px/1.2 'Pixelify Sans',monospace;white-space:nowrap;animation:bulle .25s ease-out}
 .bulle::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;background:#fff;border:solid #2b1a0c;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 @keyframes bulle{from{opacity:0;transform:translate(-50%,6px) scale(.8)}}
@@ -241,7 +245,7 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 .case .sauve{margin-top:2px;font-size:12.5px}
 @media (max-width:760px){#tenues{grid-template-columns:repeat(4,minmax(0,1fr))}.etapes{grid-template-columns:minmax(0,1fr)}.tete{grid-template-columns:minmax(0,1fr)}#installer{justify-self:start;text-align:left}}
 @media (max-width:600px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--trait)}td{border:0;padding:2px 0;width:auto!important;text-align:left!important}.conseil{font-size:13px}}
-@media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous{display:none}}
+@media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous,.fouet{display:none}}
 </style>
 </head>
 <body>
@@ -502,7 +506,15 @@ function voile(cache) {
 const revoile = () => voile(chat.style.visibility === 'hidden');   // même état, recalculé (après le voile du démarrage)
 const devoiler = e => { if (e === chat) voile(false); else e.style.visibility = ''; };
 const voiler = e => { if (e === chat) voile(true); else e.style.visibility = 'hidden'; };
-let C = null, dernierMvt = performance.now(), actifDepuis = performance.now(), dernierRappel = 0, absent = false;
+let C = null, dernierMvt = performance.now(), actifDepuis = performance.now(), absent = false;
+/* 2.3 : le rappel de pause en trois étapes (voir « le rappel de pause, de plus en plus insistant »). Les délais, en ms. */
+const PAUSE = { heure: 60 * 60e3, insiste: 5 * 60e3, exige: 5 * 60e3, immobile: 5 * 60e3, report: 15 * 60e3, tape: [40e3, 70e3], demo: 7000 };
+const dPause = c => (window.pauseDurees && window.pauseDurees[c]) || PAUSE[c];   // window.pauseDurees : les tests raccourcissent les délais
+// etape : 0 (rien), 1 (il réclame), 2 (il insiste), 3 (il exige) ; prochaine : l'heure de l'étape suivante ; reprise : après
+// « Pas maintenant », pas de rappel avant cette heure-là ; pret : la scène (gen) arrivée à son attente ; demo : bouton « Essayer »
+const pz = { etape: 0, prochaine: 0, reprise: 0, pret: -1, demo: false };
+let perche = 0;           // monté au milieu de l'écran (étapes 2 et 3) : sa hauteur au-dessus de la barre, en px
+let retourPause = false;  // une pause gagnée en jouant : il rentre dans son coin quand il a fini de jouer
 let rubs = [], signe = 0, coolS = 0, coolC = 0, coolF = 0;
 let zig = [], sz = 0, coolH = 0, coolP = 0, coolB = 0;   // chasse au pointeur, coup de patte, bisou des yeux
 let variante = '', yeuxClos = false, lent = false, seq = null, prochainCligne = 0;
@@ -869,7 +881,7 @@ function cible(ou) {
 }
 function choisir() {
   const actif = performance.now() - dernierMvt < 20000;
-  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'arbre' || arbrePret()) && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')) && (!a.theme || theme(a.theme)));
+  const pool = ACTS.filter(a => (nat() || !a.nat) && a.id !== dernier && (a.id !== 'arbre' || (arbrePret() && !pz.etape)) && (a.id !== 'ecran' || actif) && (!a.present || actif) && (a.id !== 'dort' || performance.now() > 180e3) && (!a.jouet || neuve(a.jouet)) && (!a.besoin || (neuve(a.besoin) && neuve(a.besoin.replace(/2$/, '1')))) && (a.id !== 'petrir' || essai('petrir')) && (!a.theme || theme(a.theme)));
   const hu = humeur(), boost = a => (BOOST[hu].includes(a.id) ? 2 : 1);
   const poids = a => a.w * boost(a) * (nuit() ? (a.id === 'dort' ? 3 : a.id === 'piquer' ? 2 : a.id === 'folie' ? .5 : 1) : 1);
   // pas de nouvelle scène avant prochaineScene : il se repose
@@ -951,7 +963,11 @@ function reagir(premier) {
   gen++; yeuxClos = false; lent = false; seq = null; habillage = false; forceFlip = null;
   const g = gen;
   finEffets(); ranger();
+  if (perche) hausse = perche;
+  const enHaut = !!(premier && premier.pause);
   (async () => {
+    // 2.3 : monté au milieu de l'écran pour réclamer sa pause : pour toute autre scène, il redescend d'abord
+    if (perche && !enHaut) { await descendre(g); if (g !== gen) return; }
     if (premier) await premier(g);
     if (essaiGen === g) essaiGen = -1;
     while (g === gen && !cache) { if (R.tenue !== porte) await habiller(g); else await agir(choisir(), g); await attendre(30, g); }
@@ -1058,13 +1074,16 @@ async function cacheCache(g) {
 async function masquer() {
   if (cache) return;
   cache = true; gen++; finEffets(); ranger(); forceFlip = null; fermerMenu();
+  pz.etape = 0; pz.demo = false; pz.pret = -1; retourPause = false;   // 2.3 : masqué, il se tait complètement
+  if (action === 'pause' || action === 'pauseFin') action = '';
   dire('Il est caché derrière la barre des tâches.');
+  if (perche) await descendre(gen);
   await poser('assis'); await plongeon();
   setIgnore('tout'); majTray(); majReactions();
 }
 function montrer() {
   if (!cache) return;
-  cache = false; setIgnore('forward');
+  cache = false; setIgnore('forward'); actifDepuis = performance.now();   // 2.3 : l'heure du rappel de pause repart de zéro
   reagir(async g => {
     if (porte !== R.tenue) { await charge(R.tenue); if (g !== gen) return; porte = R.tenue; }   // caché, il a pu se changer
     await poser('assis', 'net'); mv.style.transform = `translateY(${sousBarre()}px)`;
@@ -1999,7 +2018,6 @@ async function souris(g) {
   await attendre(1800, g);
 }
 
-/* ---------- Pause : après une heure d'activité, il rapporte son jouet ---------- */
 /* ---------- Scènes du chat au naturel (1.7) ---------- */
 let derniereSouris = '';
 /* Ses quatre jouets : la boulette, la plume et ses deux souris */
@@ -2580,33 +2598,251 @@ async function fusee(g) {
   action = 'fusee'; effet('zzz'); dire('Il fait une sieste : stratégie long terme.');
   await attendre(rnd([10, 16]) * 1000 * rythme().repos, g); finEffets();
 }
-async function rappel(g) {
-  action = 'rappel';
-  const cote = coinS();
-  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  bulle('Mrrp ?', 1600); dire("Une heure d'activité sans pause : il part chercher quelque chose.");
-  if (!await attendre(1200, g)) return;
-  if (!await marcher(cote > 0 ? droiteB() + u(110) : gaucheB() - u(110), g, 2)) return;
-  if (!await attendre(1200, g)) return;
-  if (jeuSouris.el && OBJ.has(jeuSouris.el)) { oter(jeuSouris.el, 300); jeuSouris.el = null; }   // une seule souris à la fois
-  R.jouet = R.jouet === 'verte' ? 'rose' : 'verte'; sauver();
-  const nom = neuve(`jouet-souris-${R.jouet}`) ? `jouet-souris-${R.jouet}` : 'jouet';
-  dir = -cote; prendre(nom);
-  dire(nom === 'jouet' ? 'Il revient avec son jouet dans la gueule.' : `Il revient avec sa souris ${R.jouet === 'verte' ? 'verte' : 'rose'} dans la gueule.`);
-  if (!await marcher(clampX(cote > 0 ? droiteB() - u(200) : gaucheB() + u(200)), g, 1.6)) return;
-  // il lâche le jouet devant lui : on peut le lancer (2.0), ou cliquer dessus pour jouer
-  const j = lacher(nom, { clic: true, temp: false }), jx = parseFloat(j.style.left);
-  jouetLancable(j, nom);
+/* ---------- 2.3 : le rappel de pause, de plus en plus insistant ----------
+   Comme un vrai chat qui vous embête quand vous travaillez trop longtemps. Après une heure d'activité continue
+   (la souris bouge) sans vraie pause, trois étapes :
+   1. il réclame : il s'assoit au milieu du bas de l'écran, face à vous, « Mrrp ? », puis rapporte sa souris à lancer ;
+   2. il insiste, 5 minutes plus tard : la fenêtre s'agrandit, il monte au milieu de l'écran et s'allonge de tout son long,
+      en travers, la queue qui bat. Les clics ailleurs que sur lui passent toujours à travers ;
+   3. il exige, 5 minutes plus tard encore : face à vous (assis, puis coucou), il tape l'écran de la patte, « Pause ! »,
+      et recommence de temps en temps.
+   Une vraie pause : la souris immobile 5 minutes, ou jouer avec lui (caresses, sa souris lancée ou touchée). Il ronronne,
+   retourne dans son coin, et le sticker « Pause méritée » arrive ; l'heure repart de zéro. « Pas maintenant » (clic droit,
+   icône près de l'horloge) : il boude, retourne dans son coin et recommence 15 minutes plus tard. Masqué (Alt+Maj+C), il se tait.
+   Les images sont celles qu'il a déjà : assis, coucou, allonge, saut-prepare, saut-monte ; la queue qui bat est dessinée par
+   de petits traits de mouvement, comme dans une bande dessinée (aucune pose fabriquée). */
+const milieu = () => Math.round(W / 2);
+const hautPause = () => Math.max(0, Math.round(H * .5 - u(80)));   // le bas du chat, un peu sous le milieu de l'écran
+function percher(h) { perche = h; chat.style.bottom = h ? h + 'px' : ''; hausse = h; }
+function pretPause(g) { pz.pret = g; if (pz.demo) pz.prochaine = performance.now() + dPause('demo'); }
+function etapeSuivante(now = performance.now()) {
+  pz.etape++; pz.pret = -1;
+  pz.prochaine = pz.demo || pz.etape >= 3 ? Infinity : now + dPause(pz.etape === 1 ? 'insiste' : 'exige');
+  majTray();
+}
+function lancerPause(demo = false) {
+  pz.etape = 0; pz.demo = demo; etapeSuivante();
+  reagir(reclamerPause);
+}
+/* Il descend du milieu de l'écran : il retombe sur ses pattes, sur la ligne habituelle */
+async function descendre(g) {
+  if (!perche) return;
+  const h = perche;
+  percher(0); mv.style.transform = `translateY(${-h}px)`;
+  extGen = g;   // la fenêtre reste grande le temps de la chute
+  await chute(h, g);
+  if (extGen === g) extGen = -1;
+}
+/* Il va au milieu du bas de l'écran */
+async function auMilieu(g, vit = 1.5) {
+  if (SOMMEIL.has(pose) || (pose !== 'assis' && pose !== 'marche')) { await poser('assis'); if (g !== gen) return false; }
+  const mx = milieu();
+  if (Math.abs(mx - x) > u(24) && !await marcher(mx, g, vit)) return false;
+  if (pose === 'marche') { await poser('assis', 'arreter'); if (g !== gen) return false; }
+  return true;
+}
+/* Il monte au milieu de l'écran d'un grand bond, et s'y pose (p : sa pose à l'arrivée). La fenêtre couvre l'écran tant
+   qu'il y est (besoinFenetre) ; hors du bureau, il monte au milieu de l'aperçu. */
+async function monterPause(g, p) {
+  extGen = g;
+  await etendre('plein'); if (g !== gen) return false;
+  const h = hautPause();
+  if (h < u(30)) { await poser(p); return g === gen; }   // la fenêtre n'a pas pu grandir : il reste en bas
+  if (aPose('saut-prepare') && aPose('saut-monte')) {
+    pose = 'saut-prepare'; arret(); setImg(L[vis], 'saut-prepare'); trans = true; br.className = '';
+    dire('Il se ramasse, les yeux levés vers le milieu de l\'écran…');
+    if (!await attendre(800, g)) return false;
+    setImg(L[vis], 'saut-monte');
+  } else {
+    trans = true; br.className = '';
+    await anim(fx, [S(1, 1), S(1.12, .84)], 150, 'ease-in');
+    setImg(L[vis], aPose('bond') ? 'bond' : 'marche');
+  }
+  const haut = h + u(36);
+  await anim(mv, [{ transform: 'translateY(0)', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-haut}px)`, offset: .72, easing: 'ease-in' }, { transform: `translateY(${-h}px)` }], 640 + Math.sqrt(h) * 10);
+  if (g !== gen) { mv.style.transform = ''; return false; }
+  percher(h); mv.style.transform = '';
+  pose = versTenue(p); setImg(L[vis], pose); poussiere();
+  await anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 320);
+  trans = false; respire();
+  return g === gen;
+}
+/* La queue qui bat : de petits traits de mouvement au bout de sa queue (côté opposé à sa tête) */
+function battement(i) {
+  anim(fx, [S(1, 1), S(1.008, .992), S(1, 1)], 240);
+  if (RM) return;
+  const w = L[vis].offsetWidth, h = hauteur(), s = -face();
+  const e = coller('z fouet', x + s * w * .47, h * (i % 2 ? .18 : .42) + hausse, { '--s': s });
+  e.textContent = s > 0 ? ')' : '(';
+}
+/* Il tape l'écran de la patte : il se penche vers vous, et la vitre fait un petit rond */
+function toc() {
+  const w = L[vis].offsetWidth, h = hauteur(), c = pose === 'coucou';
+  coller('rond toc', x + face() * w * (c ? .4 : .12), h * (c ? .62 : .3) + hausse);
+}
+/* Étape 1 : il réclame. Au milieu du bas de l'écran, face à vous, « Mrrp ? », puis il rapporte sa souris à lancer. */
+async function reclamerPause(g) {
+  action = 'pause';
+  dire("Une heure d'activité sans pause : il vient vous voir.");
+  if (perche) await descendre(g);
+  if (!await auMilieu(g)) return;
+  bulle('Mrrp ?', 1800); dire('Il s\'assoit face à vous et vous regarde : « Mrrp ? »');
+  if (!await attendre(2200, g)) return;
+  const j0 = jeuSouris.el && OBJ.has(jeuSouris.el) ? jeuSouris.el : null;
+  if (!j0 || Math.abs(parseFloat(j0.style.left) - x) > u(260)) {
+    // il part chercher une de ses souris par le bord de son coin, et la rapporte dans sa gueule
+    const cote = coinS();
+    dire('Il part chercher quelque chose…');
+    if (!await marcher(cote > 0 ? W + u(110) : -u(110), g, 2)) return;
+    if (!await attendre(1000, g)) return;
+    if (j0) { oter(j0, 300); jeuSouris.el = null; }   // une seule souris à la fois
+    R.jouet = R.jouet === 'verte' ? 'rose' : 'verte'; sauver();
+    const nom = neuve(`jouet-souris-${R.jouet}`) ? `jouet-souris-${R.jouet}` : 'jouet';
+    dir = -cote; prendre(nom);
+    dire(nom === 'jouet' ? 'Il revient avec son jouet dans la gueule.' : `Il revient avec sa souris ${R.jouet === 'verte' ? 'verte' : 'rose'} dans la gueule.`);
+    if (!await marcher(milieu() + cote * u(70), g, 1.6)) return;
+    const j = lacher(nom, { clic: true, temp: false });
+    jouetLancable(j, nom);
+  }
   await poser('assis', 'arreter'); if (g !== gen) return;
+  const jx = jeuSouris.el ? parseFloat(jeuSouris.el.style.left) : x;
   if (nat()) { forceFlip = jx > x; await poser('coucou'); if (g !== gen) return; effet('wave'); }
-  bulle('Miaou !', 3300);
-  dire("Il vous rapporte son jouet : une heure sans pause, c'est le moment de souffler. Attrapez la souris avec le curseur et lancez-la : il ira la chercher.");
-  if (!await attendre(3500, g)) return;
-  bulle('Mrrp ?', 2600);
-  await attendre(2800, g); finEffets();
+  bulle('Miaou !', 3000);
+  dire("Il vous rapporte sa souris : une heure sans pause, c'est le moment de souffler. Attrapez-la avec le curseur et lancez-la : il ira la chercher.");
+  if (!await attendre(3200, g)) return;
+  finEffets(); forceFlip = null;
+  await poser('assis'); if (g !== gen) return;
+  pretPause(g);
+  // il attend là, face à vous ; de temps en temps, il réclame encore
+  for (let i = 0; g === gen; i++) {
+    dire('Il attend sa pause, assis face à vous. Une caresse, ou un lancer de souris ?');
+    if (!await attendre(rnd([14e3, 24e3]), g)) return;
+    bulle(i % 3 === 2 ? 'Miaou !' : 'Mrrp ?', 1800);
+    if (i % 2) { await poser('pain'); if (g !== gen) return; if (!await attendre(rnd([8e3, 14e3]), g)) return; await poser('assis'); if (g !== gen) return; }
+  }
+}
+/* Étape 2 : il insiste. Au milieu de l'écran, allongé de tout son long, en travers, la queue qui bat. */
+async function insisterPause(g) {
+  action = 'pause';
+  dire('Toujours pas de pause : il insiste.');
+  if (!perche) {
+    if (!await auMilieu(g, 1.8)) return;
+    bulle('Mrrp !', 1200);
+    if (!await attendre(900, g)) return;
+    dir = pick([-1, 1]);
+    if (!await monterPause(g, 'allonge')) return;
+  } else if (!SOMMEIL.has(pose)) { await poser('allonge'); if (g !== gen) return; }
+  dire('Il s\'allonge de tout son long en travers de l\'écran, la queue qui bat. Les clics à côté de lui passent toujours.');
+  pretPause(g);
+  for (let n = 0; g === gen; n++) {
+    for (let i = 0; i < 3; i++) { battement(i); if (!await attendre(360, g)) return; }
+    if (!await attendre(rnd([1600, 3200]), g)) return;
+    if (n % 9 === 8) bulle('Mrrp ?', 1600);
+  }
+}
+/* Étape 3 : il exige. Face à vous (assis, puis coucou), il tape l'écran de la patte : « Pause ! ». Il recommence de temps en temps. */
+async function exigerPause(g) {
+  action = 'pause';
+  if (!perche) { if (!await auMilieu(g, 1.8)) return; if (!await monterPause(g, 'assis')) return; }
+  for (let n = 0; g === gen; n++) {
+    await poser('assis'); if (g !== gen) return;
+    dir = C && C.x > x ? 1 : -1;
+    dire('Il se met face à vous…');
+    if (!await attendre(900, g)) return;
+    if (nat()) { await poser('coucou'); if (g !== gen) return; }
+    dire('Il tape l\'écran de la patte : « Pause ! »');
+    bulle('Pause !', 2600);
+    for (let i = 0; i < 3; i++) {
+      await anim(fx, [S(1, 1), { transform: 'scale(1.07,1.06) translateY(-2px)', offset: .4 }, S(1, 1)], 280, 'ease-out');
+      if (g !== gen) return;
+      toc();
+      if (!await attendre(i < 2 ? 160 : 700, g)) return;
+    }
+    if (nat()) { effet('wave'); if (!await attendre(1600, g)) return; finEffets(); }
+    await poser('assis'); if (g !== gen) return;
+    if (pz.demo) {   // l'essai s'arrête là : il redescend et rentre dans son coin
+      pz.etape = 0; pz.demo = false; majTray();
+      if (!await attendre(1500, g)) return;
+      await descendre(g); if (g !== gen) return;
+      return rentrerPause(g, 'fin', 'Fin de l\'essai : il retourne dans son coin.');
+    }
+    pretPause(g);
+    dire('Il attend sa pause, au milieu de l\'écran. Une caresse, ou un lancer de souris ?');
+    const fin = performance.now() + rnd(dPause('tape'));
+    while (performance.now() < fin) {
+      if (!await attendre(Math.min(rnd([12e3, 20e3]), Math.max(50, fin - performance.now())), g)) return;
+      if (performance.now() < fin - 3000 && Math.random() < .5) bulle('Mrrp ?', 1600);
+    }
+  }
+}
+reclamerPause.pause = insisterPause.pause = exigerPause.pause = true;   // reagir ne le fait pas descendre pour ces scènes
+const ETAPES = [null, reclamerPause, insisterPause, exigerPause];
+/* La pause est gagnée : l'heure repart de zéro, et le sticker « Pause méritée » arrive (jamais pendant l'essai) */
+function pauseGagnee() {
+  if (!pz.etape) return false;
+  const demo = pz.demo;
+  pz.etape = 0; pz.demo = false; pz.pret = -1; pz.prochaine = 0;
+  actifDepuis = performance.now();
+  if (!demo) { debloquer('pauseMeritee'); amitie(2); }
+  majTray();
+  return true;
+}
+/* La pause gagnée (ou le rappel arrêté) : il retourne dans son coin.
+   mode : 'ronron' (il ronronne d'abord), 'deja' (il vient de ronronner en jouant ou sous vos caresses),
+   'absent' (la souris est restée immobile : il ronronne, rentre et fait la sieste en vous attendant), 'fin' (texte : la légende) */
+async function rentrerPause(g, mode = 'ronron', texte = '') {
+  action = 'pauseFin';
+  if (perche) { await descendre(g); if (g !== gen) return; }
+  if (mode === 'ronron' || mode === 'absent') {
+    coeurs(3); bulle('Prrr…', 2000); dire('Une vraie pause : il ronronne.');
+    if (!await attendre(1800, g)) return;
+  }
+  if (mode === 'absent') return sieste(g);
+  dire(texte || 'Il retourne dans son coin, content.');
+  const tx = clampX(homeX());
+  if (Math.abs(tx - x) > u(24)) { if (!await marcher(tx, g)) return; await poser('assis', 'arreter'); if (g !== gen) return; }
+  if (mode !== 'fin') { dire('Pause méritée ! Le rappel repart de zéro.'); coeurs(1); }
+  action = 'assis'; await attendre(1500, g);
+}
+/* « Pas maintenant » : il boude, retourne dans son coin et recommence 15 minutes plus tard */
+function pasMaintenant() {
+  if (!pz.etape) return;
+  const demo = pz.demo;
+  pz.etape = 0; pz.demo = false; pz.pret = -1;
+  if (!demo) pz.reprise = performance.now() + dPause('report');
+  majTray();
+  reagir(async g => {
+    await bouder(g); if (g !== gen) return;
+    action = 'boude';
+    const tx = clampX(homeX());
+    if (Math.abs(tx - x) > u(24)) { dire('Il retourne dans son coin. Il reviendra dans un quart d\'heure.'); if (!await marcher(tx, g)) return; await poser('assis', 'arreter'); if (g !== gen) return; }
+    action = 'assis'; await attendre(1500, g);
+  });
+}
+/* Le rappel est désactivé (case décochée) : il arrête d'insister et rentre dans son coin */
+function arreterPause() {
+  if (!pz.etape) return;
+  pz.etape = 0; pz.demo = false; pz.pret = -1; majTray();
+  if (action === 'pause') reagir(g => rentrerPause(g, 'fin', 'Plus de rappel de pause : il retourne dans son coin.'));
+}
+/* Un clic sur lui pendant qu'il réclame sa pause : il répond, sans changer de tenue ni faire de bond */
+function clicPause() { bulle(pz.etape >= 3 ? 'Pause !' : 'Mrrp ?', 1500); coeurs(1); amitie(.2); }
+/* Pour les tests (tests/test-pause.js) : l'état du rappel de pause, en lecture seule */
+function etatPause() { return { etape: pz.etape, demo: pz.demo, perche, action, pose, x: Math.round(x), W: Math.round(W), H: Math.round(H), ext, gen, coin: Math.round(clampX(homeX())) }; }
+/* Toutes les secondes (boucle principale) : la pause est-elle prise ? faut-il passer à l'étape suivante, ou y revenir ? */
+const PAS_REPRISE = new Set(['pause', 'pauseFin', 'reaction', 'porte', 'tenue', 'boude', 'caresse', 'jouet', 'lancer', 'cache', 'demo', 'arbre', 'apporter']);
+function suiviPause(now) {
+  if (!pz.demo && (!R.rappel || !bureau || APERCU)) return arreterPause();
+  // la souris immobile 5 minutes : la pause est prise ; il rentre et fait la sieste en attendant votre retour
+  if (!pz.demo && now - dernierMvt > dPause('immobile')) { absent = true; pauseGagnee(); reagir(g => rentrerPause(g, 'absent')); return; }
+  if (trans || jeuSouris.tenue || jeuSouris.vol) return;
+  const due = pz.etape < 3 && now >= pz.prochaine;
+  if (action === 'pause') { if (due && pz.pret === gen) { etapeSuivante(now); reagir(ETAPES[pz.etape]); } return; }
+  // une autre scène l'a interrompu (on l'a porté, il est allé se changer…) : dès qu'il est libre, il revient à la charge
+  if (!PAS_REPRISE.has(action)) { if (due) etapeSuivante(now); reagir(ETAPES[pz.etape]); }
 }
 async function jouer(j, g) {
-  action = 'jouet'; actifDepuis = dernierRappel = performance.now(); amitie(2);
+  action = 'jouet'; amitie(2);
   const jx = parseFloat(j.style.left), s = jx > x ? 1 : -1, tx = clampX(jx - s * u(64));
   if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.4)) return;
   dir = s; forceFlip = s > 0;
@@ -2614,6 +2850,7 @@ async function jouer(j, g) {
   anim(j, [{ translate: '0 0', rotate: '0deg' }, { translate: `${s * u(14)}px ${-u(36)}px`, rotate: `${s * 180}deg`, offset: .5 }, { translate: '0 0', rotate: `${s * 360}deg` }], 720, 'ease-out');
   coeurs(4); bulle('Prrr…', 2200); dire('Il joue avec vous : profitez-en pour faire une pause. Lancez-lui la souris, il ira la chercher.');
   await attendre(2400, g); finEffets();
+  if (g === gen && retourPause) { retourPause = false; await rentrerPause(g, 'deja'); }
 }
 
 /* ----- 2.0 : lancer la souris -----
@@ -2636,7 +2873,7 @@ function finJouet(j) {
   clearTimeout(j.tFin);
   j.tFin = setTimeout(() => {
     if (!OBJ.has(j)) return;
-    if (jeuSouris.tenue || jeuSouris.vol || action === 'lancer') return finJouet(j);
+    if (jeuSouris.tenue || jeuSouris.vol || action === 'lancer' || pz.etape) return finJouet(j);   // 2.3 : pas pendant le rappel de pause
     oter(j, 800); if (jeuSouris.el === j) jeuSouris.el = null;
   }, 3 * 60e3);
 }
@@ -2684,6 +2921,7 @@ function lacherJouet() {
   if (!j) return;
   j.style.zIndex = 6;
   if (jeuSouris.clic) {   // un simple clic : il vient jouer avec, comme avant
+    if (pauseGagnee()) retourPause = true;   // 2.3 : jouer avec lui pendant le rappel, c'est la pause
     if (!OCCUPE.has(action)) reagir(g => jouer(j, g));
     return;
   }
@@ -2692,6 +2930,7 @@ function lacherJouet() {
   let vx = pts.length > 1 && performance.now() - z.t < 120 ? (z.x - a.x) / dt : 0, vy = pts.length > 1 && performance.now() - z.t < 120 ? (z.b - a.b) / dt : 0;
   const v = Math.hypot(vx, vy); if (v > VMAX) { vx *= VMAX / v; vy *= VMAX / v; }
   stats().lancers = (stats().lancers || 0) + 1; sauver(); amitie(.5); jeuSouris.aChercher = true;
+  if (pauseGagnee()) retourPause = true;   // 2.3 : lancer sa souris pendant le rappel, c'est la pause
   voler(j, parseFloat(j.style.left) || 0, parseFloat(j.style.bottom) || 0, vx, vy);
 }
 /* La souris en vol : gravité, rebonds amortis (sol, bords, haut de l'écran), puis elle glisse et s'arrête */
@@ -2818,6 +3057,7 @@ async function rapporterJouet(j, g) {
   finJouet(j);
   extGen = -1;   // la fenêtre redevient une bande dès que le chat et la souris y sont
   await attendre(1800, g);
+  if (g === gen && retourPause) { retourPause = false; await rentrerPause(g, 'deja'); }
 }
 /* Il lâche la souris devant lui, là où est sa gueule */
 function deposer(j) {
@@ -3015,6 +3255,7 @@ const STK = [
   { id: 'croissant', im: 'naturel-etire-croissant', nom: 'Le croissant', comment: 'en le voyant s\'étirer en croissant', deco: [['eclat', 4, -6, 8], ['eclat', 90, 2, 6]] },
   { id: 'agace', im: 'naturel-assis-mi', nom: 'Agacé', comment: 'en cliquant dix fois sur lui en une minute', deco: [['exclam', 80, -12, 9], ['exclam', 92, -2, 7]] },
   { id: 'haut', im: 'naturel-bond', nom: 'Cavalier de dragon', comment: 'en le portant tout en haut', deco: [['dragon', 0, -24, 32, -8], ['nuage', -6, 68, 40]] },
+  { id: 'pauseMeritee', im: 'naturel-allonge', nom: 'Pause méritée', comment: 'en faisant une vraie pause quand il te la réclamait (souris immobile, caresses ou jeu)', deco: [['coeur', 70, -26, 16], ['img:jouet-souris-verte', 2, 58, 30, -8]] },
   { id: 'voyage', im: 'naturel-4t1', nom: 'Le grand voyage', comment: 'en le déplaçant dix fois en le glissant', deco: [['vitesse', -22, 30, 28]] },
   { id: 'demenage', im: 'carton-saut', nom: 'Déménagement', comment: 'en changeant son coin d\'écran' },
   { id: 'nuit', im: 'naturel-allonge', nom: 'Oiseau de nuit', comment: 'en restant avec lui après minuit', deco: [['lune', 80, -30, 13], ['etoile', 8, -18, 7], ['etoile', 44, -26, 5]] },
@@ -3971,7 +4212,7 @@ function majHumeur() {
   majTray();
 }
 /* Ses siestes, en minutes (palier « 8 heures de sieste ») */
-setInterval(() => { if (APERCU || !demarre || cache || !SOMMEIL.has(pose)) return; const st = stats(); st.sommeil = (st.sommeil || 0) + 1; sauver(); paliers(); }, 60e3);
+setInterval(() => { if (APERCU || !demarre || cache || !SOMMEIL.has(pose) || action === 'pause') return; const st = stats(); st.sommeil = (st.sommeil || 0) + 1; sauver(); paliers(); }, 60e3);
 setInterval(() => { if (demarre) humeur(); }, 5 * 60e3);
 
 /* ----- L'album, dans la page de réglages ----- */
@@ -4113,7 +4354,7 @@ $('#albumZero').addEventListener('click', () => {
 if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });
 
 /* ---------- Pointeur ---------- */
-const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'rappel', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'stylo', 'soleil', 'poisson', 'de', 'arbre', 'haltere', 'fusee', 'phrase', 'apporter', 'lancer']);   // le pointeur ne les interrompt pas
+const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'pause', 'pauseFin', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'stylo', 'soleil', 'poisson', 'de', 'arbre', 'haltere', 'fusee', 'phrase', 'apporter', 'lancer']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -4145,7 +4386,7 @@ function setIgnore(m) {
   D.window.setIgnoreMouseEvents(m !== 'non', m === 'forward' ? { forward: true } : undefined).catch(() => {});
 }
 function activite(now = performance.now()) {
-  if (now - dernierMvt > 5 * 60e3) actifDepuis = now;
+  if (now - dernierMvt > dPause('immobile')) actifDepuis = now;   // 5 minutes sans bouger la souris : une vraie pause
   dernierMvt = now;
   if (absent) { absent = false; if (action !== 'arbre') reagir(retour); }
 }
@@ -4159,15 +4400,21 @@ function curseur(cx, cy) {
   if (!prev || !demarre) return;
   const dx = cx - prev.x, d = Math.hypot(dx, cy - prev.y), v = d / Math.max(8, now - prev.t) * 1000;
   if (d > 1.5) activite(now);
-  if (cache || drag || jeuSouris.tenue || absent || action === 'demo' || action === 'cache' || habillage || PRENANT.has(action)) return;
+  const enPause = action === 'pause';   // 2.3 : il réclame sa pause : seules les caresses comptent
+  if (cache || drag || jeuSouris.tenue || absent || action === 'demo' || action === 'cache' || habillage || (PRENANT.has(action) && !enPause)) return;
   const dc = Math.hypot(cx - x, cy - (H - hauteur() / 2));
-  if (v > 2600 && dc < u(200) && now > coolS && !SOMMEIL.has(pose)) { coolS = now + 15000 * rythme().reac; return reagir(sursaut); }
+  if (!enPause && v > 2600 && dc < u(200) && now > coolS && !SOMMEIL.has(pose)) { coolS = now + 15000 * rythme().reac; return reagir(sursaut); }
   if (surChat && Math.abs(dx) > 2) {
     const s = Math.sign(dx);
     if (signe && s !== signe) rubs.push(now);
     signe = s; rubs = rubs.filter(t => now - t < 1600);
-    if (rubs.length >= 4 && now > coolC) { coolC = now + 7000; rubs = []; return reagir(caresse); }
+    if (rubs.length >= 4 && now > coolC) {
+      coolC = now + 7000; rubs = [];
+      if (enPause && pauseGagnee()) return reagir(async g => { await caresse(g); if (g === gen) await rentrerPause(g, 'deja'); });
+      return reagir(caresse);
+    }
   }
+  if (enPause) return;
   // le pointeur frétille au ras de la barre des tâches, pas trop loin de lui : il le chasse
   const ecart = Math.abs(cx - x);
   if (!sur && cy > H - u(110) && cy < H + u(30) && ecart > u(60) && ecart < u(460) && Math.abs(dx) > 1.5 && !SOMMEIL.has(pose)) {
@@ -4193,6 +4440,7 @@ function curseur(cx, cy) {
 /* ---------- Gestes sur le chat ---------- */
 /* 2.0 : remis d'aplomb : plus de rotation ni de décalage qui traîne, et la marche repart (après l'avoir porté) */
 function remiseAZero() {
+  percher(0);
   [mv, fx, ...L].forEach(e => e.getAnimations().forEach(a => a.cancel()));
   br.getAnimations().forEach(a => { if (!(a instanceof CSSAnimation)) a.cancel(); });
   for (const e of [mv, fx, br]) { e.style.transform = ''; e.style.rotate = ''; e.style.translate = ''; e.style.scale = ''; e.style.transformOrigin = ''; }
@@ -4288,6 +4536,7 @@ chat.addEventListener('click', e => {
   if (performance.now() - finDrag < 300) return;
   if (action === 'cache') { trouve = true; return; }
   clearTimeout(clicT);
+  if (action === 'pause') { if (e.detail === 1) clicT = setTimeout(clicPause, 250); return; }   // 2.3 : il répond, sans bond ni changement de tenue
   /* au naturel, le double-clic attend un peu : un troisième clic, et il dessine un cœur */
   if (e.detail >= 3) { if (nat()) reagir(coeurDessin); return; }
   if (e.detail === 2) { if (nat()) clicT = setTimeout(tenueSuivante, 320); else tenueSuivante(); return; }
@@ -4301,6 +4550,7 @@ function modele(tray = false) {
   return [
     // près de l'horloge : de quoi le retrouver (dans l'appli Windows, main.js l'ajoute lui-même)
     ...(tray && !(D && D.window && D.window.retour) ? [{ label: 'Remettre Ramsès sur le bureau', click: remettre }, { type: 'separator' }] : []),
+    ...(pz.etape ? [{ label: 'Pas maintenant', click: pasMaintenant }, { type: 'separator' }] : []),   // 2.3 : il réclame sa pause
     { label: 'Tenue', submenu: IDS.map(id => ({ label: NOMS[id], type: 'radio', checked: R.tenue === id, click: () => tenue(id) })) },
     { label: 'Taille', submenu: [['petit', 'Petit'], ['moyen', 'Moyen'], ['grand', 'Grand']].map(([v, l]) => ({ label: l, type: 'radio', checked: R.taille === v, click: () => taille(v) })) },
     { label: 'Place', submenu: [['droite', 'Coin droit'], ['gauche', 'Coin gauche'], ['bas', "Tout le bas de l'écran"]].map(([v, l]) => ({ label: l, type: 'radio', checked: R.zone === v, click: () => zone(v) })) },
@@ -4313,7 +4563,7 @@ function modele(tray = false) {
     { label: 'Ses petites phrases', submenu: [...[['rares', 'Rares'], ['tresrares', 'Très rares'], ['jamais', 'Jamais']].map(([v, l]) => ({ label: l, type: 'radio', checked: (R.phrases || 'rares') === v, click: () => phrasesReglage(v) })),
       { type: 'separator' }, ...Object.entries(THEMES).map(([c, l]) => ({ label: l, type: 'checkbox', checked: theme(c), click: () => themeReglage(c) }))] },
     { label: `L'album de stickers de ${LILOU}`, click: () => { R.ouvrirAlbum = true; sauver(); quitterBureau(); } },
-    { label: 'Rappel de pause : il rapporte son jouet après 1 h', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); majTray(); } },
+    { label: 'Rappel de pause : il insiste après 1 h sans pause', type: 'checkbox', checked: R.rappel, click: () => { R.rappel = !R.rappel; sauver(); if (!R.rappel) arreterPause(); majTray(); } },
     { type: 'separator' },
     { label: cache ? 'Afficher le chat (Alt+Maj+C)' : 'Masquer le chat (Alt+Maj+C)', click: basculer },
     { label: 'Réglages et aperçu', click: quitterBureau }
@@ -4325,6 +4575,7 @@ function menuContextuel(e) {
 }
 function menuHTML(e) {
   const items = [
+    ...(pz.etape ? [['Pas maintenant', pasMaintenant, true]] : []),
     ['Tenue suivante', tenueSuivante, true],
     ['Faire la sieste', () => reagir(g => agir(ACTS[2], g)), true],
     ['Jouer à cache-cache', () => reagir(cacheCache), nat()],
@@ -4368,12 +4619,12 @@ const REACTIONS = [
   ['En faisant des choses avec lui', 'Des exploits : le laisser dormir, le laisser vous attraper, le caresser, venir le voir à minuit ou sept jours de suite… Ramsès vous apporte chaque sticker gagné dans sa gueule et le pose par terre, près de son coin ; l\'album dit comment vous l\'avez obtenu.', null],
   ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le paquet du jour contient le sticker du jour, numéroté (un jour manqué arrive dans un prochain paquet). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Si tu coches « Le sapin et sa guirlande » (décoché au départ), un petit sapin et sa guirlande s\'installent près de son coin. L\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
   ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
-  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, partie de poisson doré, petites phrases, rappel de pause, album de stickers.', null],
+  ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, partie de poisson doré, petites phrases, rappel de pause, album de stickers. Quand il réclame sa pause : « Pas maintenant ».', null],
   ['Glisser-déposer', 'Vous le portez partout sur l\'écran, il se balance selon votre vitesse. Lâché, il retombe toujours sur la ligne habituelle, sur ses pattes, avec un petit nuage, et rentre dans son coin s\'il est loin.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
   ['Pointeur qui glisse le long du bas de l\'écran', 'Il vous suit, puis lève la tête vers vous.', () => reagir(g => suivre(W * (x > W / 2 ? .25 : .75), g))],
   ['Pointeur immobile 3 minutes (40 s ici)', 'Il retourne dans son coin et s\'endort. À votre retour : étirement, coucou, « Miaou ! ».', () => reagir(async g => { await sieste(g, 5000); if (g === gen) await retour(g); })],
-  ['Une heure d\'activité sans pause', 'Il part chercher une de ses souris (la verte en feutre, puis la rose en tricot la fois suivante) et vous la rapporte dans sa gueule : « Miaou ! ». Attrapez-la avec le curseur et lancez-la : il court la chercher, s\'accroupit, bondit dessus, la promène dans sa gueule et lui saute dessus. Relancez-la quand vous voulez (désactivable).', () => reagir(rappel)],
+  ['Une heure d\'activité sans pause (désactivable)', 'Il vous réclame une pause, de plus en plus fort. D\'abord, il vient s\'asseoir au milieu du bas de l\'écran, face à vous (« Mrrp ? »), et vous rapporte une de ses souris (la verte en feutre, puis la rose en tricot) : attrapez-la avec le curseur et lancez-la, il court la chercher. Cinq minutes plus tard, toujours sans pause, il monte au milieu de l\'écran et s\'allonge de tout son long, en travers, la queue qui bat ; les clics à côté de lui passent toujours. Cinq minutes plus tard encore, il se met face à vous et tape l\'écran de la patte : « Pause ! ». Il recommence de temps en temps. Une vraie pause (la souris immobile 5 minutes, des caresses, sa souris lancée) : il ronronne, retourne dans son coin, et vous gagnez le sticker « Pause méritée ». « Pas maintenant » (clic droit, ou icône près de l\'horloge) : il boude et revient un quart d\'heure plus tard. Alt+Maj+C le fait taire. (Ici, chaque étape dure quelques secondes.)', () => lancerPause(true)],
   ['De temps en temps (au naturel)', 'Sa boulette de papier : il la pousse à coups de patte, elle roule et rebondit sur le bord de l\'écran.', () => auNaturel(papier)],
   ['De temps en temps (au naturel)', 'Une de ses souris : il la guette en position d\'attaque, bondit dessus, puis la promène dans sa gueule.', () => auNaturel(sourisJouet)],
   ['De temps en temps (au naturel)', 'Sa longue plume bleu foncé : couché sur le dos, il attrape la plume qui s\'agite au-dessus de lui.', () => auNaturel(plume)],
@@ -4418,6 +4669,7 @@ function majReactions() {
 $('#reactions').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $('#apercu').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  if (pz.demo) { pz.etape = 0; pz.demo = false; }   // 2.3 : un autre essai arrête celui du rappel de pause
   if (cache && +b.dataset.r !== RACCOURCI) montrer();
   else { essaiGen = gen + 1; REACTIONS[+b.dataset.r][2](); if (gen !== essaiGen) essaiGen = -1; }
 });
@@ -4597,6 +4849,7 @@ async function etendre(mode = '', hauteur = 0) {
 /* Toutes les secondes : la fenêtre agrandie redevient une bande dès que plus rien n'en a besoin */
 function besoinFenetre() {
   if ((drag && drag.actif) || jeuSouris.tenue || jeuSouris.vol) return 'plein';
+  if (perche) return 'plein';   // 2.3 : il est monté au milieu de l'écran pour réclamer sa pause
   if (ext && extGen === gen) return ext;
   if (arbreEl && OBJ.has(arbreEl)) return 'haut';
   return '';
@@ -4809,9 +5062,11 @@ setInterval(() => {
   surveillerFenetre();   // 2.0 : la fenêtre agrandie redevient une bande dès que possible
   if (!demarre || cache || drag || action === 'demo' || habillage) return;
   const now = performance.now();
+  // 2.3 : il réclame sa pause : rien d'autre ne se passe (ni sieste d'absence, ni paquet, ni visiteur)
+  if (pz.etape) { suiviPause(now); return; }
   // dans son arbre à chat, il reste là-haut : ni la sieste d'absence ni le rappel ne l'en font descendre
   if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; if (action !== 'arbre') reagir(sieste); return; }
-  if (bureau && !APERCU && action !== 'arbre' && R.rappel && now - actifDepuis > 60 * 60e3 && now - dernierRappel > 60 * 60e3 && now - dernierMvt < 60e3) { dernierRappel = now; reagir(rappel); return; }
+  if (bureau && !APERCU && R.rappel && action !== 'arbre' && action !== 'lancer' && now > pz.reprise && now - actifDepuis > dPause('heure') && now - dernierMvt < 60e3) { lancerPause(); return; }
   const libre = !trans && VISITABLE.has(action) && !SOMMEIL.has(pose);
   if (APERCU) { if (now > prochainVisiteur && libre) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? oiseau : souris); } return; }   // l'aperçu des réglages : le reste se passe sur le bureau
   // le paquet du jour peut le réveiller d'une sieste, si vous êtes là

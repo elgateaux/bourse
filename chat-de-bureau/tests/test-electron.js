@@ -150,6 +150,26 @@ const path = require('path'), fs = require('fs');
     console.log(`1 septies. couché contre son carton (coin ${zone})`, ok ? 'OK' : 'ÉCHEC', JSON.stringify({ couche, boite, chatVu }));
   }
   await zoneTest('droite'); await pg.waitForTimeout(2500); await pg.evaluate(() => { delete window.arbreDodoMs; delete window.arbreTout; delete window.coucheMs; });
+  // 1 octies. 2.3 : le rappel de pause (délais raccourcis). Étape 2 : la fenêtre couvre l'écran, il est allongé au milieu ;
+  // étape 3 : « Pause ! » ; « Pas maintenant » : il redescend et la fenêtre redevient la bande
+  { const bande = (await fenetres())[0].b, ecran = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea);
+    await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });
+    let i = 0; const bouger = async () => { i++; await pg.mouse.move(40 + (i % 2) * 20, 40); };
+    const lire = () => pg.evaluate(() => { const e = etatPause(), c = [...document.querySelectorAll('#l1,#l2')].find(i => i.style.opacity === '1').getBoundingClientRect(); return { ...e, cy: Math.round(c.top + c.height / 2), bulles: [...document.querySelectorAll('.bulle')].map(b => b.textContent) }; });
+    let e2 = null, pleine = null, e3 = null; const t = Date.now();
+    while (Date.now() - t < 120000) {
+      await bouger(); const e = await lire();
+      if (!e2 && e.etape === 2 && e.perche > 0 && e.pose === 'allonge') { await pg.waitForTimeout(400); e2 = await lire(); pleine = (await fenetres())[0].b; await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-pause-insiste.png') }); }
+      if (e.etape === 3 && e.bulles.includes('Pause !')) { e3 = e; break; }
+      await pg.waitForTimeout(400);
+    }
+    await pg.evaluate(() => pasMaintenant());
+    let apres = null; const t2 = Date.now();
+    while (Date.now() - t2 < 40000) { await bouger(); const e = await lire(); apres = (await fenetres())[0].b; if (e.perche === 0 && apres.height === bande.height) break; await pg.waitForTimeout(400); }
+    const ok = e2 && pleine && pleine.height >= ecran.height - 2 && Math.abs(e2.cy - pleine.height / 2) < pleine.height * .15 && e3 && e3.perche > 0 && apres && apres.height === bande.height && apres.y === bande.y;
+    console.log('1 octies. rappel de pause', ok ? 'OK' : 'ÉCHEC', JSON.stringify({ bande, pleine, ecran, cy: e2 && e2.cy, e3: !!e3, apres }));
+    await pg.evaluate(() => { delete window.pauseDurees; });
+    await pg.waitForTimeout(2000); }
   // 2. 2.0 : « Réglages et aperçu » ouvre une fenêtre à part ; Ramsès reste sur le bureau
   const p2 = app.waitForEvent('window');
   await pg.evaluate(() => window.claude.use('desktop').then(D => D.window.reglages()));

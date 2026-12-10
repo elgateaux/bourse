@@ -3,7 +3,44 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.2.1 du 9 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0 et 2.2.0 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.3.0 du 10 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Version 2.3 : le rappel de pause insistant
+
+Comme un vrai chat qui embête quand on travaille trop longtemps. Il remplace l'ancien rappel (la souris rapportée au bout d'une heure, puis plus rien).
+
+**Le déclenchement.** Une heure d'activité continue : la souris bouge, sans vraie pause. Le compteur ne tourne que sur le bureau, rappel coché, chat visible.
+
+**Trois étapes, de plus en plus insistantes.**
+
+| Étape | Quand | Ce qu'il fait | Images |
+|---|---|---|---|
+| 1. Il réclame | au bout d'une heure | Il vient s'asseoir au milieu du bas de l'écran, face à vous : « Mrrp ? ». Il part chercher une de ses souris (la verte, puis la rose), la pose près de lui et vous fait coucou : « Miaou ! ». La souris se lance comme avant. Il attend là, et réclame de temps en temps. | `assis`, `marche`, `coucou`, `pain`, les deux souris |
+| 2. Il insiste | 5 minutes plus tard | La fenêtre prend tout l'écran. Il se ramasse, bondit au milieu de l'écran et s'allonge de tout son long, en travers, la queue qui bat. Les clics ailleurs que sur lui passent toujours à travers. | `saut-prepare`, `saut-monte`, `allonge` |
+| 3. Il exige | 5 minutes plus tard encore | Toujours au milieu de l'écran, il se met face à vous (assis, puis coucou) et tape l'écran de la patte, trois petits coups, chacun marqué d'un rond sur la vitre : « Pause ! ». Il recommence toutes les 40 à 70 secondes. | `assis`, `coucou` |
+
+**Ce qui compte comme une pause.**
+- La souris immobile pendant 5 minutes. Il ronronne (« Prrr… »), retourne dans son coin et fait la sieste en vous attendant.
+- Jouer avec lui pendant le rappel : quatre caresses du curseur, ou sa souris lancée ou touchée. Il ronronne, puis retourne dans son coin.
+
+Dans les deux cas, le sticker « Pause méritée » arrive (un exploit de plus : 43), et l'heure repart de zéro.
+
+**Pour avoir la paix.**
+- « Pas maintenant », en tête du menu du clic droit et dans celui de l'icône près de l'horloge, pendant le rappel seulement. Il boude, retourne dans son coin, et recommence 15 minutes plus tard, à l'étape 1.
+- « Masquer le chat » (Alt+Maj+C) le fait taire complètement. Remontré, il repart d'une heure pleine.
+- La case du menu, renommée « Rappel de pause : il insiste après 1 h sans pause ». Décochée en plein rappel, il arrête et rentre dans son coin.
+
+**« Ce qui le fait réagir ».** La ligne devient « Une heure d'activité sans pause (désactivable) », avec les trois étapes, les pauses, le sticker et les deux façons d'avoir la paix. Son bouton « Essayer » joue les trois étapes à la suite, quelques secondes chacune, puis il rentre dans son coin. Il ne rapporte aucun sticker. La ligne « Clic droit » mentionne « Pas maintenant ».
+
+**Choix faits.**
+- **Aucune nouvelle image.** La queue qui bat est dessinée par de petits traits de mouvement au bout de la queue, comme dans une bande dessinée ; aucune pose n'est fabriquée. Les coups sur la vitre sont un petit rond cerné de brun, visible sur fond clair comme sur fond sombre. Le bond vers le milieu de l'écran reprend l'accroupi et le saut de l'arbre à chat.
+- **Dans les autres tenues**, qui n'ont ni `allonge` ni `coucou` : il s'endort à moitié (`dort`) à l'étape 2 et reste assis à l'étape 3.
+- **Pendant le rappel**, la sieste après 3 minutes sans souris est suspendue : c'est la pause de 5 minutes qui compte. Jouer avec lui ne remet l'heure à zéro que pendant le rappel. Sa souris reste par terre tant qu'il réclame.
+- **Interrompu** (porté, changé de tenue, une réaction « Essayer »), il revient à la charge dès qu'il est libre, à l'étape où il en était. Porté depuis le milieu de l'écran, il retombe sur la ligne habituelle.
+- **Un clic sur lui** pendant le rappel : il répond (« Mrrp ? », « Pause ! » à l'étape 3), sans changer de tenue.
+- La fenêtre ne prend tout l'écran qu'aux étapes 2 et 3, tant qu'il est perché ; elle reprend la bande du bas dès qu'il redescend.
+
+Captures : `tests/captures/pause-1-reclame.png`, `pause-2-insiste.png`, `pause-2-queue.png`, `pause-3-exige.png` et `pause-3-toc.png`.
 
 ## Version 2.2.1 : plus de carré noir au lancement
 
@@ -656,14 +693,14 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la marche en 4 temps du requin (sa planche) ;
   - celle du dino (les dessins de Lilou) : images non écrasées et recalées ;
   - le sommeil en boule (`naturel-dort-rond`) ;
-  - les scènes papier, souris en jouet, plume, carton, oiseau, souris et rappel de pause ;
+  - les scènes papier, souris en jouet, plume, carton, oiseau, souris et rappel de pause (en 2.3, les trois étapes en accéléré) ;
   - le rangement des objets quand on les interrompt ;
   - le cœur du triple-clic ;
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
   - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
-  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, plus aucune gamelle ni humeur « affamée » (2.2), les cartes des exploits (42 en 2.2 : les 43 de la 1.8, moins « Gamelle pleine » ; avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
+  - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, plus aucune gamelle ni humeur « affamée » (2.2), les cartes des exploits (43 en 2.3 : les 43 de la 1.8, moins « Gamelle pleine », plus « Pause méritée » ; avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
   - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
   - aucun son : la page ne crée ni son ni lecteur audio.
@@ -686,7 +723,8 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.2 : fenêtre de 484 px, puis retour à 275 px ; dans les deux coins, il s'endort dans le panier et un clic le réveille ; arbre entièrement visible, retourné dans le coin droit ; Ramsès jamais hors de la fenêtre pendant les sauts) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
   - en 2.2 : les réglages partagés par l'application : la tenue choisie dans les réglages habille le chat du bureau, et le sticker rangé depuis le bureau apparaît dans l'album des réglages (en cas d'échec, le test affiche ce que chaque fenêtre a enregistré) ; le test change de zone et de tenue comme le ferait la fenêtre des réglages (événement `chat-partage`) ; Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé quand il s'arrête (deux mesures de suite au même endroit). Entrer dans l'écran ou en sortir en marchant, par le bord de son coin, n'est pas une coupe, ni un dessin tout entier hors de l'écran (il s'y change de tenue) ;
-  - le raccourci Alt+Maj+C.
+  - le raccourci Alt+Maj+C ;
+  - en 2.3, le rappel de pause en accéléré (section « 1 octies ») : la bande du bas, puis la fenêtre plein écran et Ramsès allongé au milieu de l'écran (étape 2), « Pause ! » (étape 3), puis « Pas maintenant » et le retour à la bande.
 
   Avec `ECHELLE=1.25` ou `ECHELLE=1.5` devant la commande, l'application est lancée comme sur un écran Windows à 125 % ou 150 % (`--force-device-scale-factor`). Chaque échelle a son propre profil (`tests/test-userdata-1.25`…) : les trois peuvent tourner en même temps. À 150 %, lancer `xvfb-run -a -s "-screen 0 1920x1080x24"` : l'écran virtuel par défaut (1 280 px de large) donne 853,33 px à 150 %, la fenêtre en fait 854, et le test « fenêtre et zone » échoue sur ce pixel d'arrondi alors que rien n'est coupé.
 - **Transparence, sous Linux.** Lancer `xvfb-run -a node tests/test-transparence.js`. L'application est lancée trois fois, en thème clair, en thème sombre puis en contraste élevé, avec une carte graphique logicielle (SwiftShader). Le test vérifie :
@@ -700,5 +738,15 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - en contraste élevé et en thème sombre (captures `robustesse-contraste.png` et `robustesse-sombre.png`) ;
   - dans les 6 tenues, en lançant à la suite les 18 démos et les 42 réactions « Essayer » (43 avant la 2.2 et le retrait de la gamelle) : chacune interrompt la précédente, et il reste visible.
 - **Endurance, sous Linux.** Lancer `xvfb-run -a node tests/test-endurance.js 30` (en minutes ; 10 par défaut). L'application tourne au rythme « vif », avec des phrases « souvent », et une souris qui bouge (caresses, barre des tâches, ailleurs). Chaque minute, le test relève les éléments de la page, le tas JavaScript, la mémoire et le processeur. Il échoue en cas d'erreur, ou si les éléments ou la mémoire gonflent. Le 8 décembre 2026, sur 30 minutes : 1 739 → 1 724 éléments, tas de 8,1 à 11,7 Mo (stable autour de 11,5 Mo après 12 minutes), processeur à 3,9 % en moyenne dans le conteneur de test, 25 images différentes vues.
+- **Rappel de pause (2.3).** Avec le même serveur, `node tests/test-pause.js`. Les délais sont raccourcis par `window.pauseDurees` (une heure devient 3 s, les étapes 12 à 14 s, le report 40 s, la souris immobile 9 s). Une fausse API de bureau fait bouger le curseur, note la fenêtre et les clics transmis. Le test vérifie, dans l'ordre :
+  - l'étape 1 : Ramsès au milieu du bas de l'écran, sa souris près de lui, « Mrrp ? », la fenêtre toujours en bande ;
+  - l'étape 2 : la fenêtre plein écran, Ramsès au milieu de l'écran, les traits de la queue, les clics à côté de lui transmis et ceux sur lui pris ; un clic sur lui donne une bulle, sans le déplacer ;
+  - l'étape 3 : coucou, les ronds sur la vitre, « Pause ! », toujours au milieu de l'écran ;
+  - « Pas maintenant » dans le menu de l'icône et en tête du clic droit ; il boude, redescend, rentre dans son coin, la fenêtre redevient une bande, et le rappel revient après le report ;
+  - la pause par les caresses (sticker « Pause méritée » en route, ronron, retour au coin), par le lancer de souris (il la rapporte, puis rentre), puis par la souris immobile (sieste dans son coin) ;
+  - Alt+Maj+C qui le fait taire, la case décochée qui l'arrête pour de bon ;
+  - aucune erreur.
+
+  Captures `pause-*.png`.
 - **Place de la fenêtre (2.2.1).** Avec le même serveur, `node tests/test-fenetre.js`. Une fausse API de bureau part d'une fenêtre de 750 × 750 px au milieu de l'écran, puis refuse, ignore ou retarde ce qu'on lui demande (cinq cas : tout refusé, pleine largeur ignorée, tout accepté, place obtenue au bout de 400 ms, options non appliquées). Le test vérifie que la page ne montre jamais Ramsès dans une fenêtre mal placée, et qu'elle affiche un message clair quand la place ou la transparence échouent. Captures `fenetre-*.png`.
 - **Pas encore testé sur un vrai PC Windows** : les clics qui traversent la fenêtre, l'icône près de l'horloge, et la page installée depuis l'application Claude pour Windows (le test de la place de la fenêtre passe par une fausse API).
