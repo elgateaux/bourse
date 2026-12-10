@@ -15,6 +15,11 @@ const { chromium } = require('playwright');
   // 4 lettres déjà lues : la prochaine débloque le palier « 5 lettres »
   await pg.addInitScript(() => { if (!localStorage.getItem('chat-bureau')) localStorage.setItem('chat-bureau', JSON.stringify({ lues: 4 })); });
   await pg.goto('http://127.0.0.1:8766/index.html'); await pg.waitForTimeout(3500);
+  // 2.4 : au lancement, plus de paquet : rien ne tombe d'un coup ; les stickers du jour attendent que Ramsès les apporte
+  let lancement = [];   // les stickers du jour en attente au lancement, dans l'ordre
+  { const r = await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau'))); lancement = (r.duJour || []).map(o => o.id);
+    if (new Date().getHours() < 6) console.log('lancement sans paquet  (avant 6 h : pas encore de stickers du jour)');
+    else console.log('lancement sans paquet ', (r.parTerre || []).length === 0 && (r.duJour || []).length >= 3 ? 'OK ' : 'ÉCHEC', `${(r.duJour || []).length} stickers du jour en attente, ${(r.parTerre || []).length} par terre`); }
   const shot = n => pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/${n}.png` });
   const src = () => pg.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') + ' w=' + e.style.width : '?'; });
   // 1. il part se changer en requin, revient, puis marche en 4 temps avec sa planche
@@ -59,7 +64,7 @@ const { chromium } = require('playwright');
   }
   // 5. scènes de la 1.3 : les yeux et le corps (sans accessoire)
   for (const [q, re, ms] of [['pique du nez', /lutte contre le sommeil/, 3000], ['fixe quelque chose', /fixe quelque chose/, 3000], ['cinq minutes de folie', /cinq minutes de folie/, 3000],
-    ['Tchi', /chatouille/, 3000], ['point rouge', /point rouge/, 3000], ['Un papillon', /papillon/, 9000], ['il boude', /regard noir/, 3000], ['bisou de chat', /bisou de chat/, 4000],
+    ['Tchi', /chatouille/, 3000], ['point rouge', /point rouge/, 3000], ['Un papillon', /papillon/, 9000], ['Parfois, il boude', /regard noir/, 3000], ['bisou de chat', /bisou de chat/, 4000],
     ['deux coups de patte', /vise votre pointeur|Coup de patte/, 6000], ['ou raté', /repéré votre pointeur/, 3000], ['se tortille', /se tortille/, 6000]]) {
     await ligne(q); const t = Date.now(); let vu = '';
     while (Date.now() - t < ms) { const c = await cap(); if (re.test(c)) { vu = c; break; } await pg.waitForTimeout(100); }
@@ -71,7 +76,7 @@ const { chromium } = require('playwright');
   await ligne('Raccourci'); await pg.waitForTimeout(2500); await ligne('Raccourci'); await pg.waitForTimeout(4000);
   // (un chat endormi ou occupé ne chasse pas : on réessaie après l'avoir laissé finir, en notant ce qu'il faisait)
   { let vu = '', avant = [];
-    for (let essai = 0; essai < 6 && !vu; essai++) {   // 1.8 : paquet du jour, phrase du soir ou scène peuvent l'occuper
+    for (let essai = 0; essai < 6 && !vu; essai++) {   // 1.8 : sticker du jour, phrase du soir ou scène peuvent l'occuper
       const sc = await pg.locator('#scene').boundingBox(), cx = await pg.evaluate(() => parseFloat(document.querySelector('#chat').style.left));
       const bx = sc.x + cx + (cx > sc.width / 2 ? -200 : 200), by = sc.y + sc.height - 30;
       avant.push(await cap() + ' / ' + await pg.evaluate(() => [...document.querySelectorAll('#l1,#l2')].filter(e => getComputedStyle(e).opacity > .5).map(e => e.getAttribute('src').split('/').pop()).join()));
@@ -101,15 +106,21 @@ const { chromium } = require('playwright');
     while (Date.now() - t < 14000) { if ((await album()).coeur) break; await pg.waitForTimeout(200); }
     await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/exploit-coeur.png` });
     console.log('exploit du cœur     ', (await album()).coeur ? 'OK ' : 'ÉCHEC', 'à rapporter :', await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).aApporter || []).map(o => o.id).join(' '))); await pg.mouse.move(5, 5); await pg.waitForTimeout(4000); }
-  // 7. pour Lilou : le paquet de stickers, la lettre d'Alexis, le coffre à secrets
-  await ligne('Un paquet tombe du ciel'); { const t = Date.now(); let n = 0;
-    while (Date.now() - t < 30000) { n = await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); if (n >= 3 && /carton|attendent/.test(await cap())) break; await pg.waitForTimeout(250); }
-    await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-cadeau.png` });
-    const a = await album(); console.log('paquet de stickers', n >= 3 && a.amour ? 'OK ' : 'ÉCHEC', `${n} par terre, obtenus : ${Object.keys(a).join(' ')}`);
-    // 1.8 : en décembre, le sticker de l'Avent du jour est dans le paquet (et deux jours manqués au plus)
-    const d = new Date(); if (d.getMonth() === 11 && d.getDate() <= 24) { const av = Object.keys(a).filter(k => /^avent\d+$/.test(k));
-      const np = await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).stats || {}).paquets || 1);   // le jour même, et deux jours manqués au plus par paquet
-      console.log('calendrier de l\'Avent', a['avent' + d.getDate()] && av.length <= 1 + 2 * np ? 'OK ' : 'ÉCHEC', av.join(' '), `(${np} paquet${np > 1 ? 's' : ''})`, '|', await pg.evaluate(() => document.querySelector('#aventBloc').hidden ? 'planche cachée' : document.querySelector('#aventTxt').textContent.slice(0, 40))); } }
+  // 7. pour Lilou : les stickers du jour, apportés un par un dans sa gueule (2.4 : plus de paquet), la lettre d'Alexis, le coffre à secrets
+  { const jour = () => pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).duJour || []).map(o => o.id));
+    const parterre = () => pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length);
+    const j0 = await jour(); let sauts = 0, n = await parterre();
+    for (let i = 0; i < 2 && (await jour()).length; i++) {
+      const avant = await parterre(), ja = (await jour()).length; await ligne('Plusieurs fois par jour'); const t = Date.now();
+      while (Date.now() - t < 30000) { n = await parterre(); if (n > avant + 1) sauts++; if (n > avant && /posé .* par terre/.test(await cap())) break; await pg.waitForTimeout(200); }
+      console.log(`sticker du jour ${i + 1}     `, n === avant + 1 && (await jour()).length === ja - 1 ? 'OK ' : 'ÉCHEC', `${avant} → ${n} par terre, ${(await jour()).length} en attente |`, await cap());
+      if (!i) await pg.locator('#apercu').screenshot({ path: `${__dirname}/captures/scene-cadeau.png` });
+      await pg.waitForTimeout(2500); }
+    const a = await album(); console.log('un par un, amour d\'abord', !sauts && lancement[0] === 'amour' && a.amour ? 'OK ' : 'ÉCHEC', `au lancement : ${lancement.join(' ')} | avant la section : ${j0.join(' ')} | obtenus : ${Object.keys(a).join(' ')}`);
+    // 1.8 : en décembre, le sticker de l'Avent du jour est parmi les stickers du jour (et deux jours manqués au plus)
+    const d = new Date(); if (d.getMonth() === 11 && d.getDate() <= 24) { const tous = [...Object.keys(a), ...(await jour())], av = tous.filter(k => /^avent\d+$/.test(k));
+      const np = await pg.evaluate(() => (JSON.parse(localStorage.getItem('chat-bureau')).stats || {}).paquets || 1);   // le jour même, et deux jours manqués au plus par jour de stickers
+      console.log('calendrier de l\'Avent', tous.includes('avent' + d.getDate()) && av.length <= 1 + 2 * np ? 'OK ' : 'ÉCHEC', av.join(' '), `(${np} jour${np > 1 ? 's' : ''} de stickers)`, '|', await pg.evaluate(() => document.querySelector('#aventBloc').hidden ? 'planche cachée' : document.querySelector('#aventTxt').textContent.slice(0, 40))); } }
   await pg.waitForTimeout(6000);
   // 2.0 : un clic sur chaque sticker par terre le range dans l'album
   { const avant = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;

@@ -1,4 +1,4 @@
-// 2.0 : stickers par terre (paquet, trouvaille), arbre à chat, lancer de la souris, chat porté puis lâché.
+// 2.0 : stickers par terre (stickers du jour, trouvaille), arbre à chat, lancer de la souris, chat porté puis lâché.
 // À lancer avec la page servie sur http://127.0.0.1:8766/ (python3 -m http.server 8766, dans page/).
 const { chromium } = require('playwright');
 (async () => {
@@ -15,22 +15,32 @@ const { chromium } = require('playwright');
   const larg = await pg.evaluate(() => (document.querySelector('#scene') || document.querySelector('#apercu')).getBoundingClientRect().width);
   const ok = (c, t) => console.log(c ? 'OK    ' : 'ÉCHEC ', t);
 
-  // 1. Le paquet du jour : les stickers atterrissent par terre, près de son coin ; l'album ne change qu'au clic
-  const album0 = Object.keys((await R()).album || {}).length;
-  await ligne('Une fois par jour');
-  let t = Date.now(), n = 0;
-  while (Date.now() - t < 30000) { n = (await terre()).length; if (n >= 3 && /carton|attendent/.test(await cap())) break; await pg.waitForTimeout(300); }
-  await pg.waitForTimeout(1500);
-  let st = await terre(); await shot('paquet');
+  // 1. 2.4 : les stickers du jour, un par un : Ramsès apporte chacun dans sa gueule et le pose par terre, près de son coin ;
+  // l'album ne change qu'au clic (plus de paquet dont tous les stickers jaillissent d'un coup)
+  const album0 = Object.keys((await R()).album || {}).length; let t = 0;
+  const jour = async () => ((await R()).duJour || []).length, j0 = await jour();
+  ok(j0 >= 3 && !(await terre()).length, `au lancement : ${j0} stickers du jour en attente, aucun par terre`);
+  let st = [];
+  for (let i = 0; i < 2; i++) {
+    const n0 = (await terre()).length; await ligne('Plusieurs fois par jour');
+    const t = Date.now(); let saut = false;
+    while (Date.now() - t < 30000) { const n = (await terre()).length; if (n > n0 + 1) saut = true; if (n > n0 && /posé .* par terre/.test(await cap())) break; await pg.waitForTimeout(300); }
+    await pg.waitForTimeout(1500); st = await terre();
+    ok(!saut && st.length === n0 + 1 && await jour() === j0 - i - 1, `sticker du jour ${i + 1} : ${n0} → ${st.length} par terre, ${await jour()} en attente`);
+  }
+  await shot('du-jour');
   console.log('par terre :', JSON.stringify(st));
-  ok(st.length >= 3 && st.length <= 5, `paquet : ${st.length} stickers par terre`);
-  ok(st.every(s => s.bas >= -2 && s.bas < 40 && s.l >= -2 && s.r <= larg + 2), 'paquet : tous au sol, dans la scène');
-  ok(Object.keys((await R()).album || {}).length === album0, 'paquet : l\'album attend les clics');
-  ok(!(await pg.evaluate(() => document.querySelectorAll('.colle').length)), 'paquet : plus rien collé au milieu de l\'écran');
+  ok(st.every(s => s.bas >= -2 && s.bas < 40 && s.l >= -2 && s.r <= larg + 2), 'stickers du jour : tous au sol, dans la scène');
+  ok(Object.keys((await R()).album || {}).length === album0, 'stickers du jour : l\'album attend les clics');
+  ok(!(await pg.evaluate(() => document.querySelectorAll('.colle').length)), 'stickers du jour : rien de collé au milieu de l\'écran');
   // un clic sur un sticker par terre : il rejoint l'album
-  await pg.waitForTimeout(9000);
+  await pg.waitForTimeout(3000);
   const avant = (await R()).parTerre.length;
-  await pg.locator('img.objet.parterre').first().click({ force: true }); await pg.waitForTimeout(900);
+  // 2.4 : il vient de poser le sticker devant lui et peut encore être assis dessus : on clique sur un sticker visible
+  // (pas caché sous Ramsès), en attendant au besoin qu'il s'en aille
+  { const libre = () => pg.evaluate(() => [...document.querySelectorAll('img.objet.parterre')].map(e => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height * .6; return document.elementFromPoint(x, y) === e ? { x, y } : null; }).find(Boolean) || null);
+    let p = null; const t0 = Date.now(); while (!(p = await libre()) && Date.now() - t0 < 40000) await pg.waitForTimeout(500);
+    if (p) await pg.mouse.click(p.x, p.y); else console.log('    aucun sticker dégagé : Ramsès est resté dessus 40 s'); await pg.waitForTimeout(900); }
   const r1 = await R();
   ok(r1.parTerre.length === avant - 1 && Object.keys(r1.album).length > album0, `clic : ${avant} → ${r1.parTerre.length} par terre, album ${album0} → ${Object.keys(r1.album).length}`);
   console.log('   ', await cap());

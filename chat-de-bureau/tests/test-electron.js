@@ -17,23 +17,30 @@ const path = require('path'), fs = require('fs');
   });
   console.log('1. au lancement', JSON.stringify(await etat(), null, 1));
   await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-bureau.png') });
-  // 1 bis. profil neuf : le paquet de stickers du jour arrive tout seul (dès que le chat est libre : pas pendant une sieste) ;
-  // 2.0 : ses stickers atterrissent par terre, dans la bande du bureau, et attendent un clic pour rejoindre l'album
-  { const t = Date.now(); let n = 0;
-    while (Date.now() - t < 120000) { n = await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); if (n >= 3 && /carton|attendent/.test(await pg.evaluate(() => document.querySelector('#cap').textContent))) break; await pg.waitForTimeout(500); }
+  // 1 bis. profil neuf : 2.4 : plus de paquet au lancement ; les stickers du jour attendent (R.duJour), puis Ramsès les
+  // apporte un par un dans sa gueule et les pose par terre, dans la bande du bureau, où ils attendent un clic pour rejoindre
+  // l'album. Délais raccourcis pour le test (window.jourDurees, en minutes), puis la page est rechargée
+  { const lire = () => pg.evaluate(() => { const R = JSON.parse(localStorage.getItem('chat-bureau') || '{}'); return { jour: (R.duJour || []).map(o => o.id), terre: (R.parTerre || []).map(o => o.id), album: Object.keys(R.album || {}) }; });
+    const r0 = await lire(), nuit = new Date().getHours() < 6;
+    console.log('1 bis. lancement sans paquet', nuit ? '(avant 6 h : pas encore de stickers du jour)' : !r0.terre.length && r0.jour.length >= 3 && r0.jour[0] === 'amour' ? 'OK' : 'ÉCHEC', JSON.stringify(r0));
+    await pg.addInitScript(() => { window.jourDurees = { premier: [.03, .05], debut: [.03, .05], entre: [.03, .05], vite: [.03, .05] }; });
+    await pg.reload(); await pg.waitForTimeout(3000);
+    const t = Date.now(); let n = 0, saut = false;
+    while (!nuit && Date.now() - t < 60000) { n = await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); if (n > 1) saut = true; if (n >= 1 && /par terre/.test(await pg.evaluate(() => document.querySelector('#cap').textContent))) break; await pg.waitForTimeout(400); }
     await pg.waitForTimeout(1500);
-    const v = await pg.evaluate(() => { const H = innerHeight, W = innerWidth, hors = [...document.querySelectorAll('img.objet.parterre, .annonce, .bulle')].map(e => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1).map(([n, r]) => `${n} ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)}`); const R = JSON.parse(localStorage.getItem('chat-bureau')); return { H, W, dedans: !hors.length, hors, album: Object.keys(R.album || {}), parTerre: (R.parTerre || []).map(o => o.id), cap: document.querySelector('#cap').textContent }; });
+    const v = await pg.evaluate(() => { const H = innerHeight, W = innerWidth, hors = [...document.querySelectorAll('img.objet.parterre, .annonce, .bulle')].map(e => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1).map(([n, r]) => `${n} ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)}`); return { H, W, dedans: !hors.length, hors, cap: document.querySelector('#cap').textContent }; });
+    const r1 = await lire();
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-cadeau.png') });
-    console.log('1 bis. paquet du jour', n >= 3 && v.dedans && v.parTerre.includes('amour') && !v.album.includes('amour') ? 'OK' : 'ÉCHEC', `${n} stickers par terre`, JSON.stringify(v)); }
+    if (!nuit) console.log('1 bis. un sticker du jour, apporté', n === 1 && !saut && v.dedans && r1.terre[0] === 'amour' && !r1.album.includes('amour') && r1.jour.length === r0.jour.length - 1 ? 'OK' : 'ÉCHEC', `${n} par terre, ${r1.jour.length} en attente`, JSON.stringify({ ...v, terre: r1.terre })); }
   const fenetres = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => ({ b: w.getBounds(), top: w.isAlwaysOnTop(), visible: w.isVisible(), url: w.webContents.getURL().replace('chat://app/', '') })));
   // 1 ter. 2.0 : porté au-dessus de la bande, la fenêtre couvre l'écran ; lâché, il retombe sur la ligne et la fenêtre redevient une bande
-  { // la fin de la scène du carton (2.1 : il se couche ensuite contre son carton, 7 à 12 s) : plus aucun carton à l'écran
+  { // si une scène du carton est en cours (2.1 : il se couche ensuite contre son carton, 7 à 12 s) : on attend qu'il n'y ait plus de carton à l'écran
     { const t = Date.now(); await pg.waitForTimeout(5000);
       while (Date.now() - t < 60000 && await pg.evaluate(() => [...document.querySelectorAll('img.objet:not(.parterre)')].some(e => /carton-/.test(e.getAttribute('src'))))) await pg.waitForTimeout(300);
       await pg.waitForTimeout(1500); }
     await pg.evaluate(() => reagir());
     await pg.waitForTimeout(1500);
-    // 2.2 : après le paquet et le carton, Ramsès est visible jusqu'au dernier calque (un calque animé restait parfois
+    // 2.2 : après le sticker du jour (et le carton), Ramsès est visible jusqu'au dernier calque (un calque animé restait parfois
     // « caché » quand seul #chat changeait de visibilité : Ramsès invisible et insaisissable)
     const calques = await pg.evaluate(() => ['chat', 'mv', 'fx', 'br'].map(i => getComputedStyle(document.querySelector('#' + i)).visibility).concat([...document.querySelectorAll('#l1,#l2')].filter(e => e.style.opacity === '1').map(e => getComputedStyle(e).visibility)));
     console.log('1 ter. visible jusqu\'au dernier calque', calques.every(v => v === 'visible') ? 'OK' : 'ÉCHEC', calques.join(' '));

@@ -114,7 +114,7 @@ td .btn{min-height:40px;padding:0 14px}
 .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .carte{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--trait);border-radius:12px;background:var(--carte)}
 .carte h3{margin:0;font-size:17px}
-.neuf{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--tomate);color:#fff;font-size:11px;font-weight:800;vertical-align:2px;text-transform:uppercase;letter-spacing:.04em}
+span.neuf{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--tomate);color:#fff;font-size:11px;font-weight:800;vertical-align:2px;text-transform:uppercase;letter-spacing:.04em}
 .carte p{margin:0;font-size:15px;color:var(--encre2);flex:1}
 .paire{display:flex;align-items:flex-end;gap:10px;height:60px}
 .paire img{height:56px;width:auto;object-fit:contain}
@@ -132,7 +132,7 @@ html.bureau .band{padding:0;background:none}
 html.bureau #apercu{position:fixed;inset:0;height:auto;border-radius:0;background:none}
 html.bureau .fond,html.bureau .soleil,html.bureau .barre,html.bureau .conseil{display:none}
 html.bureau #scene{bottom:0}
-/* Pour Lilou : stickers, paquet cadeau, lettre d'Alexis, album */
+/* Pour Lilou : stickers, lettre d'Alexis, album */
 .stk{position:relative;display:inline-block;line-height:0;filter:drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(-1px -1px 0 #fff) drop-shadow(0 2px 2.5px rgba(0,0,0,.35))}
 .stk img{height:100%;width:auto;max-width:none;user-select:none;-webkit-user-drag:none}
 .stk img.deco{position:absolute;height:auto;image-rendering:pixelated;pointer-events:none}
@@ -156,18 +156,6 @@ html.bureau #scene{bottom:0}
 .objet.parterre{filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
 .objet.parterre.neuf{animation:lueur 2.6s ease-in-out infinite}
 @keyframes lueur{50%{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 2px #ffd34d)}}
-.paquet{position:absolute;bottom:0;aspect-ratio:279/301;translate:-50% 0;pointer-events:none;z-index:6}
-.paquet>*{position:absolute;display:block}
-.paquet .boite{left:15%;width:70%;bottom:1%;height:32%;border:2px solid #2b1a0c;border-radius:3px;background:radial-gradient(circle,#fff 0 22%,transparent 26%) 0 0/16px 16px,#f39bb2;box-shadow:inset 0 -7px 0 rgba(120,20,60,.12)}
-.paquet .couv{left:11%;width:78%;bottom:32%;height:9%;border:2px solid #2b1a0c;border-radius:4px;background:radial-gradient(circle,#fff 0 22%,transparent 26%) 8px 8px/16px 16px,#f7b2c5;box-shadow:inset 0 -4px 0 rgba(120,20,60,.12)}
-.paquet .rv{left:45%;width:10%;bottom:1%;height:40%;background:#d9472f;border:solid #2b1a0c;border-width:0 2px}
-.paquet .rh{left:15%;width:70%;bottom:13%;height:7%;background:#d9472f;border:solid #2b1a0c;border-width:2px 0}
-.paquet .noeud{left:31%;width:38%;bottom:40%;height:15%}
-.paquet .noeud i{position:absolute;bottom:4%;width:50%;height:92%;background:#e2553e;border:2px solid #2b1a0c;border-radius:55% 45% 40% 60%/60% 60% 40% 40%}
-.paquet .noeud i:first-child{left:2%;rotate:-14deg;transform-origin:100% 100%}
-.paquet .noeud i:nth-child(2){right:2%;rotate:14deg;transform-origin:0 100%;border-radius:45% 55% 60% 40%/60% 60% 40% 40%}
-.paquet .noeud b{position:absolute;left:39%;bottom:0;width:22%;height:46%;background:#b8321f;border:2px solid #2b1a0c;border-radius:40%}
-.paquet .etiq{left:72%;bottom:6%;padding:.28em .55em .22em;border:2px solid #2b1a0c;border-radius:3px 9px 9px 3px;background:#fffaf0;color:#b3162a;font-family:'Pixelify Sans',monospace;font-weight:700;line-height:1.1;white-space:nowrap;rotate:8deg;transform-origin:0 50%;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .annonce{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:9;max-width:calc(100% - 20px);padding:6px 14px 5px;border:2px solid #2b1a0c;border-radius:12px;background:#fffaf0;color:#2b1a0c;font:700 15px/1.25 'Pixelify Sans',monospace;text-align:center;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .lettre{position:absolute;z-index:9;width:min(330px,calc(100% - 16px));padding:10px 16px 8px;border:2px solid #2b1a0c;border-radius:6px;background:repeating-linear-gradient(#fffdf6 0 23px,#efe0c6 23px 24px);background-position:0 6px;color:#3a2410;font:700 15px/24px Nunito,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);transform-origin:50% 100%;cursor:pointer;pointer-events:auto}
 .lettre p{margin:0}
@@ -234,6 +222,20 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 /* 1.8 : décembre */
 .stk .num{position:absolute;left:-8px;top:-8px;z-index:2;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:#c8202f;color:#fff;font:700 13px/22px 'Pixelify Sans',monospace;text-align:center;box-shadow:0 0 0 2px #fff}
 .stk.or>img:not(.deco){filter:sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) contrast(1.06)}
+/* 2.4 : les stickers dessinés par Alexis (DESSINS_STK) : le dessin seul, ses couleurs à lui (pas de dorure par filtre) */
+.stk.dessin>img{image-rendering:auto}
+.stk.or.dessin>img{filter:none}
+/* … des paillettes qui scintillent sur les brillants et l'ultra-rare */
+.pailles{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:screen;
+  background:radial-gradient(circle,#fff 0 1.3px,transparent 2px) 3px 4px/23px 19px,radial-gradient(circle,#fff6b0 0 1px,transparent 1.7px) 11px 9px/17px 23px,radial-gradient(circle,#ffd1f0 0 1px,transparent 1.7px) 6px 15px/29px 17px;
+  animation:scintille 1.9s ease-in-out infinite alternate}
+.stk.or .pailles{background:radial-gradient(circle,#fff 0 1.4px,transparent 2.1px) 3px 4px/19px 17px,radial-gradient(circle,#ffe27a 0 1.2px,transparent 1.9px) 10px 9px/15px 21px,radial-gradient(circle,#fff3c4 0 1px,transparent 1.7px) 6px 13px/25px 15px}
+@keyframes scintille{0%{opacity:.15;translate:0 0}50%{opacity:.95}100%{opacity:.35;translate:1px -1px}}
+/* … et tant qu'il n'est pas gagné, son dos : rien ne se voit du dessin (Lilou le découvre dans l'application) */
+.stk.dos{width:60px;height:72px;border-radius:14px;background:radial-gradient(circle at 50% 46%,#fff 0 9px,transparent 10px),repeating-linear-gradient(45deg,#f7d6e0 0 6px,#fbe8ee 6px 12px);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px #e8a9bb}
+.stk.dos::after{content:"";position:absolute;left:50%;top:46%;width:14px;height:14px;translate:-50% -50%;background:#e8a9bb;border-radius:50% 50% 45% 45%;box-shadow:-9px -9px 0 -3px #e8a9bb,-3px -13px 0 -3px #e8a9bb,4px -13px 0 -3px #e8a9bb,10px -8px 0 -3px #e8a9bb}
+.case.vide .stk.dos{filter:none!important}
+@media (prefers-reduced-motion:reduce){.pailles{animation:none;opacity:.6}}
 .stk.or .reflet{background:linear-gradient(115deg,transparent 28%,rgba(255,250,205,.9) 42%,rgba(255,214,90,.7) 52%,transparent 66%) 0 0/300% 100%}
 .case .rar.o{background:linear-gradient(90deg,#a26a00,#e7b400,#a26a00);-webkit-background-clip:text;background-clip:text;color:transparent}
 .case .rar.a{color:#c8202f}
@@ -352,7 +354,7 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 </section>
 <section class="bloc vitrine" aria-labelledby="t-reac">
   <h2 id="t-reac">Ce qui le fait réagir</h2>
-  <p>Seul, il se promène, s'assoit, fait le pain, sa toilette, regarde votre écran de dos, suit un papillon, fait la sieste et joue à cache-cache. Il pique aussi du nez, éternue, fixe le vide, chasse un point rouge et a ses cinq minutes de folie. Au naturel, il joue aussi avec ses vrais jouets (une boulette de papier, ses deux souris, une longue plume) et se glisse dans un carton. Et très rarement, un oiseau ou une souris passe. Pour Lilou, il apporte chaque jour un paquet de stickers, et de temps en temps une lettre. Vos gestes l'interrompent. Il ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran.</p>
+  <p>Seul, il se promène, s'assoit, fait le pain, sa toilette, regarde votre écran de dos, suit un papillon, fait la sieste et joue à cache-cache. Il pique aussi du nez, éternue, fixe le vide, chasse un point rouge et a ses cinq minutes de folie. Au naturel, il joue aussi avec ses vrais jouets (une boulette de papier, ses deux souris, une longue plume) et se glisse dans un carton. Et très rarement, un oiseau ou une souris passe. Pour Lilou, il apporte chaque jour 3 ou 4 stickers, un par un, dans sa gueule, et de temps en temps une lettre. Vos gestes l'interrompent. Il ne lit que la position du pointeur : jamais le clavier, jamais le contenu de l'écran.</p>
   <table>
     <thead><tr><th>Votre geste</th><th>Sa réaction</th><th></th></tr></thead>
     <tbody id="reactions"></tbody>
@@ -414,7 +416,7 @@ const OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: fa
 
 const lire = () => { try { return JSON.parse(localStorage.getItem('chat-bureau') || '{}'); } catch (e) { return {}; } };
 /* 2.0 : dans l'application Windows, les réglages ont leur propre fenêtre (?role=reglages) ; celle du chat reste sur le bureau.
-   APERCU : la fenêtre de réglages, dont le chat n'est qu'un aperçu (pas de paquet, de trouvaille, de lettre ni de rappel). */
+   APERCU : la fenêtre de réglages, dont le chat n'est qu'un aperçu (pas de stickers du jour, de trouvaille, de lettre ni de rappel). */
 const ROLE = new URLSearchParams(location.search).get('role') || '';
 const APERCU = ROLE === 'reglages';
 const R = Object.assign({ tenue: 'naturel', taille: 'moyen', zone: 'droite', rappel: true, prenom: 'Alexis', mode: 'fenetre', croissant: true, petrir: true, ventreFin: true, rythme: 'calme', pour: 'lilou', phrases: 'rares' }, lire());
@@ -1493,15 +1495,19 @@ async function bailler(g) {
 async function petrir(g, ms = rnd([3500, 5500])) {
   if (!aPose('petrit-1') || !aPose('petrit-2')) return;
   action = 'petrir';
-  await poser('petrit-1', 'installer'); if (g !== gen) return;
+  // 2.4 : il pétrit couché en pain, comme le vrai Ramsès. Les deux images ont le cadre et le dessin de « pain » (seules les
+  // pattes avant et les yeux changent) : il se couche d'abord en pain, puis passe sans transition à l'alternance.
+  if (pose !== 'pain') { await poser('pain'); if (g !== gen) return; }
+  await poser('petrit-1', 'net'); if (g !== gen) return;
   dire('Il pétrit : il fait ses petits pains, les yeux mi-clos.'); exploit('petris', 5, 'boulanger');
   const t0 = performance.now();
   for (let i = 1; performance.now() - t0 < ms; i++) {
+    if (!await attendre(300, g)) return;   // chaque image reste 300 ms, la première aussi
     swap(i % 2 ? 'petrit-2' : 'petrit-1');
     anim(fx, [S(1, 1), S(1.01, .985), S(1, 1)], 280);
     if (i === 4) coeurs(1);
-    if (!await attendre(300, g)) return;
   }
+  await poser('pain', 'net');   // il repose les pattes : retour à « pain », sans transition non plus
 }
 
 /* ---------- Objets : jouets, carton, visiteurs ---------- */
@@ -3185,16 +3191,16 @@ setInterval(() => {
   coolB = now + 45000; reagir(bisou);
 }, 400);
 
-/* ---------- Pour Lilou : un paquet de stickers par jour, son album, les lettres d'Alexis ---------- */
+/* ---------- Pour Lilou : des stickers chaque jour (2.4 : un par un, dans sa gueule), son album, les lettres d'Alexis ---------- */
 const LILOU = 'Lilou';
 // typographie française : espace fine insécable avant ! ? : ; % » et après «
 const fr = t => String(t).replace(/ ([!?:;%»])/g, '\u202f$1').replace(/« /g, '«\u202f');
 const alexis = () => R.prenom || 'Alexis';
 const deNom = n => (/^[aeiouyhàâäéèêëîïôöûüù]/i.test(n) ? `d'${n}` : `de ${n}`);
-/* Les stickers : rar c commun, r rare, b brillant (holographique) se trouvent dans les paquets ; les secrets, non.
+/* Les stickers : rar c commun, r rare, b brillant (holographique) arrivent avec les stickers du jour et les trouvailles ; les secrets, non.
    im : un dessin de img/ (ou @coeur : le cœur que Ramsès dessine) ; z : taille par rapport à un chat ; t : sticker en texte */
 const STK = [
-  // dans les paquets du jour et les trouvailles (rar : c commun, r rare, b brillant)
+  // dans les stickers du jour et les trouvailles (rar : c commun, r rare, b brillant)
   { id: 'amour', t: 'amour', nom: '', rar: 'b' },
   { id: 'assis', im: 'naturel-assis', nom: 'Ramsès', rar: 'c' },
   { id: 'coucou', im: 'naturel-coucou', nom: 'Coucou !', rar: 'c' },
@@ -3264,9 +3270,9 @@ const STK = [
   { id: 'fidele', im: 'naturel-assis', nom: 'Tous les jours', comment: 'en venant le voir sept jours de suite', deco: [['calendrier', 72, -12, 30]] },
   { id: 'retour', im: 'naturel-coucou', nom: 'Tu m\'as manqué', comment: 'en revenant le voir après au moins deux jours sans lui', deco: [['coeur', 70, -10, 22]] },
   { id: 'artiste', t: 'artiste', nom: 'L\'artiste', comment: 'en regardant un des dessins à l\'essai (bouton « Voir » des réglages)' },
-  { id: 'noel', t: 'noel', nom: 'Joyeux Noël', comment: 'en ouvrant un paquet entre le 24 et le 26 décembre', secret: 1, indice: 'Un paquet à une date spéciale.' },
-  { id: 'nouvelan', t: 'nouvelan', nom: 'Bonne année', comment: 'en ouvrant le paquet du 1er janvier', secret: 1, indice: 'Un paquet à une date spéciale.' },
-  { id: 'valentin', t: 'valentin', nom: 'Ma Valentine', comment: 'en ouvrant le paquet du 14 février', secret: 1, indice: 'Un paquet à une date spéciale.' },
+  { id: 'noel', t: 'noel', nom: 'Joyeux Noël', comment: 'avec les stickers du jour, entre le 24 et le 26 décembre', secret: 1, indice: 'Les stickers du jour, à une date spéciale.' },
+  { id: 'nouvelan', t: 'nouvelan', nom: 'Bonne année', comment: 'avec les stickers du 1er janvier', secret: 1, indice: 'Les stickers du jour, à une date spéciale.' },
+  { id: 'valentin', t: 'valentin', nom: 'Ma Valentine', comment: 'avec les stickers du 14 février', secret: 1, indice: 'Les stickers du jour, à une date spéciale.' },
   // 1.8 : le poisson doré et les clins d'œil (theme : ne compte pour l'album complet que si le thème est activé)
   { id: 'poisson', im: 'naturel-assis', nom: 'Chasseur de poisson doré', comment: 'en attrapant cinq poissons dorés (touche-le quand il saute)', deco: [['poisson', 56, 58, 48, -14], ['eclat', 92, 36, 8], ['eclat', 2, 18, 7]] },
   { id: 'six', im: 'naturel-coucou', nom: 'Le six', theme: 'jeux', comment: 'en le regardant faire un six au dé', deco: [['de6', 72, 68, 28, 12]] },
@@ -3276,7 +3282,7 @@ const STK = [
   { id: 'mangas', im: 'naturel-pain', nom: 'Le meilleur marque-page', retire: 1, comment: 'en le laissant dormir sur la pile de mangas', deco: [['mangas', 64, 50, 42], ['z', 4, -4, 10], ['z', 14, -18, 7]] },
   { id: 'haltere', im: 'naturel-pain', nom: 'Jour de repos', theme: 'sport', comment: 'en le regardant renoncer au mini-haltère', deco: [['haltere', 64, 70, 38, -8], ['z', 4, -4, 10]] },
   { id: 'fusee', im: 'naturel-tete', nom: 'Vers la Lune', theme: 'bourse', comment: 'en le regardant suivre la fusée des yeux', deco: [['fusee', 76, -28, 14, 30], ['lune', 2, -18, 18]] },
-  // 1.8 : le calendrier de l'Avent (saison : à part dans l'album, hors album complet). Un par jour, dans le paquet du jour.
+  // 1.8 : le calendrier de l'Avent (saison : à part dans l'album, hors album complet). Un par jour, parmi les stickers du jour.
   { id: 'avent1', im: 'naturel-assis', nom: 'Le premier flocon', avent: 1, saison: 1, deco: [['flocon', 78, -14, 18], ['flocon', 4, -4, 13], ['flocon', 90, 30, 10]] },
   { id: 'avent2', im: 'naturel-assis', nom: 'Le bonnet rouge', avent: 2, saison: 1, deco: [['bonnet', 18, -16, 56, -8]] },
   { id: 'avent3', im: 'naturel-pain', nom: 'Le sucre d\'orge', avent: 3, saison: 1, deco: [['sucre', 72, 26, 20, 12]] },
@@ -3315,7 +3321,7 @@ const STK = [
   { id: 'c500', t: 'palier', mot: '★ 500 caresses', pal: ['caresses', 500], holo: 1, nom: 'Cinq cents caresses', comment: 'en le caressant cinq cents fois' },
   { id: 'l5', t: 'palier', mot: '★ 5 lettres', pal: ['lettres', 5], nom: 'Cinq lettres', comment: 'en lisant cinq lettres d\'Alexis' },
   { id: 'l20', t: 'palier', mot: '★ 20 lettres', pal: ['lettres', 20], holo: 1, nom: 'Vingt lettres', comment: 'en lisant vingt lettres d\'Alexis' },
-  { id: 'p7', t: 'palier', mot: '★ 7 paquets', pal: ['paquets', 7], nom: 'Sept paquets', comment: 'en ouvrant sept paquets' },
+  { id: 'p7', t: 'palier', mot: '★ 7 jours de stickers', pal: ['paquets', 7], nom: 'Sept jours de stickers', comment: 'en recevant les stickers du jour sept jours' },
   // 1.8 : premier sticker, sieste, amitié
   { id: 's1', t: 'palier', mot: '★ Premier sticker', pal: ['stickers', 1], nom: 'Premier sticker', comment: 'en recevant ton tout premier sticker' },
   { id: 'z8', t: 'palier', mot: '★ 8 h de sieste', pal: ['sommeil', 8], nom: 'Ramsès a dormi 8 heures', comment: 'en le laissant dormir huit heures en tout' },
@@ -3323,8 +3329,11 @@ const STK = [
   { id: 'a3', t: 'palier', mot: '★ Meilleurs amis', pal: ['amitie', 200], nom: 'Meilleurs amis', comment: 'en devenant ses meilleurs amis (la jauge d\'amitié)' },
   { id: 'a4', t: 'palier', mot: '★ Inséparables', pal: ['amitie', 500], holo: 1, nom: 'Inséparables', comment: 'en devenant inséparables (la jauge d\'amitié)' }
 ];
-/* Un sticker dessiné à part (par Lilou) remplace l'assemblage : déposer img/sticker-<id>.png et ajouter l'id ici */
-const DESSINS_STK = new Set([]);
+/* Un sticker dessiné à part remplace l'assemblage (image, accessoires, pastille de texte, numéro) : img/sticker-<id>.png.
+   2.4 : ce sont les stickers kawaii d'Alexis, en surprise pour Lilou ; images/stickers.py découpe ses planches et ajoute
+   les id ici. Tant qu'il n'est pas gagné, l'album n'en montre que le dos (carte()). */
+const DESSINS_STK = new Set([]);   // tenu à jour par images/stickers.py
+const DESSIN_Z = 1.05;   // la hauteur d'un sticker dessiné, par rapport à un chat (la même pour tous)
 /* Les accessoires des stickers, en pixel art : une lettre par pixel (. transparent) */
 const PALETTE = { k: '#2b1a0c', w: '#fffaf0', y: '#ffd34d', o: '#f0a030', r: '#e2483a', R: '#8f1d26', b: '#4f8fe0', g: '#9aa3ad', G: '#5b636b', m: '#b07a3e', M: '#6b4420', l: '#bfe3ff', v: '#3f9d4a', V: '#23662f', p: '#f39bb2' };
 const PIXELS = {
@@ -3395,6 +3404,11 @@ const htmlDeco = s => (DESSINS_STK.has(s.id) ? '' : (s.deco || []).map(([n, l, t
 /* h : hauteur d'un chat en px ; fs : taille du texte des stickers en texte */
 function htmlSticker(s, h, fs) {
   const reflet = m => (brille(s) ? `<i class="reflet"${m ? ` style="-webkit-mask-image:url('${m}');mask-image:url('${m}')"` : ''}></i>` : '');
+  // 2.4 : un sticker dessiné par Alexis : le dessin seul, sans accessoire, sans numéro ni pastille de texte ; des paillettes s'il brille
+  if (DESSINS_STK.has(s.id)) {
+    const src = srcSticker(s), m = `-webkit-mask-image:url('${src}');mask-image:url('${src}')`;
+    return `<span class="stk dessin${brille(s) ? ' holo' : ''}${s.rar === 'o' ? ' or' : ''}" style="height:${Math.round(h * DESSIN_Z)}px"><img src="${src}" alt="" draggable="false">${reflet(src)}${brille(s) ? `<i class="pailles" style="${m}"></i>` : ''}</span>`;
+  }
   if (!s.im) return `<span class="stk txt t-${s.t}${brille(s) ? ' holo' : ''}" style="font-size:${Math.round(fs)}px">${texteSticker(s)}${reflet()}</span>`;
   const src = srcSticker(s);
   return `<span class="stk${brille(s) ? ' holo' : ''}${s.rar === 'o' ? ' or' : ''}" style="height:${Math.round(h * (s.z || 1))}px"><img src="${src}" alt="" draggable="false">${htmlDeco(s)}${reflet(src)}${s.avent ? `<b class="num">${s.avent}</b>` : ''}</span>`;
@@ -3451,12 +3465,12 @@ function gagner(ids, via = 'paquet') {
 /* ----- 2.0 : les stickers arrivent par terre, près de son coin -----
    Un sticker gagné (exploit, palier, trouvaille) entre dans la file R.aApporter : dès qu'il est libre, Ramsès sort par le
    bord de son coin et revient avec le sticker dans la gueule (une petite image du sticker, au point BOUCHE), puis le pose
-   par terre (R.parTerre). Ceux du paquet du jour en jaillissent et atterrissent par terre. Ils y restent, même après un
+   par terre (R.parTerre). 2.4 : ceux du jour aussi, un par un (R.duJour, plus bas). Ils y restent, même après un
    redémarrage, jusqu'à ce qu'on clique dessus : alors seulement ils rejoignent l'album. Rien ne s'ouvre au milieu de l'écran. */
 let prochaineLivraison = 0;
 const fileApporter = () => (Array.isArray(R.aApporter) ? R.aApporter : (R.aApporter = []));
 const parTerre = () => (Array.isArray(R.parTerre) ? R.parTerre : (R.parTerre = []));
-const enAttente = id => fileApporter().some(o => o.id === id) || parTerre().some(o => o.id === id);
+const enAttente = id => fileApporter().some(o => o.id === id) || parTerre().some(o => o.id === id) || (Array.isArray(R.duJour) && R.duJour.some(o => o.id === id));
 const nomSticker = s => s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ ').replace(/\s+/g, ' ').trim();
 function enfiler(id, via) { if (!stk(id)) return; fileApporter().push({ id, via, n: Date.now() + Math.random() }); sauver(); }
 /* Les petites images des stickers (dans sa gueule, par terre) : le sticker dessiné en PNG, une fois pour toutes */
@@ -3603,35 +3617,19 @@ function exploit(cle, seuil, id, jour = false) {
   if (st[cle] >= seuil) debloquer(id);
 }
 
-/* ----- Le paquet : le carton de Ramsès emballé dans du papier rose, un ruban et une étiquette « Pour Lilou » ----- */
-function paquet(bx) {
-  const e = document.createElement('div');
-  e.className = 'paquet'; e.w0 = 279; e.temp = true; e.style.width = 279 * k + 'px'; e.style.left = bx + 'px';
-  e.innerHTML = `<span class="boite"></span><span class="rh"></span><span class="couv"></span><span class="rv"></span><span class="noeud"><i></i><i></i><b></b></span><span class="etiq" style="font-size:${Math.max(10, u(13)).toFixed(1)}px">Pour ${LILOU}${COEUR_IN}</span>`;
-  scene.appendChild(e); OBJ.add(e);
-  return e;
-}
-/* Le ruban saute, le couvercle s'envole, le papier part en confettis : dessous, son carton */
-async function deballer(p, c, bx, cote) {
-  const q = s => p.querySelector(s), bw = 279 * k;
-  anim(q('.noeud'), [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `0 ${-u(70)}px`, rotate: `${-cote * 25}deg`, opacity: 1, offset: .45 }, { translate: `${-cote * u(50)}px ${-u(30)}px`, rotate: `${-cote * 80}deg`, opacity: 0 }], 700);
-  anim(q('.couv'), [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `${cote * u(30)}px ${-u(80)}px`, rotate: `${cote * 35}deg`, opacity: 1, offset: .5 }, { translate: `${cote * u(70)}px ${-u(20)}px`, rotate: `${cote * 90}deg`, opacity: 0 }], 750);
-  anim(q('.etiq'), [{ translate: '0 0', rotate: '8deg', opacity: 1 }, { translate: `${u(10)}px ${u(24)}px`, rotate: '70deg', opacity: 0 }], 600, 'ease-in');
-  ['.rv', '.rh'].forEach(s => anim(q(s), [{ opacity: 1 }, { opacity: 0 }], 220));
-  await attenteMs(100);
-  const couleurs = ['#f39bb2', '#d9472f', '#fff', '#ffd34d', '#f7b2c5'];
-  if (!RM) for (let i = 0; i < 16; i++) {
-    const a = -Math.PI * (.08 + .84 * Math.random()), r = u(70 + Math.random() * 90);
-    coller('pf', bx + (Math.random() - .5) * bw * .5, 60 * k, { '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + 'px', background: couleurs[i % 5] });
-  }
-  anim(q('.boite'), [{ opacity: 1, scale: '1 1' }, { opacity: 0, scale: '1.12 .9' }], 260);
-  if (c) { c.style.opacity = ''; anim(c, [{ opacity: 0, translate: `0 ${u(6)}px` }, { opacity: 1, translate: `0 ${-u(5)}px`, offset: .6 }, { opacity: 1, translate: '0 0' }], 380); }
-  await attenteMs(320);
-  oter(p, 0);
-}
-/* Une fois par jour : un paquet tombe du ciel. Il le renifle, l'ouvre d'un coup de patte, les stickers jaillissent
-   et atterrissent par terre, près de son coin… puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton. */
-/* Le calendrier de l'Avent : le sticker du jour (1er – 24 décembre) et deux jours manqués au plus par paquet ;
+/* ----- 2.4 : les stickers du jour, un par un, dans sa gueule -----
+   Plus de paquet qui tombe du ciel et s'ouvre d'un coup (au lancement, tous ses stickers jaillissaient à la fois).
+   Le premier moment de la journée (après 6 h), les stickers du jour sont tirés sans bruit, comme avant (3 ou 4, 4 le premier
+   jour ; en décembre, celui de l'Avent ; aux fêtes, le secret du jour) et rangés dans R.duJour. Ramsès les apporte ensuite
+   un par un, dans sa gueule, comme les exploits, et les pose par terre près de son coin : le premier 10 à 25 minutes après
+   le tirage (2 à 4 minutes le tout premier jour), puis toutes les 40 à 75 minutes passées avec lui. Ceux qui ne sont pas
+   arrivés le soir arrivent le lendemain, avant ceux du jour (et plus vite : 15 à 30 minutes d'écart quand il en reste
+   plus de quatre). window.jourDurees (minutes) remplace ces délais pour les tests. */
+const JOUR = { premier: [2, 4], debut: [10, 25], entre: [40, 75], vite: [15, 30] };
+const dJour = c => ((window.jourDurees && window.jourDurees[c]) || JOUR[c]).map(m => m * 60e3);
+const fileJour = () => (Array.isArray(R.duJour) ? R.duJour : (R.duJour = []));
+let prochainJour = performance.now() + rnd(dJour('debut'));
+/* Le calendrier de l'Avent : le sticker du jour (1er – 24 décembre) et deux jours manqués au plus par jour de stickers ;
    le 25, Ramsès roi, en or */
 function avent(d = new Date()) {
   if (d.getMonth() !== 11) return [];
@@ -3639,98 +3637,24 @@ function avent(d = new Date()) {
   for (let n = 1; n < Math.min(j, 25) && res.length < max; n++) if (!R.album['avent' + n]) res.push('avent' + n);
   return res;
 }
-async function cadeau(g) {
-  action = 'cadeau';
-  const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : []), ...avent()];
-  // 2.0 : 3 ou 4 stickers (4 le premier jour), un peu moins qu'avant
-  const ids = tirer(Math.min(5, Math.max(force.length + 1, premier ? 4 : 3 + (Math.random() < .35))), force);
+function tirageDuJour() {
+  const f = fete(), premier = !R.cadeauJour, force = [...(premier ? ['amour'] : []), ...(f ? [f] : []), ...avent()].filter(id => !enAttente(id));
+  const ids = [...new Set(tirer(Math.min(5, Math.max(force.length + 1, premier ? 4 : 3 + (Math.random() < .35))), force))];
   R.cadeauJour = aujourdhui();
-  // ils sont déjà par terre, encore cachés dans le paquet : rien ne se perd si on l'interrompt ; ils rejoignent l'album quand on clique dessus
-  const neufs = ids.filter((id, i) => !R.album[id] && ids.indexOf(id) === i);
-  const lot = ids.map(id => ({ id, via: 'paquet', n: Date.now() + Math.random(), p: 1 }));
-  parTerre().push(...lot); sauver();
-  ids.forEach(id => srcPetit(stk(id)));   // les petites images se préparent pendant qu'il le renifle
-  compter('paquets'); amitie(1);
-  if (pose !== 'assis') { await poser('assis'); if (g !== gen) return; }
-  const bw = 279 * k, vrai = CARTON.every(neuve), sc = coinS();
-  // le paquet tombe juste après les places des stickers, en partant de son coin
-  const bx = Math.max(gaucheB() + bw / 2 + u(8), Math.min(droiteB() - bw / 2 - u(8), (sc > 0 ? droiteB() : gaucheB()) - sc * (u(bordCoin() + 105 + 52 * 6 + 30) + bw / 2)));
-  const cote = bx < x ? -1 : 1;
-  const c = vrai ? objet('carton-vide', 6, 279, { clic: true }) : null;
-  if (c) { c.style.left = bx + 'px'; c.style.scale = cote > 0 ? '-1 1' : ''; c.style.opacity = 0; }
-  const p = paquet(bx);
-  dire(`Un paquet tombe du ciel. Sur l'étiquette : « Pour ${LILOU} ».`);
-  await anim(p, [{ translate: `-50% ${-H - u(60)}px` }, { translate: '-50% 0', offset: .62 }, { translate: `-50% ${-u(12)}px`, offset: .8 }, { translate: '-50% 0' }], 760, 'ease-in');
-  if (g !== gen) return;
-  [-1, 1].forEach(s => coller('pous', bx + s * bw * .36, 0, { '--dx': s * 22 + 'px' }));
-  dir = cote; poser(nat() ? 'tete' : 'assis');
-  bulle('!', 900); if (!await attendre(1100, g)) return;
-  // quelque chose bouge dedans
-  anim(p, [0, -1, 1, -1, 1, 0].map(v => ({ rotate: `${v * 3}deg` })), 480, 'linear');
-  bulle('?', 1000); if (!await attendre(1100, g)) return;
-  // il s'approche et le renifle
-  const tx = clampX(bx - cote * (bw / 2 + u(60)));
-  if (Math.abs(tx - x) > u(8) && !await marcher(tx, g, 1.2)) return;
-  dir = cote; await poser('assis', 'arreter'); if (g !== gen) return;
-  dire('Il renifle le paquet…');
-  for (let i = 0; i < 2; i++) {
-    await anim(fx, [{ translate: '0 0' }, { translate: `${cote * u(9)}px ${u(3)}px`, offset: .5 }, { translate: '0 0' }], 520);
-    if (!await attendre(280, g)) return;
-  }
-  // un coup de patte, et il s'ouvre
-  if (nat()) { forceFlip = cote > 0; await poser('coucou'); if (g !== gen) return; }
-  dire('Un coup de patte…');
-  anim(fx, [{ translate: '0 0' }, { translate: `${cote * u(12)}px 0`, offset: .4 }, { translate: '0 0' }], 360);
-  if (!await attendre(170, g)) return;
-  await deballer(p, c, bx, cote); if (g !== gen) return;
-  // surpris, il recule d'un bond, les yeux écarquillés
-  forceFlip = null; bulle('!', 900);
-  await poser('assis', 'net');
-  lent = true; seq = null;
-  const ecar = imgDe('assis-surpris'); if (ecar && ecar.naturalWidth) L[vis].src = ecar.src;
-  const rec = clampX(x - cote * u(40)) - x;
-  await anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${rec / 2}px,${-u(28)}px)`, offset: .5 }, { transform: `translate(${rec}px,0)` }], 420, 'ease-out');
-  x += rec; placer(); poussiere();
-  if (g !== gen) { lent = false; return; }
-  // les stickers jaillissent un par un et atterrissent par terre, près de son coin ; il les suit des yeux
-  dire(`Des stickers ! ${ids.length} stickers pour ${LILOU}.`);
-  const xs = [];
-  for (let i = 0; i < lot.length; i++) {
-    const o = lot[i];
-    delete o.p; o.s = placeLibre(); sauver();
-    const sx = xParTerre(o.s), sb = bParTerre(o.s); xs.push(sx);
-    if (nat()) { dir = sx > x ? 1 : -1; lent = false; await poser('tete'); lent = true; }
-    majParTerre();
-    const e = ELS_TERRE.get(o.n);
-    if (e) {
-      const dx = bx - sx, dy = 150 * k - sb, r = parseFloat(e.style.rotate) || 0;
-      anim(e, [
-        { translate: `${dx}px ${-dy}px`, scale: '.4', rotate: `${r - 300}deg` },
-        { translate: `${dx * .5}px ${-dy - u(90)}px`, scale: '.9', rotate: `${r - 120}deg`, offset: .5 },
-        { translate: '0 0', scale: '1', rotate: `${r}deg`, offset: .82 },
-        { translate: `0 ${-u(6)}px`, scale: '1', rotate: `${r}deg`, offset: .91 },
-        { translate: '0 0', scale: '1', rotate: `${r}deg` }
-      ], 760, 'ease-out').then(() => { if (neufs.includes(o.id) && e.isConnected) paillettes(sx, sb + u(20), stk(o.id).rar === 'o' ? 14 : 8, stk(o.id).rar === 'o'); });
-    }
-    if (!await attendre(i === lot.length - 1 ? 1000 : 480, g)) { lent = false; return; }
-  }
-  lent = false;
-  const nn = neufs.length;
-  etiquette(`${ids.length} stickers ${pourToi()} !${nn === ids.length ? ' Tous nouveaux.' : nn ? ` Dont ${nn} nouveau${nn > 1 ? 'x' : ''}.` : ''} Clique dessus pour les ranger dans l'album.`,
-    (Math.min(...xs) + Math.max(...xs)) / 2, u(95), 5600);
-  await poser('assis'); if (g !== gen) return;
-  coeurs(3); bulle('Prrr…', 1500);
-  if (!await attendre(1900, g)) return;
-  if (c && nat()) {
-    // mais pour lui, le vrai cadeau, c'est le carton
-    dir = cote; bulle('Mrrp ?', 1000); dire('Mais pour Ramsès, le vrai cadeau, c\'est le carton…');
-    if (!await attendre(1100, g)) return;
-    if (Math.abs(tx - x) > u(8)) { if (!await marcher(tx, g, 1.2)) return; dir = cote; await poser('assis', 'arreter'); if (g !== gen) return; }
-    return dansLeCarton(c, bx, cote, g);
-  }
-  dire(`Les stickers attendent ${LILOU} par terre, près de son coin : un clic sur chacun, et il rejoint l'album.`);
-  if (!await attendre(2400, g)) return;
-  if (c) oter(c, 700);
+  fileJour().push(...ids.map(id => ({ id, via: 'paquet', n: Date.now() + Math.random() })));
+  compter('paquets'); sauver();
+  prochainJour = performance.now() + rnd(dJour(premier ? 'premier' : 'debut'));
+  ids.forEach(id => srcPetit(stk(id)));   // les petites images se préparent en attendant
+  majAlbum();
+}
+/* Le prochain sticker du jour passe dans la file : Ramsès part le chercher (essai : seulement s'il en reste un à venir) */
+async function stickerDuJour(g) {
+  const o = fileJour().shift();
+  if (!o) { bulle('Mrrp ?', 1400); dire('Tous les stickers du jour sont arrivés : les prochains, demain.'); return attendre(1800, g); }
+  prochainJour = performance.now() + rnd(dJour(fileJour().length > 4 ? 'vite' : 'entre'));
+  fileApporter().push(o); sauver(); majAlbum();
+  if (fileApporter()[0] === o) amitie(.5);   // si un exploit attend déjà, il l'apporte d'abord ; le sticker du jour suit
+  return apporter(g);
 }
 
 /* ----- Les lettres d'Alexis : Ramsès les apporte dans sa gueule ----- */
@@ -3990,7 +3914,6 @@ Object.assign(SRC, { stylo: DECO.stylo,
 /* 1.8 : le poisson doré, le dé, le mini-haltère, la fusée (pixel art) */
 ['poisson', 'haltere', 'fusee', 'de1', 'de2', 'de3', 'de4', 'de5', 'de6'].forEach(n => { SRC[n] = DECO[n]; });
 let prochainMot = performance.now() + (datePerso() || fete() ? 2 : rnd([20, 30])) * 60e3;
-let prochainCadeau = performance.now() + (R.cadeauJour ? rnd([4, 30]) * 60e3 : 25e3);
 const tirageMot = () => rnd([25, 35]) * 60e3;   // une lettre toutes les demi-heures environ (25 à 35 min)
 async function lettre(g) {
   action = 'lettre'; derniereSurprise = performance.now();
@@ -4129,7 +4052,7 @@ const jourDe = t => { const [a, m, j] = t.split('-').map(Number); return new Dat
 const stats = () => (R.stats && typeof R.stats === 'object' ? R.stats : (R.stats = {}));
 const VALEUR = { jours: () => stats().jours || 0, heures: () => (stats().actif || 0) / 60, caresses: () => stats().caresses || 0, lettres: () => R.lues || 0, paquets: () => stats().paquets || 0,
   stickers: () => STK.filter(s => !s.pal && s.id !== 'complet' && R.album[s.id]).length, sommeil: () => (stats().sommeil || 0) / 60, amitie: () => Math.floor(stats().amitie || 0) };
-const UNITE = { jours: 'jours', caresses: 'caresses', lettres: 'lettres lues', paquets: 'paquets ouverts', stickers: 'sticker', amitie: 'points d\'amitié' };
+const UNITE = { jours: 'jours', caresses: 'caresses', lettres: 'lettres lues', paquets: 'jours de stickers', stickers: 'sticker', amitie: 'points d\'amitié' };
 const duree = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
 function progres(s) {
   const [cle, obj] = s.pal;
@@ -4224,10 +4147,10 @@ function quand(id) {
   const [a, m, j] = q.split('-').map(Number);
   return `le ${j === 1 ? '1er' : j} ${MOIS[m - 1]}${a !== new Date().getFullYear() ? ' ' + a : ''}`;
 }
-const VIA = { paquet: 'dans le paquet du jour', trouvaille: 'dans une trouvaille : Ramsès te l\'a rapporté dans sa gueule', palier: 'en atteignant un palier' };
+const VIA = { paquet: 'avec les stickers du jour : Ramsès te l\'a apporté dans sa gueule', trouvaille: 'dans une trouvaille : Ramsès te l\'a rapporté dans sa gueule', palier: 'en atteignant un palier' };
 /* « Obtenu le 7 décembre, en le laissant dormir… » */
 function obtenu(s) {
-  const q = quand(s.id), c = s.comment || VIA[(R.via || {})[s.id]] || 'dans un paquet ou une trouvaille';
+  const q = quand(s.id), c = s.comment || VIA[(R.via || {})[s.id]] || 'avec les stickers du jour ou dans une trouvaille';
   return `Obtenu ${q ? q + ', ' : ''}${c}.`;
 }
 /* Le bouton sous chaque sticker obtenu : une image PNG du sticker, à garder ou à envoyer */
@@ -4241,21 +4164,23 @@ const charger = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 async function dessinSticker(s) {
   const P = 26, rayon = 9;                     // marge, épaisseur du contour blanc
   const A = document.createElement('canvas'), ctx = A.getContext('2d');
-  if (s.im) {
-    const chat = await charger(srcSticker(s)), h = 360 * (s.z || 1), w = h * chat.naturalWidth / chat.naturalHeight;
+  const dessine = DESSINS_STK.has(s.id);
+  if (s.im || dessine) {
+    const chat = await charger(srcSticker(s)), h = 360 * (dessine ? DESSIN_Z : s.z || 1), w = h * chat.naturalWidth / chat.naturalHeight;
     const decos = await Promise.all((DESSINS_STK.has(s.id) ? [] : s.deco || []).map(async ([n, l, t, wd, rot]) => {
       const im = await charger(n.startsWith('img:') ? `img/${n.slice(4)}.png` : DECO[n]), dw = wd / 100 * w;
       return { im, x: l / 100 * w, y: t / 100 * h, w: dw, h: dw * im.naturalHeight / im.naturalWidth, rot: rot || 0 };
     }));
-    const x0 = Math.min(0, ...decos.map(d => d.x)) - (s.avent ? 30 : 0), y0 = Math.min(0, ...decos.map(d => d.y)) - (s.avent ? 30 : 0);
+    const num = s.avent && !dessine, x0 = Math.min(0, ...decos.map(d => d.x)) - (num ? 30 : 0), y0 = Math.min(0, ...decos.map(d => d.y)) - (num ? 30 : 0);
     const x1 = Math.max(w, ...decos.map(d => d.x + d.w)), y1 = Math.max(h, ...decos.map(d => d.y + d.h));
     A.width = Math.ceil(x1 - x0 + 2 * P); A.height = Math.ceil(y1 - y0 + 2 * P);
     const ox = P - x0, oy = P - y0;
-    if (s.rar === 'o') ctx.filter = 'sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) contrast(1.06)';
+    if (s.rar === 'o' && !dessine) ctx.filter = 'sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) contrast(1.06)';
+    if (dessine) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(chat, ox, oy, w, h); ctx.filter = 'none';
     ctx.imageSmoothingEnabled = false;
     decos.forEach(d => { ctx.save(); ctx.translate(ox + d.x + d.w / 2, oy + d.y + d.h / 2); ctx.rotate(d.rot * Math.PI / 180); ctx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); ctx.restore(); });
-    if (s.avent) {
+    if (num) {
       ctx.beginPath(); ctx.arc(ox + 4, oy + 4, 30, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
       ctx.beginPath(); ctx.arc(ox + 4, oy + 4, 25, 0, Math.PI * 2); ctx.fillStyle = '#c8202f'; ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = '700 30px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.avent, ox + 4, oy + 6);
@@ -4282,7 +4207,17 @@ async function dessinSticker(s) {
     const gr = ctx.createLinearGradient(0, 0, A.width, A.height);
     (s.rar === 'o' ? [[.3, 'rgba(255,250,205,0)'], [.45, 'rgba(255,250,205,.35)'], [.55, 'rgba(255,214,90,.25)'], [.68, 'rgba(255,214,90,0)']]
       : [[.28, 'rgba(255,110,210,0)'], [.42, 'rgba(255,110,210,.22)'], [.5, 'rgba(110,230,255,.22)'], [.58, 'rgba(255,245,120,.22)'], [.72, 'rgba(255,245,120,0)']]).forEach(([o, c]) => gr.addColorStop(o, c));
-    ctx.fillStyle = gr; ctx.fillRect(0, 0, A.width, A.height); ctx.restore();
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, A.width, A.height);
+    // 2.4 : et quelques paillettes, sur le dessin seulement
+    if (DESSINS_STK.has(s.id)) {
+      const or = s.rar === 'o';
+      for (let i = 0; i < 16; i++) {
+        const px = A.width * (.12 + .76 * ((i * .618) % 1)), py = A.height * (.1 + .8 * ((i * .382 + .17) % 1)), r = 5 + (i % 3) * 3;
+        ctx.fillStyle = i % 3 ? (or ? 'rgba(255,236,150,.9)' : 'rgba(255,255,255,.9)') : (or ? 'rgba(255,250,220,.95)' : 'rgba(255,210,240,.9)');
+        ctx.beginPath(); ctx.moveTo(px, py - r); ctx.quadraticCurveTo(px, py, px + r, py); ctx.quadraticCurveTo(px, py, px, py + r); ctx.quadraticCurveTo(px, py, px - r, py); ctx.quadraticCurveTo(px, py, px, py - r); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
   // le contour blanc des stickers, et une ombre légère
   const O = document.createElement('canvas'); O.width = A.width; O.height = A.height;
@@ -4312,17 +4247,17 @@ document.addEventListener('click', e => {
   if (s && R.album[s.id]) imageSticker(s).catch(e => { if (!e || e.code !== 'declined') b.textContent = 'Image impossible ici, désolé'; });
 });
 function carte(s, neufs) {
-  const a = R.album[s.id], cache = !a && s.secret && !enAttente(s.id);
-  const txt = a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Dans le paquet du ${s.avent} décembre. Patience !` : 'Dans un prochain paquet du jour.')
-    : s.rar === 'o' ? 'Ultra-rare : dans les paquets du jour, et à coup sûr le 25 décembre.' : s.rar ? 'Dans les paquets du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
-  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
+  const a = R.album[s.id], cache = !a && s.secret && !enAttente(s.id), dos = !a && DESSINS_STK.has(s.id);
+  const txt = a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Avec les stickers du ${s.avent} décembre. Patience !` : 'Avec les prochains stickers du jour.')
+    : s.rar === 'o' ? 'Ultra-rare : avec les stickers du jour, et à coup sûr le 25 décembre.' : s.rar ? 'Avec les stickers du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
+  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${dos ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : dos && s.rar ? 'Surprise' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
 }
 function majAlbum() {
   const el = $('#album');
   if (!el) return;
   const A = R.album, base = STK.filter(s => s.rar), exps = STK.filter(s => !s.rar && !s.pal && !s.saison && (!s.retire || A[s.id])), pals = STK.filter(s => s.pal), tous = [...base, ...exps], n = tous.filter(s => A[s.id]).length, neufs = R.neufs || [];
   $('#albumBar').style.width = n / tous.length * 100 + '%';
-  $('#albumTxt').textContent = fr(`Chaque jour, Ramsès apporte un paquet de 3 ou 4 stickers, et il en trouve d'autres au fil du temps passé avec toi. Les exploits se gagnent en faisant des choses avec lui. Chaque sticker arrive par terre, près de son coin (il te l'apporte souvent dans sa gueule) : clique dessus, et il rejoint cet album, qui dit comment tu l'as obtenu. ${n} sur ${tous.length} trouvés. ${R.cadeauJour === aujourdhui() ? 'Le prochain paquet arrive demain.' : 'Le paquet du jour arrive bientôt.'}`);
+  $('#albumTxt').textContent = fr(`Chaque jour, Ramsès t'apporte 3 ou 4 stickers, un par un, dans sa gueule, bien espacés dans la journée, et il en trouve d'autres au fil du temps passé avec toi. Les exploits se gagnent en faisant des choses avec lui. Chaque sticker arrive par terre, près de son coin : clique dessus, et il rejoint cet album, qui dit comment tu l'as obtenu. ${n} sur ${tous.length} trouvés. ${R.cadeauJour !== aujourdhui() ? 'Les stickers du jour arrivent bientôt.' : fileJour().length ? `Encore ${fileJour().length} sticker${fileJour().length > 1 ? 's' : ''} à venir aujourd'hui.` : 'Les prochains arrivent demain.'}`);
   const ne = exps.filter(s => A[s.id]).length;
   $('#exploitsTxt').textContent = fr(`${ne} sur ${exps.length}. Les secrets ne montrent qu'un indice.`);
   $('#exploits').innerHTML = exps.map(s => carte(s, neufs)).join('');
@@ -4341,13 +4276,13 @@ function majAlbum() {
   // le calendrier de l'Avent : en décembre, ou dès qu'elle en a un
   const av = STK.filter(s => s.avent), d = new Date(), dec = d.getMonth() === 11, na = av.filter(s => A[s.id]).length, j = avantNoel(d);
   $('#aventBloc').hidden = !dec && !na;
-  $('#aventTxt').textContent = fr(`${na} sur 24. Du 1er au 24 décembre, le paquet du jour contient le sticker du jour ; un jour manqué arrive dans un prochain paquet (deux au plus par paquet). Le 25 : Ramsès roi, en or.${dec && j > 0 ? ` Noël dans ${j} jour${j > 1 ? 's' : ''}.` : ''}`);
+  $('#aventTxt').textContent = fr(`${na} sur 24. Du 1er au 24 décembre, le sticker du jour arrive avec les stickers du jour ; un jour manqué arrive un prochain jour (deux au plus par jour). Le 25 : Ramsès roi, en or.${dec && j > 0 ? ` Noël dans ${j} jour${j > 1 ? 's' : ''}.` : ''}`);
   $('#avent').innerHTML = av.map(s => carte(s, neufs)).join('') + carte(stk('roi'), neufs);
 }
 $('#albumZero').addEventListener('click', () => {
-  if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés, les paliers et les compteurs seront effacés, et le paquet de bienvenue reviendra.')) return;
+  if (!confirm('Remettre l\'album à zéro ? Tous les stickers trouvés, les paliers et les compteurs seront effacés, et les stickers de bienvenue reviendront.')) return;
   R.album = {}; R.neufs = []; R.via = {}; R.quand = {}; R.mot = 0; R.lues = 0; R.stats = {}; delete R.cadeauJour; delete R.motSpecial; sauver(); majAlbum();
-  prochainCadeau = performance.now() + 25e3;
+  R.duJour = []; prochainJour = performance.now() + rnd(dJour('premier'));
 });
 { let vuT = 0;
   new IntersectionObserver(es => { clearTimeout(vuT); if (es[0].isIntersecting && (R.neufs || []).length) vuT = setTimeout(() => { R.neufs = []; sauver(); }, 4000); }, { threshold: .2 }).observe($('#album')); }
@@ -4610,15 +4545,15 @@ const REACTIONS = [
   ['Clic', 'Petit bond, un bruit de chat écrit dans une bulle (« Miaou ! », « Mrrp ? » ou « Prrr… ») et un cœur. S\'il dort, il se réveille.', clic],
   ['Double-clic', 'Tenue suivante : il sort de l\'écran et revient habillé autrement.', tenueSuivante],
   ['Triple-clic (au naturel)', 'Il dessine un cœur rouge, case par case, et écrit votre prénom dedans.', () => auNaturel(coeurDessin)],
-  ['Une fois par jour', `Un paquet tombe du ciel, avec une étiquette « Pour ${LILOU} ». Il le renifle et l'ouvre d'un coup de patte : 3 ou 4 stickers jaillissent et atterrissent par terre, près de son coin. Un clic sur chacun, et il rejoint l'album de ${LILOU}, plus haut. Puis il saute dans le carton : pour lui, le vrai cadeau, c'est le carton.`, () => reagir(cadeau)],
+  ['Plusieurs fois par jour', `Les stickers du jour, 3 ou 4, arrivent un par un, bien espacés dans la journée (environ toutes les heures passées avec lui). Ramsès sort par le bord de son coin, revient avec le sticker dans la gueule et le pose par terre, près de son coin. Un clic dessus, et il rejoint l'album de ${LILOU}, plus haut. (Ici : le prochain sticker du jour arrive tout de suite, s'il en reste un.)`, () => reagir(stickerDuJour)],
   ['Environ toutes les demi-heures, à tour de rôle avec ses petites phrases', `Il s'éclipse et revient avec une enveloppe dans la gueule : une lettre ${deNom(alexis())} pour ${LILOU}. Touchez l'enveloppe pour la lire. (Quand l'application est pour ${alexis()}, pas de lettre : ce sont les siennes.)`, () => reagir(lettre)],
   ['Le matin, à midi et le soir (une fois chacun)', '« Bonjour ! », « Bon appétit ! », « Bonne nuit, à demain » : il vous fait coucou, avec une bulle.', () => reagir(g => phrase(g, momentTexte(momentActuel() || pick(Object.keys(MOMENTS)), true)))],
   ['Une surprise sur deux (réglable)', 'Une petite phrase dans une bulle : stickers, livres, jeux de société, mangas, sport, bourse (que des blagues, jamais de conseil)… Chaque thème se coupe dans « Ses petites phrases », plus haut.', () => reagir(g => phrase(g, choisirPhrase(true)))],
   ['Toutes les 45 min passées avec lui (3 fois par jour au plus)', 'Il a senti quelque chose : il sort par le bord de son coin et revient avec un sticker dans la gueule, qu\'il pose par terre près de lui. Un clic dessus, et il rejoint l\'album.', () => reagir(trouvaille)],
-  ['Au fil des jours', 'Des stickers de palier : 3 jours, 1 semaine, 1 mois et 100 jours avec lui ; 1, 10 et 50 heures ; 10, 100 et 500 caresses ; 5 et 20 lettres lues ; 7 paquets ouverts.', null],
+  ['Au fil des jours', 'Des stickers de palier : 3 jours, 1 semaine, 1 mois et 100 jours avec lui ; 1, 10 et 50 heures ; 10, 100 et 500 caresses ; 5 et 20 lettres lues ; 7 jours de stickers.', null],
   ['En faisant des choses avec lui', 'Des exploits : le laisser dormir, le laisser vous attraper, le caresser, venir le voir à minuit ou sept jours de suite… Ramsès vous apporte chaque sticker gagné dans sa gueule et le pose par terre, près de son coin ; l\'album dit comment vous l\'avez obtenu.', null],
-  ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le paquet du jour contient le sticker du jour, numéroté (un jour manqué arrive dans un prochain paquet). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Si tu coches « Le sapin et sa guirlande » (décoché au départ), un petit sapin et sa guirlande s\'installent près de son coin. L\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
-  ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Un paquet de fête, avec son sticker secret. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
+  ['En décembre', 'Le calendrier de l\'Avent : du 1er au 24, le sticker du jour, numéroté, arrive avec les stickers du jour (un jour manqué arrive un prochain jour). Le 25 : Ramsès roi, en or, ultra-rare le reste de l\'année. Si tu coches « Le sapin et sa guirlande » (décoché au départ), un petit sapin et sa guirlande s\'installent près de son coin. L\'icône près de l\'horloge compte les jours avant Noël (thème « Noël »).', null],
+  ['Du 24 au 26 décembre, le 1er janvier, le 14 février', 'Des stickers de fête, avec leur sticker secret. À Noël, il neige ; à la Saint-Valentin, chaque clic fait pleuvoir les cœurs.', null],
   ['Clic droit', 'Menu : tenue, taille, place, sieste, cache-cache, jouets, carton, partie de poisson doré, petites phrases, rappel de pause, album de stickers. Quand il réclame sa pause : « Pas maintenant ».', null],
   ['Glisser-déposer', 'Vous le portez partout sur l\'écran, il se balance selon votre vitesse. Lâché, il retombe toujours sur la ligne habituelle, sur ses pattes, avec un petit nuage, et rentre dans son coin s\'il est loin.', null],
   ['Pointeur qui file à toute vitesse près de lui', 'Sursaut, « ! », et il s\'écarte en courant.', () => reagir(sursaut)],
@@ -5062,20 +4997,20 @@ setInterval(() => {
   surveillerFenetre();   // 2.0 : la fenêtre agrandie redevient une bande dès que possible
   if (!demarre || cache || drag || action === 'demo' || habillage) return;
   const now = performance.now();
-  // 2.3 : il réclame sa pause : rien d'autre ne se passe (ni sieste d'absence, ni paquet, ni visiteur)
+  // 2.3 : il réclame sa pause : rien d'autre ne se passe (ni sieste d'absence, ni sticker du jour, ni visiteur)
   if (pz.etape) { suiviPause(now); return; }
   // dans son arbre à chat, il reste là-haut : ni la sieste d'absence ni le rappel ne l'en font descendre
   if (!absent && now - dernierMvt > (bureau ? 3 * 60e3 : 40e3)) { absent = true; if (action !== 'arbre') reagir(sieste); return; }
   if (bureau && !APERCU && R.rappel && action !== 'arbre' && action !== 'lancer' && now > pz.reprise && now - actifDepuis > dPause('heure') && now - dernierMvt < 60e3) { lancerPause(); return; }
   const libre = !trans && VISITABLE.has(action) && !SOMMEIL.has(pose);
   if (APERCU) { if (now > prochainVisiteur && libre) { prochainVisiteur = now + tirage(); reagir(Math.random() < .55 ? oiseau : souris); } return; }   // l'aperçu des réglages : le reste se passe sur le bureau
-  // le paquet du jour peut le réveiller d'une sieste, si vous êtes là
-  const reveillable = !trans && action === 'dort' && now - dernierMvt < 60e3;
-  if ((libre || reveillable) && R.cadeauJour !== aujourdhui() && now > prochainCadeau && new Date().getHours() >= 6) { prochainCadeau = now + 10 * 60e3; reagir(cadeau); return; }
+  // 2.4 : les stickers du jour sont tirés sans bruit au premier moment de la journée, puis apportés un par un
+  if (R.cadeauJour !== aujourdhui() && new Date().getHours() >= 6) tirageDuJour();
   // 2.0 : la souris lancée pendant qu'il était occupé : il va la chercher dès qu'il est libre
   if (libre && jeuSouris.aChercher && !jeuSouris.tenue && !jeuSouris.vol && jeuSouris.el && OBJ.has(jeuSouris.el)) { const j = jeuSouris.el; reagir(g => rapporterJouet(j, g)); return; }
   // 2.0 : un sticker gagné (exploit, palier, trouvaille) : il part le chercher et le rapporte dans sa gueule
   if (libre && (R.aApporter || []).length && now - dernierMvt < 60e3 && now > prochaineLivraison) { prochaineLivraison = now + 75e3; reagir(apporter); return; }
+  if (libre && fileJour().length && !fileApporter().length && now - dernierMvt < 60e3 && now > prochainJour && now > prochaineLivraison) { prochaineLivraison = now + 75e3; reagir(stickerDuJour); return; }
   if (libre && trouvaillePrete() && now - dernierMvt < 60e3) { const st = stats(); st.trouv = 0; st.trouvN = (st.trouvN || 0) + 1; sauver(); reagir(trouvaille); return; }
   if (libre && now - dernierMvt < 60e3 && now > 20e3 && now - derniereSurprise > 5 * 60e3) { const t = momentDuJour(); if (t) { prochainMot = Math.max(prochainMot, now + 10 * 60e3); reagir(g => phrase(g, t)); return; } }
   if (libre && now > prochainMot && now - dernierMvt < 60e3) { prochainMot = now + tirageMot(); const s = surprise(); if (s) { reagir(s); return; } }

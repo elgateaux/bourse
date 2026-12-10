@@ -3,7 +3,52 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.3.0 du 10 décembre 2026 (1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.4.0 du 10 décembre 2026 (2.3.0 : le même jour ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+
+## Version 2.4 : les stickers un par un, le nouveau pétrissage, la place des stickers d'Alexis
+
+### Les stickers du jour, apportés un par un
+
+Plus de paquet au lancement : il en sortait plein de stickers d'un coup. Ramsès apporte maintenant chaque sticker du jour dans sa gueule, un par un, et le pose par terre près de son coin, comme les exploits. Un clic le range dans l'album.
+
+- **Combien.** Comme avant : 3 ou 4 par jour (4 le tout premier jour, « Alexis & Lilou » en premier). Les fêtes et l'Avent s'y ajoutent, 5 au plus. Ils sont tirés le matin, après 6 h, et attendent leur tour (`R.duJour`). Ceux qui ne sont pas arrivés le soir arrivent le lendemain.
+- **Quand.** Bien espacés dans la journée :
+
+| Moment | Délai |
+|---|---|
+| Premier sticker du tout premier jour | 2 à 4 min après le lancement |
+| Premier sticker d'un jour suivant, ou après une relance | 10 à 25 min |
+| Entre deux stickers | 40 à 75 min |
+| Plus de 4 en retard (jours rattrapés) | 15 à 30 min |
+
+- **Seulement quand c'est le moment.** Lilou est là (la souris a bougé dans la minute), Ramsès est libre, et au moins 75 secondes après une autre livraison. Les exploits gagnés passent d'abord.
+- **Les mots.** L'album, le calendrier de l'Avent et les fêtes parlent des « stickers du jour ». Le palier « 7 paquets ouverts » devient « 7 jours de stickers » (même compteur). Dans le tableau des réactions, la ligne s'appelle « Plusieurs fois par jour » : « Essayer » fait apporter le prochain sticker en attente.
+- La phrase d'Alexis « Le paquet du jour, c'est ta blind box… » est gardée telle quelle : ce sont ses mots.
+
+### Le nouveau pétrissage
+
+Les dessins reçus le 10 décembre 2026 (`images/recus/2026-12-10_naturel-petrit-1.png` et `-2.png`) remplacent les anciens. Il pétrit couché en pain, comme le vrai Ramsès : de `pain`, il passe à l'alternance `petrit-1` / `petrit-2` (toutes les 300 ms), sans transition, puis revient en `pain`. Ils restent dans `DE_FACE`.
+
+- **Une ligne de trop.** Les deux images reçues mesurent 221 × 162 px, et non 221 × 161 comme `naturel-pain.png`. Le dessin se cale sur celui de `pain` par le haut (décalage mesuré : 0 px). La ligne en trop, en bas, est retirée par `images/petrissage.py`, pour que le passage de `pain` au pétrissage se fasse sans saut.
+- Le zip annoncé (« Images Ramses petrissage ») n'est pas arrivé : ce sont les deux images jointes au message qui ont servi.
+
+### Les stickers d'Alexis : tout est prêt pour les recevoir
+
+Lilou veut de jolis stickers kawaii, sans aucun mot, qu'elle découvre dans l'application. C'est Alexis qui les fait. Le mode d'emploi est dans `stickers-alexis/LISEZ-MOI.md` : **réservé à Alexis**, pour garder la surprise.
+
+- `images/stickers.py` découpe une planche de stickers sur fond blanc : il retire le fond et l'ombre grise, garde les blancs à l'intérieur des dessins, rattache une paillette détachée à son sticker, et pose un épais contour blanc uniforme. Chaque sticker devient `page/img/sticker-<id>.png` (400 px de haut), et la liste `DESSINS_STK` de `index.html` est mise à jour. Testé sur une planche factice, hors du dépôt.
+- Un sticker dessiné remplace tout l'ancien assemblage : image, accessoires, pastille de texte, numéro de l'Avent. Les brillants et le doré gardent leur reflet et reçoivent des paillettes qui scintillent, sur l'écran comme dans l'image enregistrée.
+- Tant qu'il n'est pas gagné, l'album n'en montre que le dos (rayé rose, avec une empreinte de patte), sous le titre « Surprise » pour la collection.
+- Aucun dessin n'est encore rangé : l'album est inchangé, et les stickers en texte restent jusqu'à leur remplacement.
+
+### Corrigé au passage
+
+- Les stickers neufs posés par terre avaient une grande pastille rouge derrière eux : le style de l'étiquette « nouveau » de l'album s'appliquait aussi à eux (depuis la 2.0). Il ne reste que leur halo doré.
+- Dans `tests/test-page.js`, la vérification « il boude » lançait le rappel de pause depuis la 2.3 : la ligne du rappel contient aussi « il boude ». Elle vise maintenant « Parfois, il boude ».
+
+### Dans l'application Claude, sur le PC de Lilou
+
+Installé depuis l'application Claude, l'artefact demande bien une fenêtre transparente (`window.setOptions`), et la page vérifie que c'est accordé (`getOptions().applied`) : sinon, elle passe en mode fenêtre. Le fond noir vient donc de l'application qui l'héberge. C'est sans doute le même défaut d'accélération graphique qu'en 1.9.1, qu'une page ne peut pas couper. Le bandeau gris « Le contenu est généré par les utilisateurs et non vérifié » vient aussi de l'application Claude : l'artefact est publié depuis le compte d'Alexis. Sur ce PC, l'application Windows autonome reste la bonne solution : pas de bandeau, accélération coupée, transparence testée.
 
 ## Version 2.3 : le rappel de pause insistant
 
@@ -571,12 +616,13 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 
 | Dossier | Contenu |
 |---|---|
-| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 121 images (2.2). |
+| `page/` | `index.html` (toute l'application : animations, réactions, menus) et `img/`, les 123 images (2.4). |
 | `originaux/` | Vos dessins d'origine remplacés par une version générée (la marche du requin). |
 | `planches/` | Les planches générées avec ChatGPT : la marche du requin en 4 temps (utilisée), la planche de poses du requin et les trois planches de poses du chat naturel (pas utilisées : chats trop petits, environ 130 px, et style un peu différent). |
 | `images/` | Les scripts qui fabriquent les images intermédiaires à partir de vos dessins. |
 | `windows/` | L'application Windows (Electron) et sa construction depuis Linux. |
 | `tests/` | Les tests dans le navigateur et dans Electron. |
+| `stickers-alexis/` | Réservé à Alexis : le mode d'emploi des stickers dessinés et ses planches (`planches/`). À ne pas montrer à Lilou. |
 
 ## Les images
 
@@ -622,7 +668,7 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |
 | `naturel-cache-peur.png` | Caché derrière la barre des tâches, en tremblant (à la place de `naturel-cache`). Même cadrage que `naturel-cache.png`. | De face | non |
 | `naturel-baille.png` | Assis, comme `assis`, les yeux fermés et la gueule grande ouverte : il bâille en piquant du nez, au réveil et après l'étirement (1.3). Sans lui, ces bâillements sont sautés. | De face | oui (1.6) |
-| `naturel-petrit-1.png`, `naturel-petrit-2.png` | Il pétrit : assis de face, les yeux mi-clos, une patte avant levée, puis l'autre (il faut les deux). Avant de s'endormir et sous les caresses (1.3). Sans eux, il ne pétrit pas. À l'essai : se désactive dans les réglages. | De face | oui (1.6) |
+| `naturel-petrit-1.png`, `naturel-petrit-2.png` | Il pétrit couché en pain, comme le vrai Ramsès : même cadre et même dessin que `naturel-pain.png` (221 × 161), les yeux mi-clos, seules les pattes avant changent (il faut les deux). Avant de s'endormir et sous les caresses (1.3). Sans eux, il ne pétrit pas. À l'essai : se désactive dans les réglages. | De face | oui (1.6), remplacés en 2.4 |
 | `naturel-ventre.png` | Sur le dos, plus fin : il réclame des caresses, il attrape la plume. Remplace l'ancien, gardé sous le nom `naturel-ventre-ancien.png` (au choix dans les réglages). | Tête à gauche | oui (1.6) |
 | `naturel-assis-mi.png`, `-ferme`, `-surpris`, `naturel-pain-mi.png`, `-ferme` | Les yeux redessinés à la main (lot 5) : mêmes cadres que `assis` (192 × 216) et `pain` (221 × 161). Ils écrasent les versions générées par `clignement.py` et `surpris.py`. | De face | non |
 
@@ -697,15 +743,15 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le rangement des objets quand on les interrompt ;
   - le cœur du triple-clic ;
   - les scènes de la 1.3 (pique du nez, fixe, folie, éternuement, point rouge, papillon, bouderie, bisou, coups de patte, chasse, tortillement), et la chasse déclenchée par le vrai pointeur qui frétille au ras de la barre des tâches ;
-  - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; le paquet (au moins 3 stickers collés, « Alexis ♥ Lilou » dans l'album), la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
+  - pour Lilou : pas d'exploit par « Essayer », puis le sticker du cœur gagné par un vrai triple-clic, avec le bandeau « Obtenu en cliquant trois fois… » ; en 2.4, aucun sticker au lancement, puis deux stickers du jour apportés un par un dans sa gueule (jamais deux d'un coup), « Alexis ♥ Lilou » en premier, la lettre (apportée, ouverte, signée), la scène qui ne défile pas, et le sticker de l'artiste gagné par « Voir » ;
   - les stickers à l'usage : le palier « 5 lettres » (4 lettres déjà lues au départ), une trouvaille, et le temps compté (au moins une minute active, un jour) ;
   - les dessins à l'essai : réglages par défaut, enregistrement, boutons « Voir » (croissant, pétrissage, ancien ventre) et retour au nouveau ventre ;
   - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, plus aucune gamelle ni humeur « affamée » (2.2), les cartes des exploits (43 en 2.3 : les 43 de la 1.8, moins « Gamelle pleine », plus « Pause méritée » ; avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
-  - la 1.8 : le sticker de l'Avent du jour dans le paquet (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
+  - la 1.8 : le sticker de l'Avent du jour parmi les stickers du jour (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 - **La 2.0, dans le navigateur.** Avec le même serveur, `node tests/test-v20.js` vérifie :
-  - le paquet du jour : les stickers par terre, tous au sol et dans la scène, plus rien au milieu de l'écran ;
+  - les stickers du jour (2.4) : aucun par terre au lancement, puis un par un, posés par terre, tous au sol et dans la scène, rien au milieu de l'écran ;
   - le clic sur un sticker par terre : il rejoint l'album ;
   - la trouvaille : le sticker dans sa gueule, puis posé par terre ;
   - l'arbre à chat (2.2) : l'enchaînement de l'aperçu d'Alexis, dans l'ordre (accroupi, griffes, accroupi, saut, plateau et jouet, saut, panier, toilette, sieste), toutes étapes jouées ; un seul Ramsès à la fois (image de l'arbre ou dessin habituel) ; Ramsès dans la scène pendant les sauts ; l'arbre entièrement visible et posé au sol ; réveillé d'un clic, il vous regarde, redescend d'un bond, s'assoit, et l'arbre s'en va ;
@@ -719,7 +765,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - les polices ;
   - le passage aux réglages et le retour ;
   - la marche en 4 temps ;
-  - le paquet du jour avec un profil neuf : il arrive seul, dès que le chat est libre, et les stickers et le bandeau tiennent dans la bande de 275 px ;
+  - les stickers du jour avec un profil neuf (2.4, délais raccourcis par `window.jourDurees` puis page rechargée) : rien au lancement, puis un seul sticker apporté, « Alexis ♥ Lilou », qui tient dans la bande de 275 px avec le bandeau ;
   - « Enregistrer l'image » : le PNG du sticker arrive dans Images › Ramsès, sans fenêtre de dialogue ;
   - en 2.0 : les stickers par terre ; le chat porté partout (fenêtre plein écran pendant la prise, retour à la bande de 275 px, atterrissage sur la ligne) ; la souris lancée (plein écran pendant le vol) ; l'arbre à chat (en 2.2 : fenêtre de 484 px, puis retour à 275 px ; dans les deux coins, il s'endort dans le panier et un clic le réveille ; arbre entièrement visible, retourné dans le coin droit ; Ramsès jamais hors de la fenêtre pendant les sauts) ; le chat couché contre son carton (2.1), des deux côtés, devant le carton et dans la bande, puis relevé, et le carton parti ; les réglages dans une fenêtre à part, le chat restant visible et au premier plan ; le bouton « Remettre Ramsès sur le bureau » ; le chat toujours là après la fermeture des réglages ;
   - en 2.2 : les réglages partagés par l'application : la tenue choisie dans les réglages habille le chat du bureau, et le sticker rangé depuis le bureau apparaît dans l'album des réglages (en cas d'échec, le test affiche ce que chaque fenêtre a enregistré) ; le test change de zone et de tenue comme le ferait la fenêtre des réglages (événement `chat-partage`) ; Ramsès visible jusqu'au dernier calque après le paquet et le carton ; la fenêtre a toute la largeur de l'écran, quelle que soit la zone ; dans les zones gauche, bas et droite, au naturel, en requin et en roi, le dessin de Ramsès n'est jamais coupé quand il s'arrête (deux mesures de suite au même endroit). Entrer dans l'écran ou en sortir en marchant, par le bord de son coin, n'est pas une coupe, ni un dessin tout entier hors de l'écran (il s'y change de tenue) ;
