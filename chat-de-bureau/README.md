@@ -4,6 +4,7 @@ Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la b
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
 - **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.4.0 du 10 décembre 2026 (2.3.0 : le même jour ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
 
 ## Version 2.4 : les stickers un par un, le nouveau pétrissage, la place des stickers d'Alexis
 
@@ -623,6 +624,7 @@ Tout passe par les yeux et le corps, toujours sans aucun son, et avec les dessin
 | `windows/` | L'application Windows (Electron) et sa construction depuis Linux. |
 | `tests/` | Les tests dans le navigateur et dans Electron. |
 | `stickers-alexis/` | Réservé à Alexis : le mode d'emploi des stickers dessinés et ses planches (`planches/`). À ne pas montrer à Lilou. |
+| `passation/` | Le dossier de passation : règles, architecture, carte du code (`carte_du_code.py` la régénère), images, tests et construction, état et suite, historique des demandes. |
 
 ## Les images
 

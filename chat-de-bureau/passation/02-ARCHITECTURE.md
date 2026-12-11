@@ -1,0 +1,194 @@
+# Architecture
+
+## Les fichiers
+
+| Chemin | Rôle |
+|---|---|
+| `page/index.html` | **Toute l'application** : CSS, HTML, script (environ 5 000 lignes). Le même fichier sert à l'application Windows et à la page publique. |
+| `page/img/` | Les 123 images (PNG transparents) : poses de Ramsès par tenue, arbre à chat, carton, jouets, oiseau, souris. |
+| `windows/app/main.js` | Processus principal Electron : les deux fenêtres, l'icône près de l'horloge, le raccourci, les menus, le protocole `chat://`. |
+| `windows/app/preload.js` | Le pont : il donne à la page `window.claude.use('desktop')`, la même interface que l'application Claude. |
+| `windows/preparer.py` | Copie `page/` dans `windows/app/page/` et l'adapte : polices locales, textes sans « Claude », icônes. |
+| `windows/construire.mjs` | Paquet Electron 45 pour Windows x64 (icône posée avec resedit, sans Wine), puis l'installeur. |
+| `windows/installeur.nsi` | L'installeur NSIS : pour l'utilisateur seul, sans droits administrateur, raccourcis, lancement au démarrage. |
+| `windows/polices/` | Nunito et Pixelify Sans, pour marcher hors ligne. |
+| `images/*.py` | Les scripts d'images (voir `04-IMAGES.md`). |
+| `images/recus/`, `images/planches/` | Les fichiers reçus, datés, gardés tels quels. |
+| `tests/*.js` | Les tests Playwright (navigateur et Electron). |
+| `stickers-alexis/` | **Réservé à Alexis** (surprise) : mode d'emploi des stickers dessinés et planches. |
+| `planches/`, `originaux/` | Anciennes planches ChatGPT et dessins d'origine remplacés (archives). |
+| `passation/` | Ce dossier. |
+
+Produits par la construction ou les tests, non versionnés : `windows/node_modules/`, `windows/dist/`, `windows/livrables/` (l'installeur), `windows/app/page/`, `tests/captures/`, `tests/test-userdata*/`, `images/sortie/`.
+
+## Deux hôtes, une seule page
+
+La page appelle `window.claude.use('desktop')` :
+
+- **dans l'application Claude pour Windows**, c'est l'API de bureau de l'application Claude ;
+- **dans l'application Windows autonome**, c'est `preload.js`, qui imite cette API avec Electron ;
+- **dans un navigateur ordinaire**, la fonction n'existe pas : la page reste une page, avec Ramsès dans une scène d'aperçu, les réglages et l'album.
+
+L'en-tête de la page déclare les permissions demandées à l'application Claude : `{"permissions": ["overlay", "menu-bar", "shortcuts"]}`.
+
+Fonctions de bureau utilisées par la page (toutes fournies par `preload.js`) :
+
+| Fonction | Usage |
+|---|---|
+| `window.getOptions()`, `window.setOptions(OPTS)` | Fenêtre sans cadre, transparente, toujours au premier plan. `OPTS = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false, dragHeight: 0 }`. |
+| `window.getBounds()`, `window.setBounds()`, `window.place()` | Poser la fenêtre en bas de l'écran, la relire. |
+| `window.setIgnoreMouseEvents(true, { forward: true })` | Les clics traversent la fenêtre, sauf sur Ramsès et ses objets. |
+| `screen.getAllDisplays()`, `screen.getCursorScreenPoint()` | L'écran, la zone de travail (sans la barre des tâches), le pointeur (relu toutes les 90 ms). |
+| `Menu.popup()`, `tray.set()` | Le clic droit, l'icône près de l'horloge et son menu. |
+| `globalShortcut.register('Alt+Shift+C')` | Masquer ou remontrer le chat. Aucun autre raccourci. |
+| `permissions.state()`, `.request()`, `.manage()` | Les autorisations (toujours accordées dans l'application autonome). |
+| `window.reglages()`, `window.retour()`, `window.partager()` | Propres à l'application autonome : fenêtre des réglages à part, « Remettre Ramsès sur le bureau », partage des réglages entre les deux fenêtres. |
+
+### Entrée sur le bureau (`entrerBureau`)
+
+1. Lire `getOptions().applied`. Si la fenêtre n'est pas déjà sans cadre, transparente et au premier plan : `setOptions(OPTS)`, puis relire. Si ce n'est toujours pas appliqué, passer en **mode fenêtre** (`modeFenetre`) avec un message.
+2. Cacher la page (classe `attente`) et vérifier la place de la fenêtre (`verifierPlace`) : six essais en 4,5 s ; au 2e, `place()` ; à partir du 3e, une bande limitée à son coin (`etroit`). Si rien ne marche, un message avec les tailles demandée et obtenue (`echecPlace`). Jamais Ramsès dans une fenêtre mal placée.
+3. Clics traversants, suivi du pointeur, replacement toutes les 30 s, icône, raccourci, puis `demarrerChat()`.
+
+Une limite : si l'hôte annonce une fenêtre transparente qu'il peint en noir (défaut de carte graphique), la page ne peut pas le voir.
+
+### La fenêtre
+
+- **La bande** couvre toute la largeur de la zone de travail, au ras de la barre des tâches. Hauteur : `250 × k + 130` px, où `k` est l'échelle (`TAILLES` : petit 0,42, moyen 0,58, grand 0,78). À la taille moyenne : 275 px.
+- **Elle ne bouge jamais de côté.** Le coin (droite, gauche, ou tout le bas) n'est qu'une zone de la page : `largeurCoin()` (900 × k px, au moins 380 px), `gaucheB()`, `droiteB()`, `homeX()`. La marge au bord dépend du plus large dessin de la tenue (`demiLarge()`, `clampX()`).
+- **Elle grandit vers le haut** le temps d'une scène (`ext`) : `'plein'` (tout l'écran : porté, souris lancée, étapes 2 et 3 du rappel de pause) ou `'haut'` (l'arbre à chat : 484 px à la taille moyenne). `surveillerFenetre()`, appelée chaque seconde, la rend à la bande dès que possible.
+- **Après chaque changement de taille**, Chromium envoie un faux « bouton relâché » : il est ignoré pendant 500 ms (`redimT`).
+
+## Le moteur de scènes
+
+### L'état global (variables du script)
+
+| Variable | Sens |
+|---|---|
+| `porte` | La tenue portée à l'écran. `R.tenue` est la tenue choisie : il ne se change que hors de l'écran (`habiller`). |
+| `pose` | La pose affichée (`assis`, `pain`, `marche`, `boule`…). |
+| `x`, `dir` | Position horizontale du milieu de Ramsès dans la page (px), sens (−1 gauche, 1 droite). |
+| `k` | Échelle d'affichage des dessins. `u(v)` convertit une longueur donnée à la taille moyenne. |
+| `gen` | Numéro de la scène en cours. Toute nouvelle scène l'incrémente : les anciennes s'arrêtent. |
+| `action` | Ce qu'il fait (`'assis'`, `'dort'`, `'arbre'`, `'demo'`…). Sert aux conditions du programme principal. |
+| `trans` | Une transition entre deux images est en cours. |
+| `bureau`, `APERCU` | Mode bureau (fenêtre transparente) ; fenêtre des réglages de l'application autonome (`?role=reglages`), où le chat n'est qu'un aperçu. |
+| `dernierMvt`, `actifDepuis` | Dernier mouvement de la souris ; début de l'activité continue (rappel de pause). |
+| `pz` | État du rappel de pause (étape 0 à 3). |
+| `L[0]`, `L[1]`, `vis` | Les deux calques d'image (pour les fondus) et celui qui est visible. `#mv`, `#fx`, `#br` : calques de mouvement, d'effet et de respiration. |
+
+### Une scène = une fonction asynchrone qui reçoit `g`
+
+Toutes les scènes suivent le même modèle :
+
+```js
+async function maScene(g) {
+  action = 'maScene';
+  await poser('assis'); if (g !== gen) return;        // une autre scène a pris la main : on s'arrête
+  dire('Il fait quelque chose.');                      // la légende sous l'aperçu (pas une bulle)
+  if (!await attendre(1500, g)) return;                // attendre() rend false si la scène a été interrompue
+  bulle('Mrrp ?', 1400);                               // une bulle : seulement des bruits de chat
+}
+reagir(maScene);   // lance la scène : gen++, range les objets, puis reprend la vie autonome
+```
+
+- **`reagir(fn)`** : `gen++`, remet à zéro les yeux et `forceFlip`, range les objets (`ranger()`), redescend s'il est perché, joue `fn`, puis boucle sur `agir(choisir())`.
+- **`attendre(ms, g, stop)`** : promesse qui rend `false` dès que `g !== gen`.
+- **`poser(p, how)`** : change de pose avec une transition choisie par `transition(de, p)` (`fondu`, `installer`, `lever`, `demarrer`, `arreter`, `endormir`, `reveil`, `roulade`, `pop`…) ou imposée (`how`). `poser(p, 'net')` : sans transition.
+- **`swap(p)`** : change l'image tout de suite, sans transition ni changement de `pose` (alternances : pétrissage, griffes).
+- **`versTenue(p)`** : remplace une pose que la tenue n'a pas (les costumes n'ont que `assis`, `marche`, `pain`, `dort`).
+- **`setImg(el, p)`** : choisit l'image et son sens. Retournées : la marche et les poses de `OPT` selon `dir` ; les poses de `FACE_G` (dessinées tête à gauche) ; jamais les poses de `DE_FACE` (`baille`, `petrit-1`, `petrit-2`) ; `coucou` et `pain` seulement si `forceFlip` le demande.
+- **`marcher(tx, g, vit)`** : marche jusqu'à `tx` à la vitesse du cycle de la tenue (`CYCLE[porte].v`), multipliée par `vit`.
+
+### Les images facultatives
+
+`NEUVES` liste les dessins arrivés après coup (ou attendus). `neuve(n)` rend l'image si le fichier est chargé, sinon `null`. `aPose(p)` dit si le chat au naturel a cette pose (et si le dessin à l'essai est activé). **Une image absente ne casse rien** : la scène prend l'ancienne image ou est sautée. C'est ce qui permet de déposer un dessin dans `page/img/` sans toucher au code, quand le code l'attend déjà.
+
+### La boucle d'animation (`boucle`, à chaque image)
+
+- La marche : une image du cycle après l'autre (`CYCLE` : images, durée du cycle `ms`, vitesse `v`, hauteur du corps `bob`), recalée sur le nez de l'image `marche` (`DX`, `recaler`, `caler`).
+- Les clignements : `assis` et `pain` passent par `-mi` et `-ferme` toutes les 2,5 à 6,5 s.
+
+### Le programme principal (toutes les secondes)
+
+Dans l'ordre, la première condition remplie gagne :
+
+1. Rien si le chat n'a pas démarré, est masqué, porté, en démo ou en train de se changer.
+2. Le rappel de pause en cours (`suiviPause`).
+3. Absence : souris immobile plus de 3 min sur le bureau (40 s dans le navigateur) : la sieste dans son coin (sauf dans l'arbre).
+4. Une heure d'activité sans pause : le rappel de pause (`lancerPause`).
+5. Dans la fenêtre des réglages : seulement les visiteurs.
+6. Le premier moment de la journée après 6 h : le tirage des stickers du jour (`tirageDuJour`), sans rien montrer.
+7. La souris lancée pendant qu'il était occupé : il va la chercher.
+8. Un sticker gagné qui attend (`R.aApporter`) : il l'apporte (75 s au moins entre deux livraisons).
+9. Un sticker du jour qui attend (`R.duJour`), si la souris a bougé dans la minute et que le délai est passé (`prochainJour`).
+10. Une trouvaille (toutes les 45 min passées avec lui, 3 par jour au plus).
+11. Bonjour, bon appétit, bonne nuit (une fois par jour chacun).
+12. Le créneau des surprises (environ toutes les demi-heures) : une lettre d'Alexis ou une petite phrase.
+13. Un visiteur (oiseau ou souris), très rare : au moins 40 min d'écart, 3 h en moyenne.
+
+Sinon, la vie autonome continue : `choisir()` tire une action dans `ACTS` (poids `w`, `nat: 1` pour le naturel seul, lieu `ou`), modulée par l'humeur (`BOOST`), la nuit (`nuit()`) et le rythme (`RYTHMES` : calme, moyen, vif). Au rythme calme, une scène toutes les 4 à 9 minutes ; entre deux, des actions calmes (`CALMES`).
+
+## L'état enregistré (`R`)
+
+Tout est dans le stockage local du navigateur, clé `chat-bureau`, objet `R`. `sauver()` l'écrit. Champs principaux :
+
+| Champ | Contenu |
+|---|---|
+| `tenue`, `taille`, `zone`, `mode`, `rythme` | Les réglages de base. `mode` : `'fenetre'` ou `'bureau'`. |
+| `rappel` | Rappel de pause activé. |
+| `prenom`, `pour` | Le prénom écrit dans le cœur (Alexis par défaut) ; « pour Lilou » ou « pour Alexis ». |
+| `phrases`, `cats`, `dites`, `moments` | Fréquence des petites phrases, thèmes cochés, phrases déjà dites, bonjour/midi/soir du jour. |
+| `croissant`, `petrir`, `ventreFin` | Les dessins à l'essai. |
+| `album`, `neufs`, `via`, `quand` | Les stickers obtenus (avec le nombre), les nouveaux, comment et quand ils ont été obtenus. |
+| `aApporter`, `duJour`, `parTerre` | Les stickers gagnés à apporter, les stickers du jour à venir, ceux posés par terre en attendant le clic. |
+| `cadeauJour` | Le jour du dernier tirage des stickers du jour. |
+| `stats` | Les compteurs : minutes, jours, caresses, lettres lues, siestes, compteurs d'exploits. |
+| `amitie`, `humeur` | La jauge d'amitié, l'humeur du moment. |
+| `mot`, `lues`, `motSpecial`, `motPerso` | Les lettres d'Alexis : la prochaine, celles lues. |
+| `jouet` | La souris rapportée au rappel de pause (verte, puis rose). |
+
+Dans l'application autonome, les deux fenêtres (chat et réglages) partagent `R` : chaque `sauver()` envoie aussi les seuls champs changés par `main.js` (canal `reglages:partager`), et l'autre fenêtre les reprend (`reglagesRecus`). Le stockage seul ne suffisait pas (1 tenue sur 8 perdue, 2.2).
+
+## Les stickers
+
+- **`STK`** : la liste des stickers. Champs : `id`, `nom`, `im` (un dessin de `img/`, ou `@coeur`), `t` (sticker en texte : `amour`, `bulle`, `palier`…), `mot` (son texte), `rar` (`c` commun, `r` rare, `b` brillant, `o` or), `holo`, `z` (taille par rapport à un chat), `deco` (accessoires en pixel art : `[nom, gauche %, haut %, largeur %, rotation]`), `secret` et `indice`, `avent` et `saison`, `pal: [compteur, seuil]` (paliers), `comment` (comment on l'obtient), `theme`, `retire`.
+- **Les catégories** : collection (stickers du jour et trouvailles), exploits (gagnés en faisant des choses avec lui : 43, dont les secrets, qui ne montrent qu'un indice avant d'être trouvés), calendrier de l'Avent (24), paliers (18).
+- **Gagner un sticker** : `debloquer(id)` met l'exploit dans la file `R.aApporter` ; `exploit(cle, seuil, id)` compte, puis débloque au seuil ; `paliers()` vérifie les compteurs. Les boutons « Essayer » ne rapportent jamais d'exploit (`essaiGen`).
+- **Le livrer** : `apporter(g)` : Ramsès sort par le bord de son coin, revient avec une petite version du sticker dans la gueule, la pose par terre (`R.parTerre`). Un clic de Lilou le range dans l'album (`majAlbum`).
+- **Les stickers du jour (2.4)** : `tirageDuJour()` tire 3 ou 4 stickers (4 le premier jour, « amour » en premier ; fêtes et Avent en plus ; 5 au plus) dans `R.duJour`. `stickerDuJour(g)` en passe un dans `R.aApporter`, puis `apporter`. Délais (`JOUR`, en minutes) : premier 2 à 4 (tout premier jour), 10 à 25 (jours suivants), puis 40 à 75 ; 15 à 30 s'il en reste plus de 4.
+- **L'affichage** : `htmlSticker()` (assemblage du dessin, des accessoires et de la pastille), `dessinSticker()` (image PNG pour « Enregistrer l'image »), `carte()` (la carte de l'album).
+- **Les stickers dessinés (2.4)** : un fichier `img/sticker-<id>.png` et son id dans `DESSINS_STK` remplacent tout l'assemblage. Tant qu'il n'est pas gagné, l'album n'en montre que le dos. `images/stickers.py` remplit les deux. `DESSINS_STK` est vide pour l'instant.
+
+## Les textes
+
+| Table | Contenu | Remarques |
+|---|---|---|
+| `MOTS` | Les lettres d'Alexis, dans l'ordre, puis en boucle. Signées « Alexis ♥ ». | Ce sont ses mots : ne pas les changer sans lui. |
+| `PHRASES` | Les petites phrases (97), par thème `c`. Options : `pour`, `m` (mois), `d` (jours), `h` (heures), `j: 'weekend'`, `mo` (matin, midi, soir), `prive: 1` (hors de la page publique). | Humour bienveillant, bourse en clins d'œil. |
+| `DATES_PERSO` | Les dates personnelles (`{ jour: 'MM-JJ', mot: '…' }`). | Vide : jamais reçues. |
+| `phrases.json` | Dans l'application autonome, les phrases ajoutées par l'utilisateur (`%APPDATA%\Chat de bureau`, menu « Mes phrases »). | Lu au lancement par `chat://app/perso/phrases.json`. |
+
+`fr(t)` pose les espaces fines insécables de la typographie française. Les bulles du chat ne contiennent que des bruits de chat ; les phrases s'affichent dans une bulle à part, rarement.
+
+## Les crochets pour les tests
+
+| Variable | Effet |
+|---|---|
+| `window.pauseDurees` | Raccourcit les délais du rappel de pause (`PAUSE` : heure, insiste, exige, immobile, report, tape). |
+| `window.jourDurees` | Raccourcit les délais des stickers du jour (`JOUR`, en minutes). |
+| `window.arbreTout = true` | Joue toutes les étapes de l'arbre à chat (sinon tirées au hasard, `ARBRE_ETAPES`). |
+
+Seules les déclarations `function nom()` (non `async`) du script sont joignables depuis `page.evaluate` ; le reste est dans la portée du bloc. Les tests passent donc souvent par l'interface : le tableau « Ce qui le fait réagir » et ses boutons « Essayer ».
+
+## L'application Windows (`windows/app/`)
+
+- **`main.js`**
+  - Coupe l'accélération graphique avant tout (`app.disableHardwareAcceleration()`), sauf si `"acceleration": true` dans `fenetre.json`.
+  - Une seule instance. Protocole privé `chat://app/` pour servir la page.
+  - **La fenêtre du chat** : toute la largeur du bas de l'écran, transparente, sans cadre, au premier plan, hors de la barre des tâches et d'Alt+Tab (`type: 'toolbar'`), montrée sans prendre le focus. Recréée si elle plante. Seul « Quitter » la ferme.
+  - **La fenêtre des réglages** (`?role=reglages`) : ordinaire, 1 040 × 780 px au plus. La fermer laisse Ramsès sur le bureau.
+  - L'icône près de l'horloge, les menus (la page envoie un modèle, les clics reviennent par numéro), le raccourci global, « Mes phrases », « Lancer au démarrage de Windows ».
+- **`preload.js`** : expose `window.claude.use('desktop')`. Au premier lancement, il écrit `{ mode: 'bureau' }` : le chat s'installe directement sur le bureau.
+- **`preparer.py`** : remplace des passages **exacts** de `index.html` (fonction `rep`, qui vérifie qu'ils apparaissent le bon nombre de fois). **Si l'on modifie un de ces passages dans `index.html`, la construction s'arrête** sur une assertion : mettre à jour `preparer.py` en même temps. Il vérifie aussi qu'il ne reste ni « Claude » (hors `window.claude`) ni Google Fonts.
+- **Les données de l'utilisateur** sont dans `%APPDATA%\Chat de bureau` : le stockage local de la page, `fenetre.json` (hauteur de la bande, accélération), `phrases.json`. Les images enregistrées vont dans Images › Ramsès.

@@ -1,0 +1,100 @@
+# Tester, construire, publier
+
+Tout se fait sous **Linux** (c'est là que tout a été construit et testé), depuis le dossier `chat-de-bureau/`. Rien n'a jamais été vérifié sur un vrai PC Windows.
+
+## Installer l'environnement
+
+| Outil | Version utilisée | Pour |
+|---|---|---|
+| Node.js | 22 | Tests, construction. |
+| Python 3 | 3.13, avec Pillow 13 et numpy 2.5 | Scripts d'images, `preparer.py`. |
+| Playwright et Chromium | celui de l'environnement | Tous les tests (`require('playwright')`). Sinon : `npm install playwright` puis `npx playwright install chromium`. |
+| Xvfb | `apt-get install xvfb` | Tests Electron (`xvfb-run`). |
+| NSIS | `apt-get install nsis` | L'installeur (`makensis`). |
+
+```bash
+cd windows
+npm install          # Electron 45.6.1, @electron/packager, resedit ; télécharge aussi Electron
+cd ..
+```
+
+## Lancer les tests
+
+Les tests dans le navigateur demandent la page servie sur le port 8766 :
+
+```bash
+(cd page && python3 -m http.server 8766) &
+```
+
+| Commande | Ce qu'il vérifie |
+|---|---|
+| `node tests/test-page.js` | La page : marches, scènes, réactions « Essayer », cœur du triple-clic, stickers du jour un par un (aucun au lancement), lettres, exploits (43), paliers, dessins à l'essai, 1.8, 1.9, aucun son. |
+| `node tests/test-v20.js` | Stickers par terre, clic qui les range, trouvaille, arbre à chat (ordre de l'aperçu, étapes au hasard), souris lancée, lâcher. |
+| `node tests/test-fenetre.js` | Fausse API de bureau qui refuse, ignore ou retarde : jamais Ramsès dans une fenêtre mal placée, message clair. |
+| `node tests/test-pause.js` | Le rappel de pause en accéléré (`window.pauseDurees`) : trois étapes, « Pas maintenant », les trois sortes de pause. |
+| `node tests/test-robustesse.js` | Dates particulières, contraste élevé, thème sombre, les 18 démos et 42 réactions dans les 6 tenues. Le plus long. |
+| `xvfb-run -a node tests/test-electron.js` | L'application Electron : fenêtre transparente en bas, réglages à part, stickers du jour, image enregistrée, porté, souris, arbre, carton, réglages partagés, dessin jamais coupé, raccourci, rappel de pause. |
+| `ECHELLE=1.25 xvfb-run -a node tests/test-electron.js` | Pareil, comme un écran Windows à 125 %. |
+| `ECHELLE=1.5 xvfb-run -a -s "-screen 0 1920x1080x24" node tests/test-electron.js` | À 150 % : il faut un écran virtuel de 1 920 px, sinon un pixel d'arrondi fait échouer « fenêtre et zone ». |
+| `xvfb-run -a node tests/test-transparence.js` | Accélération coupée, coins transparents, moins de 35 % de pixels opaques, en thème clair, sombre et contraste élevé. |
+| `xvfb-run -a node tests/test-endurance.js 30` | 30 minutes au rythme vif : pas d'erreur, pas de fuite de mémoire ni d'éléments. |
+
+Chaque test écrit une ligne `OK` ou `ÉCHEC` par contrôle, et ses captures dans `tests/captures/`. Les fichiers sondés exprès (dessins attendus : `naturel-peur`, `-course-1`, `-course-2`, `-cache-peur`, `-porte`) peuvent manquer sans erreur.
+
+Les tests Electron lancent `windows/app/` : faire `python3 windows/preparer.py` avant, pour que `windows/app/page/` reprenne la dernière page.
+
+### Échecs connus, sans rapport avec le code
+
+- **`test-pause.js`**, rarement : Ramsès part dans une scène (l'arbre) pendant une attente du test. Relancer.
+- **`test-robustesse.js`**, sous forte charge (trois tests en même temps) : une image signalée « requestfailed » alors que le fichier existe. Relancer seul.
+- **`test-electron.js`**, contrôle « zone droite en roi » : 2 échecs sur 5 passages, Ramsès dépasse de 7 px pendant 0,1 s après un changement de zone et de tenue d'un coup. Jamais reproduit en 17 essais dans Chromium. Voir `06-ETAT-ET-SUITE.md`.
+
+Un échec qui revient deux fois de suite n'est pas un échec connu : chercher la cause.
+
+## Construire l'installeur
+
+```bash
+cd windows
+npm run construire     # preparer.py, puis paquet Electron Windows x64, puis installeur NSIS
+npm run portable       # pareil, plus une archive zip portable
+```
+
+- Résultat : `windows/livrables/Installer Chat de bureau.exe` (environ 113 Mo).
+- **Avant**, augmenter `version` dans `windows/app/package.json` : elle va dans le `.exe` et l'installeur.
+- `node windows/verif.mjs "windows/dist/Chat de bureau-win32-x64/Chat de bureau.exe"` relit le nom, la version et les icônes posés sur le `.exe`.
+- Si `preparer.py` s'arrête sur une `AssertionError` : un passage qu'il remplace a changé dans `index.html`. Mettre à jour le texte attendu dans `preparer.py` (voir `02-ARCHITECTURE.md`).
+- Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordinateur » ; « Informations complémentaires », puis « Exécuter quand même ».
+
+## Publier la page publique (l'artifact)
+
+La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut la republier, avec l'outil de publication d'artifacts de Claude. Une autre IA ne le peut pas : elle prépare les fichiers, et Alexis les publie depuis Claude (ou on laisse la page publique en retard sur l'installeur).
+
+1. Fabriquer la copie publique, **sans les phrases privées** :
+   ```bash
+   mkdir -p /tmp/publique/img
+   grep -v "prive: 1" page/index.html > /tmp/publique/index.html
+   cp page/img/<images nouvelles ou changées>.png /tmp/publique/img/
+   ```
+   Vérifier : `grep -c "prive: 1" /tmp/publique/index.html` doit donner 0.
+2. Publier en mode « patch » : `index.html` et les seules images changées (les autres restent en ligne). Identifiant : `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`, titre « Chat de bureau », partagée en public.
+3. Prévenir : à chaque nouvelle version, l'application Claude retire l'autorisation de fenêtre flottante. Il faut l'accepter de nouveau, puis quitter (« Exit ») et rouvrir.
+
+## Git
+
+- Dépôt `elgateaux/bourse`, branche **`claude/new-session-2h59nf`**, dossier `chat-de-bureau/`. L'application n'est pas sur `main`.
+- Messages de commit : `Chat de bureau X.Y : ce qui change, en quelques mots`.
+- Ne pas versionner ce que `.gitignore` exclut (construction, captures, profils de test).
+
+## Liste de contrôle d'une version
+
+1. Lire la demande, la reformuler, dire ce qui sera touché.
+2. Modifier `page/index.html` (et `preparer.py` si un texte remplacé change).
+3. Nouvelle image : la ranger dans `images/recus/`, la comparer, l'intégrer (`04-IMAGES.md`).
+4. Mettre à jour les tests touchés ; en ajouter pour ce qui est nouveau.
+5. Lancer `test-page`, `test-v20`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron` et `test-transparence` (après `preparer.py`).
+6. Mettre à jour le README : la 2e ligne (version et date), une section « Version X » en tête (ce qui change, choix faits, vérifié, captures), le tableau des dessins, la section des tests.
+7. `version` dans `windows/app/package.json`, puis `npm run construire`.
+8. `python3 passation/carte_du_code.py`, puis mettre à jour `passation/06-ETAT-ET-SUITE.md` et `07-HISTORIQUE-DES-DEMANDES.md`.
+9. Commit et push sur la branche.
+10. Préparer la copie publique (sans `prive: 1`) et la faire publier.
+11. Livrer l'installeur et rendre compte : fait, vérifié, non vérifié, manquant, questions.
