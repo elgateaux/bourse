@@ -5,7 +5,7 @@
 - **Version 2.5.0** du 13 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`).
 - **Installeur** reconstruit en 2.5 (`windows/livrables/Installer Chat de bureau.exe`) et livré.
 - **Page publique** republiée en 2.5 le 13 décembre 2026.
-- **Tests** : voir le README, section 2.5.
+- **Tests** en 2.5 : page (66 contrôles), 2.0, Electron, transparence et robustesse, tous OK. Au premier passage de `test-page.js`, « stickers ramassés » a échoué une fois (aucun sticker ramassé au clic), puis est repassé OK : à surveiller. Pas relancés, car la 2.5 n'y touche pas : `test-fenetre.js`, `test-pause.js`, `test-endurance.js`, Electron à 125 % et 150 %.
 
 Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit par défaut), marche, s'assoit, fait le pain, dort, fait sa toilette, cligne des yeux ; réagit aux clics, aux caresses du curseur, au pointeur qui frétille ; se laisse porter partout et retombe sur ses pattes ; joue (boulette, souris verte et rose, plume, point rouge, papillon, carton, arbre à chat, poisson doré, dé, haltère, fusée) ; reçoit des visiteurs rares (oiseau, souris) ; apporte dans sa gueule les stickers du jour, les exploits, les trouvailles et les lettres d'Alexis ; dit de rares petites phrases ; insiste pour une pause après une heure d'activité. Six tenues. Un album de stickers avec raretés, secrets, paliers et calendrier de l'Avent.
 
