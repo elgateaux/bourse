@@ -1,11 +1,11 @@
-# État au 11 décembre 2026, et suite
+# État au 13 décembre 2026, et suite
 
 ## Où en est l'application
 
-- **Version 2.4.0** du 10 décembre 2026, commit `6029080`, branche `claude/new-session-2h59nf`.
-- **Installeur** reconstruit (`windows/livrables/Installer Chat de bureau.exe`, 112,6 Mo) et livré.
-- **Page publique** republiée en 2.4 le 10 décembre 2026.
-- **Tests** : tous passés en 2.4 (page, 2.0, fenêtre, pause, robustesse, Electron, transparence). Deux échecs au premier passage, sans rapport avec la 2.4, repassés OK (voir `05-TESTER-CONSTRUIRE-PUBLIER.md`, « Échecs connus »).
+- **Version 2.5.0** du 13 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`).
+- **Installeur** reconstruit en 2.5 (`windows/livrables/Installer Chat de bureau.exe`) et livré.
+- **Page publique** republiée en 2.5 le 13 décembre 2026.
+- **Tests** : voir le README, section 2.5.
 
 Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit par défaut), marche, s'assoit, fait le pain, dort, fait sa toilette, cligne des yeux ; réagit aux clics, aux caresses du curseur, au pointeur qui frétille ; se laisse porter partout et retombe sur ses pattes ; joue (boulette, souris verte et rose, plume, point rouge, papillon, carton, arbre à chat, poisson doré, dé, haltère, fusée) ; reçoit des visiteurs rares (oiseau, souris) ; apporte dans sa gueule les stickers du jour, les exploits, les trouvailles et les lettres d'Alexis ; dit de rares petites phrases ; insiste pour une pause après une heure d'activité. Six tenues. Un album de stickers avec raretés, secrets, paliers et calendrier de l'Avent.
 
@@ -13,7 +13,7 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 
 | Sujet | Ce qui manque | De qui | Ce qui se passe en attendant |
 |---|---|---|---|
-| Les stickers dessinés par Alexis (surprise) | Les planches. Méthode et priorités dans `stickers-alexis/LISEZ-MOI.md` (réservé à Alexis). Toutes les pastilles de texte, paliers compris, doivent devenir des dessins. | Alexis | `DESSINS_STK` est vide ; les stickers actuels restent. Découpe : `images/stickers.py`. |
+| Les stickers dessinés par Alexis (surprise) | 22 rangés en 2.5. Restent à dessiner : les autres stickers en texte (paliers surtout), le reste de la collection et des exploits, l'Avent. Ces 22 premiers ont trois écarts avec les goûts notés de Lilou, signalés à Alexis. Détail, écarts et commandes dans `stickers-alexis/LISEZ-MOI.md` (réservé à Alexis). | Alexis | Les stickers pas encore dessinés gardent leur ancien aspect. |
 | Le zip « Images Ramses petrissage » | Jamais reçu. Le pétrissage 2.4 a été fait avec les deux images jointes au message. | Alexis ou Lilou | Rien à faire, sauf si le zip contenait d'autres versions. |
 | La phrase « Le paquet du jour, c'est ta blind box… » | Il n'y a plus de paquet depuis la 2.4 : la garder ou la changer ? | Alexis | Gardée telle quelle (ce sont ses mots). |
 | Dessins attendus | `naturel-porte`, `naturel-peur`, `naturel-course-1` et `-2`, `naturel-cache-peur`, les yeux redessinés (lot 5). Détail dans `04-IMAGES.md`. | Lilou ou Alexis | Images de secours. |
@@ -34,7 +34,6 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 | `.exe` non signé | Pas de certificat. | Avertissement de Windows au premier lancement. |
 | Deux albums séparés | L'installeur et la page dans l'application Claude ont chacun leur stockage. | Pas de transfert d'album prévu. « Remettre l'album à zéro » (sous l'album) efface tout. |
 | Quatre phrases d'Alexis parlent encore de gamelle | La scène est retirée (2.2), pas ses phrases. | Gardées : ce sont ses mots. |
-| `images/stickers.py` | Testé seulement sur une planche factice. | À vérifier sur la première vraie planche (aperçu numéroté, puis découpe). |
 
 ## Idées notées, jamais demandées
 
@@ -42,4 +41,4 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 
 ## La prochaine version
 
-La prochaine version sera la **2.5** (ou 2.4.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.
+La prochaine version sera la **2.6** (ou 2.5.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.

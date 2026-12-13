@@ -3,8 +3,26 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.4.0 du 10 décembre 2026 (2.3.0 : le même jour ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.5.0 du 13 décembre 2026 (2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.5 : les premiers stickers d'Alexis
+
+Alexis a envoyé deux planches de stickers, le 13 décembre 2026. Ce qu'elles montrent reste une surprise pour Lilou : la liste, dessin par dessin, est dans `stickers-alexis/LISEZ-MOI.md` (**réservé à Alexis**).
+
+- **22 stickers dessinés** sont rangés dans `page/img/sticker-<id>.png`, et leurs id dans `DESSINS_STK`. 20 prennent la place d'un sticker de l'album (collection, exploits et paliers) ; leur nom et la façon de les gagner ne changent pas. 2 sont nouveaux, dans la collection (communs) : l'album passe de 31 à 33 stickers de collection, 118 en tout.
+- Un sticker dessiné que Lilou a déjà gagné change de dessin dès la mise à jour. Les autres ne montrent que leur dos jusqu'au jour où Ramsès les apporte.
+- `images/stickers.py` sait maintenant découper une **planche sur fond coloré** (crème), avec un bandeau de titre, un cadre autour de la page et des décorations entre les stickers. Il le reconnaît à la couleur des bords. Les stickers sont repérés en pleine résolution, pour que deux stickers voisins restent séparés. Il garde leur contour blanc, retire le liseré gris autour, et laisse le bandeau, le cadre, le titre et les décorations. Les planches sur fond blanc se découpent comme avant.
+- Les stickers rangés sont des PNG en palette de 256 couleurs, tramée : environ 45 Ko chacun au lieu de 240 Ko, sans différence visible. Les 22 pèsent 1 Mo.
+
+### Corrigé au passage
+
+- Dans l'album, la section des paliers montrait le dessin d'un palier encore à gagner (le défaut existait depuis la 2.4, sans effet tant qu'aucun dessin n'était rangé). Comme les autres stickers dessinés, il n'en montre plus que le dos.
+
+### Les tests
+
+- `tests/test-page.js` : nouveau contrôle « 2.5 stickers d'Alexis ». Un album avec trois stickers dessinés gagnés (collection, exploit, palier) montre ces trois dessins, chargés à 400 px de haut, et le dos de tous les autres dessinés, dans la collection, les exploits et les paliers.
+- Le contrôle « 1.9 album » attendait le nom « Ramsès roi d'or » dans la collection. Ce sticker est maintenant dessiné : tant qu'il n'est pas gagné, sa case dit « Surprise ».
 
 ## Version 2.4 : les stickers un par un, le nouveau pétrissage, la place des stickers d'Alexis
 

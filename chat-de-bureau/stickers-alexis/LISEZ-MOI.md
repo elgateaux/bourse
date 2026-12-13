@@ -57,6 +57,11 @@ dans l'album.
 - Une petite étoile ou un cœur détaché du dessin reste avec son sticker s'il est tout près ; l'outil le relie par du
   blanc, comme un vrai sticker découpé.
 - Une ombre grise pâle autour des stickers n'est pas gênante : elle part avec le fond.
+- **Depuis la 2.5**, une planche sur fond **crème** (ou d'une autre couleur unie), avec un bandeau de titre, un cadre
+  autour de la page et des décorations semées entre les stickers (empreintes, étoiles, feuilles), passe aussi. L'outil
+  le reconnaît tout seul à la couleur des bords. Il garde le contour blanc de chaque sticker, retire son liseré gris, et
+  laisse le bandeau, le cadre, le titre et les décorations. Il faut alors que chaque sticker ait bien son contour blanc,
+  et qu'il ne touche ni le bord de la planche ni un autre sticker.
 
 ### Le modèle de demande
 
@@ -74,7 +79,7 @@ Pour un sticker rare, ajoute à sa ligne : *holographic rainbow foil background 
 
 ## L'ordre conseillé
 
-`python3 -I images/stickers.py --liste` donne la liste complète (116 stickers). L'ordre conseillé commence par ceux qui
+`python3 -I images/stickers.py --liste` donne la liste complète (118 stickers). L'ordre conseillé commence par ceux qui
 portent aujourd'hui du texte.
 
 ### 1. Les 30 stickers en texte (à remplacer en premier)
@@ -106,7 +111,7 @@ Les paliers vont par familles. Dans une famille, le même décor grandit d'un pa
 | Premiers pas | s1, p7 | Fier, un sticker tout neuf dans la gueule ; sept petits stickers en éventail autour de lui |
 | Sommeil | z8 | Endormi sous un croissant de lune, un bonnet de nuit, des étoiles |
 
-### 2. La collection (31 stickers)
+### 2. La collection (33 stickers)
 
 Ce sont les stickers du jour. Leurs noms peuvent rester, ou changer selon les dessins. Les rares (souris, astronaute,
 dino, sorcier, tenue-roi, mystère, nothomb), les brillants (amour, rond, carton, requin) et le doré (roi) méritent le
@@ -138,3 +143,57 @@ rien dans le dessin ne doit dire comment les gagner.
 
 Ils ne servent qu'en décembre : on peut les garder pour l'an prochain. Un objet de Noël par jour (le nom de chaque
 sticker le donne), avec Ramsès dedans, dessous ou à côté.
+
+## Les planches déjà rangées
+
+### 13 décembre 2026 : deux planches, 22 stickers (version 2.5)
+
+Les deux planches sont dans `planches/` : `2026-12-13_planche-1.jpg` (« collection de stickers », 10 stickers) et
+`2026-12-13_planche-2.jpg` (« palette de succès à débloquer », 12 stickers). Chaque dessin a pris la place du sticker de
+l'album dont le thème lui ressemble le plus ; le nom et la façon de le gagner restent ceux de l'album. Deux n'avaient
+pas d'équivalent : ils sont devenus deux nouveaux stickers de la collection, `croquettes` et `gouter` (communs).
+
+| Planche, n° | Le dessin | id | Dans l'album | Se gagne |
+|---|---|---|---|---|
+| 1, n° 1 | « Ramsès, sacré de Birmanie », en arche | `assis` | Ramsès (commun) | stickers du jour |
+| 1, n° 2 | « Sa Majesté Ramsès, le roi de la maison », couronne, coussin rouge, cadre doré | `roi` | Ramsès roi d'or (ultra-rare doré) | stickers du jour, et à coup sûr le 25 décembre |
+| 1, n° 3 | « Le pharaon des siestes », endormi dans une corbeille | `z8` | Ramsès a dormi 8 heures (palier) | 8 heures de sieste en tout |
+| 1, n° 4 | « Yeux bleus & gants blancs », en cœur | `amour` | Alexis ♥ Lilou (brillant) | stickers du jour (le tout premier) |
+| 1, n° 5 | « Ramsès le chat, le vrai patron », clin d'œil, patte levée | `coucou` | Coucou ! (commun) | stickers du jour |
+| 1, n° 6 | « Roi du canapé » | `allonge` | De tout son long (commun) | stickers du jour |
+| 1, n° 7 | « Attention chat en action ! », timbre, il court après une souris | `folie` | Cinq minutes de folie (exploit) | ses cinq minutes de folie |
+| 1, n° 8 | « Ne pas déranger, Sa Majesté se repose », sous une couverture | `dodo` | Chut, il dort (exploit) | une longue sieste sans le réveiller |
+| 1, n° 9 | « 100 % Birman, 100 % amour », une patte blanche couronnée | `a1` | Copains (palier) | la jauge d'amitié |
+| 1, n° 10 | « Pas touche à mes croquettes ! », assis près de sa gamelle | `croquettes` | Pas touche à mes croquettes (nouveau, commun) | stickers du jour |
+| 2, n° 1 | « En balade ! » | `voyage` | Le grand voyage (exploit) | le déplacer dix fois en le glissant |
+| 2, n° 2 | « Sur le clavier ! », « oups ! » | `pause` | Pause câlin (commun) | stickers du jour |
+| 2, n° 3 | « Chasseur de laser » | `laser` | Le point rouge (exploit) | le point rouge trois fois |
+| 2, n° 4 | « Compagnon de bureau », lunettes et ordinateur | `h1` | Une heure (palier) | une heure passée avec lui |
+| 2, n° 5 | « Sieste technique », une tasse de café | `pauseMeritee` | Pause méritée (exploit) | une vraie pause quand il la réclame |
+| 2, n° 6 | « Dans sa boîte ! » | `carton` | Son carton (brillant) | stickers du jour |
+| 2, n° 7 | « Chasseur de souris », une souris au bout d'un fil | `chasseur` | Grand chasseur (exploit) | il attrape le pointeur cinq fois |
+| 2, n° 8 | « Heure du goûter ! », il se lèche les babines devant un bol | `gouter` | L'heure du goûter (nouveau, commun) | stickers du jour |
+| 2, n° 9 | « Câlin de souris », endormi sur une souris d'ordinateur, en cœur | `calin` | Câlin accordé (exploit) | une caresse quand il réclame de l'attention |
+| 2, n° 10 | « Explorateur », derrière un écran | `trouve` | Trouvé ! (exploit) | le trouver à cache-cache |
+| 2, n° 11 | « Alerte ronrons ! », « purrr » | `prrr` | Prrr… (commun) | stickers du jour |
+| 2, n° 12 | « Succès débloqué ! Super Ramsès ! », médaille, coupe, lauriers | `complet` | Album complet (brillant) | tous les autres stickers de l'album |
+
+Les commandes utilisées (pour refaire la découpe, ou changer un id de place) :
+
+```
+python3 -I images/stickers.py stickers-alexis/planches/2026-12-13_planche-1.jpg assis roi z8 amour coucou allonge folie dodo a1 croquettes
+python3 -I images/stickers.py stickers-alexis/planches/2026-12-13_planche-2.jpg voyage pause laser h1 pauseMeritee carton chasseur gouter calin trouve prrr complet
+```
+
+**À savoir sur ces deux planches.**
+
+- **Elles portent toutes des mots**, alors que Lilou a dit ne pas aimer les stickers avec des phrases ou des mots. Pour
+  les remplacer plus tard, il suffit de générer la même idée sans texte (le modèle de demande plus haut dit « No text,
+  no letters, no numbers anywhere ») et de ranger la nouvelle planche avec les mêmes id : le nouveau dessin remplace
+  l'ancien.
+- **Elles disent « Birman » et « sacré de Birmanie »** ; le brief de Lilou décrit Ramsès comme un ragdoll seal point.
+- **Deux montrent sa gamelle** (`croquettes`, `gouter`). En 2.2, Alexis avait fait retirer la scène de la gamelle et
+  son sticker. Pour les enlever : `python3 -I images/stickers.py --retirer croquettes gouter`, puis retirer leurs deux
+  lignes de `STK` dans `page/index.html` (sinon ils restent dans l'album, en pastilles de texte).
+- Les stickers déjà gagnés par Lilou (par exemple `amour`, le tout premier) changent de dessin dès la mise à jour : la
+  surprise est dans l'album. Les autres montrent leur dos jusqu'au jour où Ramsès les apporte.

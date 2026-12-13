@@ -28,7 +28,7 @@ Les tests dans le navigateur demandent la page servie sur le port 8766 :
 
 | Commande | Ce qu'il vérifie |
 |---|---|
-| `node tests/test-page.js` | La page : marches, scènes, réactions « Essayer », cœur du triple-clic, stickers du jour un par un (aucun au lancement), lettres, exploits (43), paliers, dessins à l'essai, 1.8, 1.9, aucun son. |
+| `node tests/test-page.js` | La page : marches, scènes, réactions « Essayer », cœur du triple-clic, stickers du jour un par un (aucun au lancement), lettres, exploits (43), paliers, dessins à l'essai, 1.8, 1.9, stickers dessinés (2.5 : dessin si gagné, dos sinon), aucun son. |
 | `node tests/test-v20.js` | Stickers par terre, clic qui les range, trouvaille, arbre à chat (ordre de l'aperçu, étapes au hasard), souris lancée, lâcher. |
 | `node tests/test-fenetre.js` | Fausse API de bureau qui refuse, ignore ou retarde : jamais Ramsès dans une fenêtre mal placée, message clair. |
 | `node tests/test-pause.js` | Le rappel de pause en accéléré (`window.pauseDurees`) : trois étapes, « Pas maintenant », les trois sortes de pause. |

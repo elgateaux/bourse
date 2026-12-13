@@ -202,11 +202,13 @@ const { chromium } = require('playwright');
     // une tenue retirée enregistrée, et des stickers de tenues retirées dans l'album
     await p9.addInitScript(() => { if (!localStorage.getItem('chat-bureau')) localStorage.setItem('chat-bureau', JSON.stringify({ tenue: 'grenouille', album: { ours: 1, grenouille: 2, fantome: 1, astronaute: 1 }, cadeauJour: (d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)(new Date()), moments: { matin: 'x', midi: 'x', soir: 'x' } })); });
     await p9.goto('http://127.0.0.1:8766/index.html'); await p9.waitForTimeout(3500);
-    const e9 = await p9.evaluate(() => ({ tenue: JSON.parse(localStorage.getItem('chat-bureau')).tenue, garde: [...document.querySelectorAll('#tenues button')].map(b => b.dataset.id).join(), noms: [...document.querySelectorAll('#album h3')].map(h => h.textContent) }));
+    const e9 = await p9.evaluate(async () => ({ tenue: JSON.parse(localStorage.getItem('chat-bureau')).tenue, garde: [...document.querySelectorAll('#tenues button')].map(b => b.dataset.id).join(), noms: [...document.querySelectorAll('#album h3')].map(h => h.textContent),
+      roiDessine: (await fetch('img/sticker-roi.png', { method: 'HEAD' })).ok }));
     console.log('1.9 tenue retirée     ', e9.tenue === 'naturel' ? 'OK ' : 'ÉCHEC', '« grenouille » enregistrée →', e9.tenue);
     console.log('1.9 garde-robe        ', e9.garde === 'naturel,astronaute,requin,dino,sorcier,roi' ? 'OK ' : 'ÉCHEC', e9.garde);
     const retires = e9.noms.filter(n => /grenouille|fantôme|ourson/i.test(n)), rois = e9.noms.filter(n => /roi/i.test(n));
-    console.log('1.9 album             ', !retires.length && rois.includes('Ramsès roi') && rois.includes('Ramsès roi d\'or') ? 'OK ' : 'ÉCHEC', 'retirés :', retires.join(' / ') || 'aucun', '| roi :', rois.join(' / '));
+    // 2.5 : « roi » a un dessin d'Alexis : pas encore gagné, sa case dit « Surprise » (son dos), pas son nom
+    console.log('1.9 album             ', !retires.length && rois.includes('Ramsès roi') && (e9.roiDessine ? !rois.includes('Ramsès roi d\'or') && e9.noms.includes('Surprise') : rois.includes('Ramsès roi d\'or')) ? 'OK ' : 'ÉCHEC', 'retirés :', retires.join(' / ') || 'aucun', '| roi :', rois.join(' / '), e9.roiDessine ? '| roi d\'or dessiné : « Surprise »' : '');
     const s9 = () => p9.evaluate(() => { const e = [...document.querySelectorAll('#l1,#l2')].find(e => e.style.opacity === '1'); return e ? e.getAttribute('src') : '?'; });
     // la marche se lit 4t3 → 4t2 → 4t1 : chaque image suit la précédente dans ce sens
     const suite = async t => { await p9.click('#transitions button[data-d="pas4"]'); await p9.waitForTimeout(1300);
@@ -224,6 +226,23 @@ const { chromium } = require('playwright');
       while (Date.now() - t0 < 3500) { vus.add((await s9()).replace(/.*img\//, '')); await p9.waitForTimeout(20); }
       console.log('1.9 le roi cligne     ', [...vus].some(v => /roi-(assis|pain)-(mi|ferme)/.test(v)) ? 'OK ' : 'ÉCHEC', [...vus].join(' ')); }
     await p9.locator('#apercu').screenshot({ path: `${__dirname}/captures/roi.png` });
+    await ctx.close(); }
+  // 2.5 : les stickers d'Alexis : gagnés, leur dessin ; pas encore gagnés (collection, exploit ou palier), leur dos seulement
+  { const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p5 = await ctx.newPage();
+    p5.on('console', m => { if (m.type() === 'error' && !SONDE.test(m.location().url || '')) err.push('2.5 : ' + m.text() + ' ' + (m.location().url || '')); }); p5.on('pageerror', e => err.push('2.5 : ' + e));
+    await p5.addInitScript(() => { if (!localStorage.getItem('chat-bureau')) localStorage.setItem('chat-bureau', JSON.stringify({ album: { assis: 1, laser: 1, h1: 1 }, cadeauJour: (d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)(new Date()), moments: { matin: 'x', midi: 'x', soir: 'x' } })); });
+    await p5.goto('http://127.0.0.1:8766/index.html'); await p5.waitForTimeout(3500);
+    const e5 = await p5.evaluate(async () => {
+      const vus = sel => [...document.querySelectorAll(sel + ' img')].map(i => i.getAttribute('src')).filter(s => /sticker-/.test(s));
+      const charge = async src => { const i = new Image(); i.src = src; try { await i.decode(); return i.naturalHeight; } catch (e) { return 0; } };
+      const montres = [...vus('#album'), ...vus('#exploits'), ...vus('#paliers'), ...vus('#avent')];
+      return { montres, hauts: await Promise.all(montres.map(charge)), dos: ['#album', '#exploits', '#paliers'].map(s => document.querySelectorAll(s + ' .stk.dos').length),
+        surprise: [...document.querySelectorAll('#album h3')].filter(h => h.textContent === 'Surprise').length };
+    });
+    const attendus = ['img/sticker-assis.png', 'img/sticker-laser.png', 'img/sticker-h1.png'];
+    console.log('2.5 stickers d\'Alexis', e5.montres.length === 3 && attendus.every(a => e5.montres.includes(a)) && e5.hauts.every(h => h === 400) && e5.dos.every(n => n > 0) && e5.surprise > 0 ? 'OK ' : 'ÉCHEC',
+      'dessins montrés :', e5.montres.join(' ') || 'aucun', '| dos (collection, exploits, paliers) :', e5.dos.join(' / '), '| « Surprise » :', e5.surprise);
+    await p5.locator('#album').screenshot({ path: `${__dirname}/captures/album-2.5.png` });
     await ctx.close(); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');

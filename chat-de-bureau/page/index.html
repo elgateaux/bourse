@@ -3231,6 +3231,10 @@ const STK = [
   { id: 'lecture', im: 'naturel-pain', nom: 'Lecture du soir', rar: 'c', deco: [['livre', -20, 62, 30, -8]] },
   { id: 'mystere', im: 'carton-tete', nom: 'Boîte mystère', rar: 'r', deco: [['question', 74, -16, 17], ['eclat', 4, -4, 11], ['eclat', 94, 32, 8]] },
   { id: 'nothomb', im: 'naturel-assis', nom: 'Ramsès Nothomb', rar: 'r', deco: [['chapeau', 12, -11, 70], ['flute', -12, 50, 15, -10]] },
+  // 2.5 : deux stickers qui n'existent qu'en dessin d'Alexis (img/sticker-<id>.png) ; sans dessin, ils deviendraient
+  // des stickers en texte (leur nom)
+  { id: 'croquettes', nom: 'Pas touche à mes croquettes', rar: 'c' },
+  { id: 'gouter', nom: 'L\'heure du goûter', rar: 'c' },
   { id: 'roi', im: 'roi-assis', nom: 'Ramsès roi d\'or', rar: 'o', deco: [['eclat', 88, -6, 9], ['eclat', 0, 8, 7]] },   // 1.9 : le vrai dessin du roi, passé à l'or
   // les exploits : gagnés en faisant des choses avec lui. comment : comment elle l'a obtenu (« Obtenu le 7 décembre, … ») ;
   // secret : l'album ne montre qu'un indice avant ; deco : accessoires dessinés par-dessus (DECO), [nom, gauche %, haut %, largeur %, rotation]
@@ -3332,7 +3336,7 @@ const STK = [
 /* Un sticker dessiné à part remplace l'assemblage (image, accessoires, pastille de texte, numéro) : img/sticker-<id>.png.
    2.4 : ce sont les stickers kawaii d'Alexis, en surprise pour Lilou ; images/stickers.py découpe ses planches et ajoute
    les id ici. Tant qu'il n'est pas gagné, l'album n'en montre que le dos (carte()). */
-const DESSINS_STK = new Set([]);   // tenu à jour par images/stickers.py
+const DESSINS_STK = new Set(['a1', 'allonge', 'amour', 'assis', 'calin', 'carton', 'chasseur', 'complet', 'coucou', 'croquettes', 'dodo', 'folie', 'gouter', 'h1', 'laser', 'pause', 'pauseMeritee', 'prrr', 'roi', 'trouve', 'voyage', 'z8']);   // tenu à jour par images/stickers.py
 const DESSIN_Z = 1.05;   // la hauteur d'un sticker dessiné, par rapport à un chat (la même pour tous)
 /* Les accessoires des stickers, en pixel art : une lettre par pixel (. transparent) */
 const PALETTE = { k: '#2b1a0c', w: '#fffaf0', y: '#ffd34d', o: '#f0a030', r: '#e2483a', R: '#8f1d26', b: '#4f8fe0', g: '#9aa3ad', G: '#5b636b', m: '#b07a3e', M: '#6b4420', l: '#bfe3ff', v: '#3f9d4a', V: '#23662f', p: '#f39bb2' };
@@ -4270,7 +4274,8 @@ function majAlbum() {
   $('#paliersTxt').textContent = fr(`Ils se gagnent en passant du temps avec Ramsès : ${np} sur ${pals.length}. Ensemble depuis ${st.jours || 0} jour${(st.jours || 0) > 1 ? 's' : ''}, ${duree(st.actif || 0)} de compagnie, ${st.caresses || 0} caresse${(st.caresses || 0) > 1 ? 's' : ''}.`);
   $('#paliers').innerHTML = pals.map(s => {
     const a = A[s.id], [cle, obj] = s.pal, v = Math.min(VALEUR[cle](), obj);
-    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : progres(s))}</p></figcaption>${a || enAttente(s.id) ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
+    // 2.5 : un palier dessiné par Alexis qu'elle n'a pas encore ne montre que son dos, comme les autres (carte())
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${!a && DESSINS_STK.has(s.id) ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : progres(s))}</p></figcaption>${a || enAttente(s.id) ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
   }).join('');
   el.innerHTML = base.map(s => carte(s, neufs)).join('');
   // le calendrier de l'Avent : en décembre, ou dès qu'elle en a un

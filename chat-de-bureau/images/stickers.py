@@ -23,6 +23,11 @@ Comment il découpe :
      sticker) ; les poussières sont ignorées ;
   3. chacun est recadré, mis à la même hauteur (HAUT px), et reçoit un épais contour blanc uniforme, arrondi, à la
      place de celui de la planche (qui n'a pas toujours la même épaisseur partout).
+2.5 : une planche sur fond coloré (crème…), avec un bandeau de titre, un cadre et des décorations semées entre les
+stickers (empreintes, étoiles, feuilles). Le fond se reconnaît à sa couleur (celle des bords), même enfermé dans un
+cadre ; les stickers sont les grands morceaux qui portent leur contour blanc. Le bandeau (il touche le bord), le cadre,
+le titre et les décorations (sans blanc, ou petits) sont laissés. Le contour blanc de la planche est gardé (moins son
+liseré gris) et seulement lissé par un contour plus fin (CONTOUR_DECOR).
 Seule la bibliothèque PIL (Pillow) et numpy sont nécessaires.
 """
 import json
@@ -41,11 +46,18 @@ SORTIE = os.path.join(ICI, 'sortie')
 HAUT = 400          # hauteur d'un sticker rangé, contour compris (px) ; l'application l'affiche plus petit
 LARGE_MAX = 640     # un sticker très large est réduit pour ne pas dépasser cette largeur
 CONTOUR = .04       # épaisseur du contour blanc, en part de la hauteur
+COULEURS = 256      # 2.5 : le PNG rangé est en palette de 256 couleurs, tramée : cinq fois plus léger, sans différence visible
 TOL_FOND = 16       # écart maximal (sur chaque canal) avec la couleur du fond pour être du fond
 GRIS_PALE = 172     # le gris pâle relié au fond (ombre portée) : canal le plus sombre ≥ GRIS_PALE …
 GRIS_NEUTRE = 12    # … et peu coloré (écart entre canaux ≤ GRIS_NEUTRE) ; le crème de Ramsès est plus coloré
 GRAND = .1          # un morceau d'au moins cette part du plus grand est un sticker ; les plus petits sont des satellites
 SATELLITE = .3      # un satellite rejoint le sticker le plus proche s'il en est à moins de cette part de sa taille
+# 2.5 : planche sur fond coloré, décorée
+FOND_BLANC = 236    # un fond dont le canal le plus sombre est au-dessous est coloré (crème…) : planche décorée
+FOND_ENFERME = .15  # une plage de la couleur du fond d'au moins cette part de la planche est du fond (enfermée par un cadre)
+BLANC_MIN = .03     # un sticker de planche décorée a au moins cette part de blanc pur (son contour découpé)
+LISERE = .003       # le liseré gris autour du contour blanc, retiré (en part de la hauteur de la planche)
+CONTOUR_DECOR = .02 # le contour ajouté autour du blanc gardé (plus fin : la planche en a déjà un)
 
 
 def pleines(cand, atteint):
@@ -108,22 +120,26 @@ def dilater(m, r):
     return m
 
 
-def trouver(chemin):
-    """Les stickers d'une planche, en ordre de lecture : [(boîte, masque du sticker dans la boîte)], et l'image RGB."""
-    im = Image.open(chemin).convert('RGBA')
-    if np.asarray(im)[..., 3].min() < 250:
-        # une planche déjà détourée (fond transparent) : on la pose sur du blanc
-        fondu = Image.new('RGBA', im.size, (255, 255, 255, 255)); fondu.alpha_composite(im)
-        im = fondu
-    rgb = np.asarray(im.convert('RGB')).astype(np.int16)
-    h, w, _ = rgb.shape
-    bord = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]))
-    fond = np.median(bord, axis=0)
-    cand = (np.abs(rgb - fond).max(axis=2) <= TOL_FOND)
-    pale = (rgb.min(axis=2) >= GRIS_PALE) & ((rgb.max(axis=2) - rgb.min(axis=2)) <= GRIS_NEUTRE)
-    graine = np.zeros((h, w), bool); graine[0, :] = graine[-1, :] = graine[:, 0] = graine[:, -1] = True
-    estfond = remplir(cand | pale, graine)
-    sticker = ~estfond
+def fond_decore(rgb, fond, cand):
+    """Planche décorée : le fond est la couleur des bords, reliée aux bords ou en grande plage (dans un cadre)."""
+    h, w = cand.shape
+    k = max(1, round(max(h, w) / 500))
+    hp, wp = -(-h // k), -(-w // k)
+    petit = np.zeros((hp * k, wp * k), bool); petit[:h, :w] = cand
+    petit = petit.reshape(hp, k, wp, k).all(axis=(1, 3))
+    lab = etiquettes(petit)
+    vide = hp * wp
+    num, taille = np.unique(lab[petit], return_counts=True)
+    bords = set(np.concatenate((lab[0], lab[-1], lab[:, 0], lab[:, -1])).tolist())
+    garde = [n for n, t in zip(num, taille) if n in bords or t >= FOND_ENFERME * vide]
+    graine = np.repeat(np.repeat(np.isin(lab, garde), k, axis=0), k, axis=1)[:h, :w]
+    graine[0, :] = graine[-1, :] = graine[:, 0] = graine[:, -1] = True
+    return remplir(cand, graine)
+
+
+def morceaux_blancs(sticker):
+    """Planche sur fond blanc : [(boîte, masque)] des stickers, petits morceaux proches rattachés."""
+    h, w = sticker.shape
     # les morceaux (une version réduite du masque, pour aller vite ; un pont de 1 case recolle l'anticrénelage)
     k = max(1, round(max(h, w) / 500))
     hp, wp = -(-h // k), -(-w // k)
@@ -159,6 +175,63 @@ def trouver(chemin):
         ys, xs = np.nonzero(groupe)
         boite = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
         trouves.append((boite, groupe[boite[1]:boite[3], boite[0]:boite[2]]))
+    return trouves
+
+
+def morceaux_decores(rgb, sticker):
+    """Planche décorée : [(boîte, masque)] des stickers, en pleine résolution (deux stickers voisins restent séparés).
+    Ni le bandeau (il touche le bord), ni le cadre (il remplit mal sa boîte), ni le titre (pas de blanc), ni les
+    décorations (petites) : ce ne sont pas des satellites. Le liseré gris du bord du contour blanc part ; le blanc reste."""
+    h, w = sticker.shape
+    lab = etiquettes(sticker)
+    num, taille = np.unique(lab[sticker], return_counts=True)
+    blanc = (rgb.min(axis=2) >= 240) & ((rgb.max(axis=2) - rgb.min(axis=2)) <= 12)
+    morceaux = []
+    for n, t in zip(num, taille):
+        if t < .002 * h * w:
+            continue
+        zone = lab == n
+        ys, xs = np.nonzero(zone)
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        if x0 == 0 or y0 == 0 or x1 >= w or y1 >= h or t < .25 * (x1 - x0) * (y1 - y0) or blanc[zone].mean() < BLANC_MIN:
+            continue
+        morceaux.append((t, zone, (x0, y0, x1, y1)))
+    plus = max((t for t, _, _ in morceaux), default=0)
+    trouves = []
+    for t, zone, (x0, y0, x1, y1) in morceaux:
+        if t < GRAND * plus:
+            continue
+        m = zone[y0:y1, x0:x1]
+        m = m & ~dilater(~np.pad(m, 1), max(1, round(LISERE * max(h, w))))[1:-1, 1:-1]
+        trouves.append(((x0, y0, x1, y1), m))
+    return trouves
+
+
+def trouver(chemin):
+    """Les stickers d'une planche, en ordre de lecture : [(boîte, masque du sticker dans la boîte)], l'image RGB, et
+    si la planche est décorée (fond coloré)."""
+    im = Image.open(chemin).convert('RGBA')
+    if np.asarray(im)[..., 3].min() < 250:
+        # une planche déjà détourée (fond transparent) : on la pose sur du blanc
+        fondu = Image.new('RGBA', im.size, (255, 255, 255, 255)); fondu.alpha_composite(im)
+        im = fondu
+    rgb = np.asarray(im.convert('RGB')).astype(np.int16)
+    h, w, _ = rgb.shape
+    bord = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]))
+    fond = np.median(bord, axis=0)
+    cand = (np.abs(rgb - fond).max(axis=2) <= TOL_FOND)
+    decor = fond.min() < FOND_BLANC
+    if decor:
+        estfond = fond_decore(rgb, fond, cand)
+    else:
+        pale = (rgb.min(axis=2) >= GRIS_PALE) & ((rgb.max(axis=2) - rgb.min(axis=2)) <= GRIS_NEUTRE)
+        graine = np.zeros((h, w), bool); graine[0, :] = graine[-1, :] = graine[:, 0] = graine[:, -1] = True
+        estfond = remplir(cand | pale, graine)
+    sticker = ~estfond
+    if decor:
+        trouves = morceaux_decores(rgb, sticker)
+    else:
+        trouves = morceaux_blancs(sticker)
     # ordre de lecture : par rangées (centres verticaux proches), puis de gauche à droite
     trouves.sort(key=lambda b: (b[0][1] + b[0][3]) / 2)
     rangs, rang = [], []
@@ -169,17 +242,17 @@ def trouver(chemin):
     if rang:
         rangs.append(rang)
     ordre = [b for r in rangs for b in sorted(r, key=lambda b: b[0][0])]
-    return ordre, np.asarray(im.convert('RGB'))
+    return ordre, np.asarray(im.convert('RGB')), decor
 
 
-def detourer(rgb, boite, masque):
+def detourer(rgb, boite, masque, contour_part=CONTOUR):
     """Un sticker rangé : recadré, à la hauteur HAUT, avec son contour blanc uniforme (RGBA)."""
     x0, y0, x1, y1 = boite
     h0, w0 = y1 - y0, x1 - x0
     # échelle : le contour compris, HAUT px de haut (et pas plus de LARGE_MAX de large)
-    e = HAUT * (1 - 2 * CONTOUR) / h0
-    e = min(e, (LARGE_MAX - 2 * CONTOUR * HAUT) / w0)
-    r = round(CONTOUR * HAUT / e)                       # le contour, en px de la planche
+    e = HAUT * (1 - 2 * contour_part) / h0
+    e = min(e, (LARGE_MAX - 2 * contour_part * HAUT) / w0)
+    r = max(1, round(contour_part * HAUT / e))          # le contour, en px de la planche
     pad = 5 * r + 3
     H, W = h0 + 2 * pad, w0 + 2 * pad
     m = np.zeros((H, W), bool); m[pad:pad + h0, pad:pad + w0] = masque
@@ -295,7 +368,7 @@ def main(args):
         print('retirés :', ' '.join(args[1:]))
         return 0
     chemin, ids = args[0], args[1:]
-    ordre, rgb = trouver(chemin)
+    ordre, rgb, decor = trouver(chemin)
     print(f'{len(ordre)} stickers trouvés dans {os.path.basename(chemin)}')
     if not ids:
         print('aperçu :', apercu(chemin, ordre, rgb))
@@ -312,7 +385,8 @@ def main(args):
     for (boite, masque), i in zip(ordre, ids):
         if i == '-':
             continue
-        st = detourer(rgb, boite, masque)
+        st = detourer(rgb, boite, masque, CONTOUR_DECOR if decor else CONTOUR)
+        st = st.quantize(COULEURS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
         st.save(os.path.join(IMG, f'sticker-{i}.png'), optimize=True)
         d.add(i)
         print(f'sticker-{i}.png : {st.width} × {st.height}')

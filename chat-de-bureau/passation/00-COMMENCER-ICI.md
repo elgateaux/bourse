@@ -1,6 +1,6 @@
 # Passation de « Chat de bureau » : commencer ici
 
-Ce dossier permet à une autre IA, ou à une autre personne, de reprendre l'application sans rien perdre. Il est à jour à la **version 2.4.0 du 10 décembre 2026** (commit `6029080`).
+Ce dossier permet à une autre IA, ou à une autre personne, de reprendre l'application sans rien perdre. Il est à jour à la **version 2.5.0 du 13 décembre 2026**.
 
 ## Le projet en cinq lignes
 
@@ -41,7 +41,7 @@ Dans les deux cas, coller d'abord le **prompt de démarrage** ci-dessous.
 
 ```text
 Tu reprends le développement de « Chat de bureau » : Ramsès, un chat en pixel art qui vit en bas de l'écran Windows.
-C'est un cadeau d'Alexis pour Lilou ; Ramsès est leur vrai chat. Version actuelle : 2.4.0 (10 décembre 2026).
+C'est un cadeau d'Alexis pour Lilou ; Ramsès est leur vrai chat. Version actuelle : 2.5.0 (13 décembre 2026).
 
 Avant de modifier quoi que ce soit :
 1. Lis, dans chat-de-bureau/passation/, les fichiers 00 à 07 dans l'ordre, puis le README.md du dossier chat-de-bureau/.

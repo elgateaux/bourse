@@ -158,7 +158,7 @@ Dans l'application autonome, les deux fenêtres (chat et réglages) partagent `R
 - **Le livrer** : `apporter(g)` : Ramsès sort par le bord de son coin, revient avec une petite version du sticker dans la gueule, la pose par terre (`R.parTerre`). Un clic de Lilou le range dans l'album (`majAlbum`).
 - **Les stickers du jour (2.4)** : `tirageDuJour()` tire 3 ou 4 stickers (4 le premier jour, « amour » en premier ; fêtes et Avent en plus ; 5 au plus) dans `R.duJour`. `stickerDuJour(g)` en passe un dans `R.aApporter`, puis `apporter`. Délais (`JOUR`, en minutes) : premier 2 à 4 (tout premier jour), 10 à 25 (jours suivants), puis 40 à 75 ; 15 à 30 s'il en reste plus de 4.
 - **L'affichage** : `htmlSticker()` (assemblage du dessin, des accessoires et de la pastille), `dessinSticker()` (image PNG pour « Enregistrer l'image »), `carte()` (la carte de l'album).
-- **Les stickers dessinés (2.4)** : un fichier `img/sticker-<id>.png` et son id dans `DESSINS_STK` remplacent tout l'assemblage. Tant qu'il n'est pas gagné, l'album n'en montre que le dos. `images/stickers.py` remplit les deux. `DESSINS_STK` est vide pour l'instant.
+- **Les stickers dessinés (2.4)** : un fichier `img/sticker-<id>.png` et son id dans `DESSINS_STK` remplacent tout l'assemblage. Tant qu'il n'est pas gagné, l'album n'en montre que le dos. `images/stickers.py` remplit les deux. 2.5 : 22 stickers dessinés ; deux n'existent qu'en dessin (`croquettes`, `gouter` : pas d'`im` ni de `t` ; sans dessin, ils deviendraient une pastille de texte à leur nom). La section des paliers de `majAlbum()` montre aussi le dos d'un palier dessiné pas encore gagné.
 
 ## Les textes
 

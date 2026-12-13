@@ -2,14 +2,14 @@
 
 Générée par `python3 passation/carte_du_code.py` (code au commit 6029080 du 2026-12-10). Les numéros de ligne changent à chaque modification : relancer le script.
 
-## page/index.html (5042 lignes)
+## page/index.html (5047 lignes)
 
 | Lignes | Contenu |
 |---|---|
 | 1 à 11 | En-tête : manifeste des permissions de l'application Claude (`overlay`, `menu-bar`, `shortcuts`), polices Google, voile de démarrage. |
 | 12 à 251 | Feuille de style (CSS). |
 | 252 à 376 | Le HTML : scène d'aperçu, réglages, album, tableau des réactions, menus. |
-| 377 à 5040 | Le script de l'application, dans un seul bloc `{ … }` (portée locale). |
+| 377 à 5045 | Le script de l'application, dans un seul bloc `{ … }` (portée locale). |
 
 Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) sont joignables depuis la console ou un test (`page.evaluate`) ; les `const`, `let` et `async function` ne le sont pas.
 
@@ -39,23 +39,23 @@ Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) 
 | 2862 | 2.0 : lancer la souris | 10 |
 | 3077 | Triple clic au naturel : il dessine un cœur, avec le prénom dedans | 8 |
 | 3194 | Pour Lilou : des stickers chaque jour (2.4 : un par un, dans sa gueule), son album, les lettres d'Alexis | 21 |
-| 3434 | L'album : ce qu'elle a trouvé, gardé sur cet ordinateur | 4 |
-| 3465 | 2.0 : les stickers arrivent par terre, près de son coin | 21 |
-| 3620 | 2.4 : les stickers du jour, un par un, dans sa gueule | 6 |
-| 3660 | Les lettres d'Alexis : Ramsès les apporte dans sa gueule | 4 |
-| 3698 | Ses petites phrases (1.8) | 24 |
-| 3996 | Son rythme | 0 |
-| 4001 | Pour qui, ses petites phrases | 3 |
-| 4015 | Les dessins à l'essai : interrupteurs et « Voir » | 2 |
-| 4047 | Au fil du temps passé avec lui : des trouvailles et des paliers | 11 |
-| 4098 | Amitié et humeur (1.8) | 7 |
-| 4141 | L'album, dans la page de réglages | 12 |
-| 4291 | Pointeur | 8 |
-| 4375 | Gestes sur le chat | 4 |
-| 4483 | Menus | 4 |
-| 4537 | Vitrine : garde-robe, réactions, transitions | 7 |
-| 4692 | Mode bureau (application installée) | 20 |
-| 4949 | Démarrage | 3 |
+| 3438 | L'album : ce qu'elle a trouvé, gardé sur cet ordinateur | 4 |
+| 3469 | 2.0 : les stickers arrivent par terre, près de son coin | 21 |
+| 3624 | 2.4 : les stickers du jour, un par un, dans sa gueule | 6 |
+| 3664 | Les lettres d'Alexis : Ramsès les apporte dans sa gueule | 4 |
+| 3702 | Ses petites phrases (1.8) | 24 |
+| 4000 | Son rythme | 0 |
+| 4005 | Pour qui, ses petites phrases | 3 |
+| 4019 | Les dessins à l'essai : interrupteurs et « Voir » | 2 |
+| 4051 | Au fil du temps passé avec lui : des trouvailles et des paliers | 11 |
+| 4102 | Amitié et humeur (1.8) | 7 |
+| 4145 | L'album, dans la page de réglages | 12 |
+| 4296 | Pointeur | 8 |
+| 4380 | Gestes sur le chat | 4 |
+| 4488 | Menus | 4 |
+| 4542 | Vitrine : garde-robe, réactions, transitions | 7 |
+| 4697 | Mode bureau (application installée) | 20 |
+| 4954 | Démarrage | 3 |
 
 ### Constantes, état global et utilitaires (début du script) (ligne 377)
 
@@ -400,242 +400,242 @@ Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) 
 | 3198 | `alexis()` | fonction fléchée |
 | 3199 | `deNom()` | fonction fléchée |
 | 3202 | `STK` | table / constante |
-| 3335 | `DESSINS_STK` | table / constante |
-| 3336 | `DESSIN_Z` | table / constante |
-| 3338 | `PALETTE` | table / constante |
-| 3339 | `PIXELS` | table / constante |
-| 3386 | `PIPS` | table / constante |
-| 3389 | `pixels()` | fonction fléchée |
-| 3390 | `DECO` | table / constante |
-| 3393 | `stk()` | fonction fléchée |
-| 3394 | `RAR` | table / constante |
-| 3395 | `COEUR_IN` | table / constante |
-| 3396 | `texteSticker()` | fonction |
-| 3400 | `brille()` | fonction fléchée |
-| 3401 | `srcSticker()` | fonction fléchée |
-| 3402 | `htmlDeco()` | fonction fléchée |
-| 3405 | `htmlSticker()` | fonction |
-| 3418 | `srcCoeur()` | fonction |
+| 3339 | `DESSINS_STK` | table / constante |
+| 3340 | `DESSIN_Z` | table / constante |
+| 3342 | `PALETTE` | table / constante |
+| 3343 | `PIXELS` | table / constante |
+| 3390 | `PIPS` | table / constante |
+| 3393 | `pixels()` | fonction fléchée |
+| 3394 | `DECO` | table / constante |
+| 3397 | `stk()` | fonction fléchée |
+| 3398 | `RAR` | table / constante |
+| 3399 | `COEUR_IN` | table / constante |
+| 3400 | `texteSticker()` | fonction |
+| 3404 | `brille()` | fonction fléchée |
+| 3405 | `srcSticker()` | fonction fléchée |
+| 3406 | `htmlDeco()` | fonction fléchée |
+| 3409 | `htmlSticker()` | fonction |
+| 3422 | `srcCoeur()` | fonction |
 
-### L'album : ce qu'elle a trouvé, gardé sur cet ordinateur (ligne 3434)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 3437 | `fete()` | fonction |
-| 3441 | `dispo()` | fonction fléchée |
-| 3443 | `tirer()` | fonction |
-| 3453 | `gagner()` | fonction |
-
-### 2.0 : les stickers arrivent par terre, près de son coin (ligne 3465)
+### L'album : ce qu'elle a trouvé, gardé sur cet ordinateur (ligne 3438)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 3471 | `fileApporter()` | fonction fléchée |
-| 3472 | `parTerre()` | fonction fléchée |
-| 3473 | `enAttente()` | fonction fléchée |
-| 3474 | `nomSticker()` | fonction fléchée |
-| 3475 | `enfiler()` | fonction |
-| 3477 | `PETITS` | table / constante |
-| 3478 | `srcPetit()` | fonction |
-| 3487 | `coinS()` | fonction fléchée |
-| 3488 | `bordCoin()` | fonction fléchée |
-| 3489 | `xParTerre()` | fonction fléchée |
-| 3490 | `bParTerre()` | fonction fléchée |
-| 3491 | `placeLibre()` | fonction |
-| 3492 | `ELS_TERRE` | table / constante |
-| 3493 | `creerParTerre()` | fonction |
-| 3509 | `majParTerre()` | fonction |
-| 3526 | `etiquette()` | fonction |
-| 3537 | `ramasser()` | fonction |
-| 3553 | `apporter()` | fonction async |
-| 3592 | `annonce()` | fonction |
-| 3604 | `debloquer()` | fonction |
-| 3612 | `exploit()` | fonction |
+| 3441 | `fete()` | fonction |
+| 3445 | `dispo()` | fonction fléchée |
+| 3447 | `tirer()` | fonction |
+| 3457 | `gagner()` | fonction |
 
-### 2.4 : les stickers du jour, un par un, dans sa gueule (ligne 3620)
+### 2.0 : les stickers arrivent par terre, près de son coin (ligne 3469)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 3628 | `JOUR` | table / constante |
-| 3629 | `dJour()` | fonction fléchée |
-| 3630 | `fileJour()` | fonction fléchée |
-| 3634 | `avent()` | fonction |
-| 3640 | `tirageDuJour()` | fonction |
-| 3651 | `stickerDuJour()` | fonction async |
+| 3475 | `fileApporter()` | fonction fléchée |
+| 3476 | `parTerre()` | fonction fléchée |
+| 3477 | `enAttente()` | fonction fléchée |
+| 3478 | `nomSticker()` | fonction fléchée |
+| 3479 | `enfiler()` | fonction |
+| 3481 | `PETITS` | table / constante |
+| 3482 | `srcPetit()` | fonction |
+| 3491 | `coinS()` | fonction fléchée |
+| 3492 | `bordCoin()` | fonction fléchée |
+| 3493 | `xParTerre()` | fonction fléchée |
+| 3494 | `bParTerre()` | fonction fléchée |
+| 3495 | `placeLibre()` | fonction |
+| 3496 | `ELS_TERRE` | table / constante |
+| 3497 | `creerParTerre()` | fonction |
+| 3513 | `majParTerre()` | fonction |
+| 3530 | `etiquette()` | fonction |
+| 3541 | `ramasser()` | fonction |
+| 3557 | `apporter()` | fonction async |
+| 3596 | `annonce()` | fonction |
+| 3608 | `debloquer()` | fonction |
+| 3616 | `exploit()` | fonction |
 
-### Les lettres d'Alexis : Ramsès les apporte dans sa gueule (ligne 3660)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 3662 | `MOTS` | table / constante |
-| 3690 | `DATES_PERSO` | table / constante |
-| 3691 | `datePerso()` | fonction fléchée |
-| 3692 | `texteMot()` | fonction |
-
-### Ses petites phrases (1.8) (ligne 3698)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 3706 | `THEMES` | table / constante |
-| 3709 | `THEMES_OFF` | table / constante |
-| 3710 | `PHRASES` | table / constante |
-| 3818 | `MOMENTS` | table / constante |
-| 3819 | `pourAlexis()` | fonction fléchée |
-| 3820 | `prenomUtil()` | fonction fléchée |
-| 3821 | `pourToi()` | fonction fléchée |
-| 3822 | `theme()` | fonction fléchée |
-| 3824 | `phraseOk()` | fonction |
-| 3830 | `texteDe()` | fonction fléchée |
-| 3831 | `cle()` | fonction fléchée |
-| 3833 | `choisirPhrase()` | fonction |
-| 3846 | `momentTexte()` | fonction |
-| 3851 | `momentDuJour()` | fonction |
-| 3860 | `surprise()` | fonction |
-| 3867 | `parler()` | fonction |
-| 3883 | `phrase()` | fonction async |
-| 3909 | `SRC` | table / constante |
-| 3917 | `tirageMot()` | fonction fléchée |
-| 3918 | `lettre()` | fonction async |
-| 3940 | `ouvrirLettre()` | fonction |
-| 3963 | `fermerLettre()` | fonction |
-| 3970 | `surUI()` | fonction fléchée |
-| 3984 | `majDecembre()` | fonction |
-
-### Pour qui, ses petites phrases (ligne 4001)
+### 2.4 : les stickers du jour, un par un, dans sa gueule (ligne 3624)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4002 | `majPour()` | fonction |
-| 4012 | `phrasesReglage()` | fonction |
-| 4013 | `themeReglage()` | fonction |
+| 3632 | `JOUR` | table / constante |
+| 3633 | `dJour()` | fonction fléchée |
+| 3634 | `fileJour()` | fonction fléchée |
+| 3638 | `avent()` | fonction |
+| 3644 | `tirageDuJour()` | fonction |
+| 3655 | `stickerDuJour()` | fonction async |
 
-### Les dessins à l'essai : interrupteurs et « Voir » (ligne 4015)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 4016 | `majEssais()` | fonction |
-| 4027 | `voirEssai()` | fonction |
-
-### Au fil du temps passé avec lui : des trouvailles et des paliers (ligne 4047)
+### Les lettres d'Alexis : Ramsès les apporte dans sa gueule (ligne 3664)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4050 | `TROUVAILLE_MIN` | table / constante |
-| 4051 | `jourDe()` | fonction fléchée |
-| 4052 | `stats()` | fonction fléchée |
-| 4053 | `VALEUR` | table / constante |
-| 4055 | `UNITE` | table / constante |
-| 4056 | `duree()` | fonction fléchée |
-| 4057 | `progres()` | fonction |
-| 4063 | `compter()` | fonction |
-| 4064 | `paliers()` | fonction |
-| 4088 | `trouvaillePrete()` | fonction fléchée |
-| 4090 | `trouvaille()` | fonction async |
+| 3666 | `MOTS` | table / constante |
+| 3694 | `DATES_PERSO` | table / constante |
+| 3695 | `datePerso()` | fonction fléchée |
+| 3696 | `texteMot()` | fonction |
 
-### Amitié et humeur (1.8) (ligne 4098)
+### Ses petites phrases (1.8) (ligne 3702)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4100 | `NIVEAUX` | table / constante |
-| 4102 | `amitie()` | fonction |
-| 4110 | `majAmitie()` | fonction |
-| 4118 | `HUMEURS` | table / constante |
-| 4119 | `BOOST` | table / constante |
-| 4120 | `humeur()` | fonction |
-| 4131 | `majHumeur()` | fonction |
+| 3710 | `THEMES` | table / constante |
+| 3713 | `THEMES_OFF` | table / constante |
+| 3714 | `PHRASES` | table / constante |
+| 3822 | `MOMENTS` | table / constante |
+| 3823 | `pourAlexis()` | fonction fléchée |
+| 3824 | `prenomUtil()` | fonction fléchée |
+| 3825 | `pourToi()` | fonction fléchée |
+| 3826 | `theme()` | fonction fléchée |
+| 3828 | `phraseOk()` | fonction |
+| 3834 | `texteDe()` | fonction fléchée |
+| 3835 | `cle()` | fonction fléchée |
+| 3837 | `choisirPhrase()` | fonction |
+| 3850 | `momentTexte()` | fonction |
+| 3855 | `momentDuJour()` | fonction |
+| 3864 | `surprise()` | fonction |
+| 3871 | `parler()` | fonction |
+| 3887 | `phrase()` | fonction async |
+| 3913 | `SRC` | table / constante |
+| 3921 | `tirageMot()` | fonction fléchée |
+| 3922 | `lettre()` | fonction async |
+| 3944 | `ouvrirLettre()` | fonction |
+| 3967 | `fermerLettre()` | fonction |
+| 3974 | `surUI()` | fonction fléchée |
+| 3988 | `majDecembre()` | fonction |
 
-### L'album, dans la page de réglages (ligne 4141)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 4142 | `norm()` | fonction fléchée |
-| 4143 | `MOIS` | table / constante |
-| 4144 | `quand()` | fonction |
-| 4150 | `VIA` | table / constante |
-| 4152 | `obtenu()` | fonction |
-| 4157 | `boutonImage()` | fonction fléchée |
-| 4160 | `VUE` | table / constante |
-| 4163 | `charger()` | fonction fléchée |
-| 4164 | `dessinSticker()` | fonction async |
-| 4233 | `imageSticker()` | fonction async |
-| 4249 | `carte()` | fonction |
-| 4255 | `majAlbum()` | fonction |
-
-### Pointeur (ligne 4291)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 4292 | `PRENANT` | table / constante |
-| 4293 | `ALPHA` | table / constante |
-| 4294 | `alphaDe()` | fonction |
-| 4301 | `touche()` | fonction |
-| 4317 | `dans()` | fonction |
-| 4318 | `setIgnore()` | fonction |
-| 4323 | `activite()` | fonction |
-| 4328 | `curseur()` | fonction |
-
-### Gestes sur le chat (ligne 4375)
+### Pour qui, ses petites phrases (ligne 4005)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4377 | `remiseAZero()` | fonction |
-| 4425 | `majPortage()` | fonction |
-| 4437 | `lacherChat()` | fonction |
-| 4463 | `chute()` | fonction async |
+| 4006 | `majPour()` | fonction |
+| 4016 | `phrasesReglage()` | fonction |
+| 4017 | `themeReglage()` | fonction |
 
-### Menus (ligne 4483)
-
-| Ligne | Nom | Genre |
-|---|---|---|
-| 4484 | `modele()` | fonction |
-| 4507 | `menuContextuel()` | fonction |
-| 4511 | `menuHTML()` | fonction |
-| 4533 | `fermerMenu()` | fonction |
-
-### Vitrine : garde-robe, réactions, transitions (ligne 4537)
+### Les dessins à l'essai : interrupteurs et « Voir » (ligne 4019)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4538 | `majTenues()` | fonction |
-| 4542 | `REACTIONS` | table / constante |
-| 4595 | `RACCOURCI` | table / constante |
-| 4597 | `auNaturel()` | fonction |
-| 4601 | `majReactions()` | fonction |
-| 4611 | `DEMOS` | table / constante |
-| 4636 | `demo()` | fonction async |
+| 4020 | `majEssais()` | fonction |
+| 4031 | `voirEssai()` | fonction |
 
-### Mode bureau (application installée) (ligne 4692)
+### Au fil du temps passé avec lui : des trouvailles et des paliers (ligne 4051)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4698 | `placerFenetre()` | fonction |
-| 4711 | `presDe()` | fonction fléchée |
-| 4712 | `placer1()` | fonction async |
-| 4736 | `relireBornes()` | fonction async |
-| 4742 | `verifierPlace()` | fonction async |
-| 4759 | `echecPlace()` | fonction |
-| 4767 | `etendre()` | fonction async |
-| 4785 | `besoinFenetre()` | fonction |
-| 4792 | `surveillerFenetre()` | fonction |
-| 4798 | `taille()` | fonction async |
-| 4799 | `zone()` | fonction async |
-| 4809 | `quitterBureau()` | fonction async |
-| 4817 | `remettre()` | fonction async |
-| 4828 | `icone()` | fonction |
-| 4845 | `infobulle()` | fonction |
-| 4850 | `majTray()` | fonction |
-| 4854 | `entrerBureau()` | fonction async |
-| 4886 | `modeFenetre()` | fonction |
-| 4922 | `initApp()` | fonction async |
-| 4934 | `afficherInstall()` | fonction |
+| 4054 | `TROUVAILLE_MIN` | table / constante |
+| 4055 | `jourDe()` | fonction fléchée |
+| 4056 | `stats()` | fonction fléchée |
+| 4057 | `VALEUR` | table / constante |
+| 4059 | `UNITE` | table / constante |
+| 4060 | `duree()` | fonction fléchée |
+| 4061 | `progres()` | fonction |
+| 4067 | `compter()` | fonction |
+| 4068 | `paliers()` | fonction |
+| 4092 | `trouvaillePrete()` | fonction fléchée |
+| 4094 | `trouvaille()` | fonction async |
 
-### Démarrage (ligne 4949)
+### Amitié et humeur (1.8) (ligne 4102)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 4950 | `demarrerChat()` | fonction |
-| 4980 | `reglagesRecus()` | fonction |
-| 5019 | `horloge()` | fonction fléchée |
+| 4104 | `NIVEAUX` | table / constante |
+| 4106 | `amitie()` | fonction |
+| 4114 | `majAmitie()` | fonction |
+| 4122 | `HUMEURS` | table / constante |
+| 4123 | `BOOST` | table / constante |
+| 4124 | `humeur()` | fonction |
+| 4135 | `majHumeur()` | fonction |
+
+### L'album, dans la page de réglages (ligne 4145)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4146 | `norm()` | fonction fléchée |
+| 4147 | `MOIS` | table / constante |
+| 4148 | `quand()` | fonction |
+| 4154 | `VIA` | table / constante |
+| 4156 | `obtenu()` | fonction |
+| 4161 | `boutonImage()` | fonction fléchée |
+| 4164 | `VUE` | table / constante |
+| 4167 | `charger()` | fonction fléchée |
+| 4168 | `dessinSticker()` | fonction async |
+| 4237 | `imageSticker()` | fonction async |
+| 4253 | `carte()` | fonction |
+| 4259 | `majAlbum()` | fonction |
+
+### Pointeur (ligne 4296)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4297 | `PRENANT` | table / constante |
+| 4298 | `ALPHA` | table / constante |
+| 4299 | `alphaDe()` | fonction |
+| 4306 | `touche()` | fonction |
+| 4322 | `dans()` | fonction |
+| 4323 | `setIgnore()` | fonction |
+| 4328 | `activite()` | fonction |
+| 4333 | `curseur()` | fonction |
+
+### Gestes sur le chat (ligne 4380)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4382 | `remiseAZero()` | fonction |
+| 4430 | `majPortage()` | fonction |
+| 4442 | `lacherChat()` | fonction |
+| 4468 | `chute()` | fonction async |
+
+### Menus (ligne 4488)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4489 | `modele()` | fonction |
+| 4512 | `menuContextuel()` | fonction |
+| 4516 | `menuHTML()` | fonction |
+| 4538 | `fermerMenu()` | fonction |
+
+### Vitrine : garde-robe, réactions, transitions (ligne 4542)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4543 | `majTenues()` | fonction |
+| 4547 | `REACTIONS` | table / constante |
+| 4600 | `RACCOURCI` | table / constante |
+| 4602 | `auNaturel()` | fonction |
+| 4606 | `majReactions()` | fonction |
+| 4616 | `DEMOS` | table / constante |
+| 4641 | `demo()` | fonction async |
+
+### Mode bureau (application installée) (ligne 4697)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4703 | `placerFenetre()` | fonction |
+| 4716 | `presDe()` | fonction fléchée |
+| 4717 | `placer1()` | fonction async |
+| 4741 | `relireBornes()` | fonction async |
+| 4747 | `verifierPlace()` | fonction async |
+| 4764 | `echecPlace()` | fonction |
+| 4772 | `etendre()` | fonction async |
+| 4790 | `besoinFenetre()` | fonction |
+| 4797 | `surveillerFenetre()` | fonction |
+| 4803 | `taille()` | fonction async |
+| 4804 | `zone()` | fonction async |
+| 4814 | `quitterBureau()` | fonction async |
+| 4822 | `remettre()` | fonction async |
+| 4833 | `icone()` | fonction |
+| 4850 | `infobulle()` | fonction |
+| 4855 | `majTray()` | fonction |
+| 4859 | `entrerBureau()` | fonction async |
+| 4891 | `modeFenetre()` | fonction |
+| 4927 | `initApp()` | fonction async |
+| 4939 | `afficherInstall()` | fonction |
+
+### Démarrage (ligne 4954)
+
+| Ligne | Nom | Genre |
+|---|---|---|
+| 4955 | `demarrerChat()` | fonction |
+| 4985 | `reglagesRecus()` | fonction |
+| 5024 | `horloge()` | fonction fléchée |
 
 ## windows/app/main.js (245 lignes)
 
