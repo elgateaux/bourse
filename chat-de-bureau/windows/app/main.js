@@ -3,9 +3,10 @@
    La page (page/index.html) est la même que celle de l'artifact. preload.js lui fournit les mêmes fonctions
    de bureau que l'application Claude (fenêtre transparente, clics traversants, icône près de l'horloge,
    raccourci, menus) ; ce fichier les réalise avec Electron. Aucun accès réseau. */
-const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell, session, desktopCapturer, clipboard, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const { pathToFileURL } = require('url');
 
 const NOM = 'Chat de bureau';
@@ -15,13 +16,26 @@ const ICONE_TRAY = path.join(__dirname, 'icone-tray.png');
 
 app.setName(NOM);
 app.setAppUserModelId('fr.chatdebureau.app');
-// 1.9.1 : pas d'accélération graphique. Sur certains PC Windows (environ 1 sur 20, souvent avec une carte NVIDIA),
-// une fenêtre transparente dessinée par la carte graphique s'affiche sur fond noir (Electron, problème n° 40515).
-// Dessinée par le processeur, elle reste transparente partout ; pour une fenêtre aussi petite, le coût est minime.
-// Pour réessayer la carte graphique : "acceleration": true dans fenetre.json, à côté des réglages.
-let acceleration = false;
-try { acceleration = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'fenetre.json'), 'utf8')).acceleration === true; } catch (e) {}
-if (!acceleration) app.disableHardwareAcceleration();
+/* 2.7 : trois façons d'afficher Ramsès, parce que la transparence dépend de la carte graphique et de son pilote.
+   - normal : fenêtre transparente dessinée par le processeur, sans la carte graphique (le défaut depuis la 1.9.1 :
+     avec elle, certains PC Windows, souvent avec une carte NVIDIA, montrent un fond noir ; Electron, problème n° 40515) ;
+   - carte : la même fenêtre, dessinée par la carte graphique ;
+   - decoupe : une fenêtre opaque, découpée à la forme de ce qui se voit (Ramsès au pixel près, bulles, objets).
+     Elle n'utilise pas du tout la transparence : aucun fond noir n'est possible, il reste au plus un liseré sombre.
+   En automatique (le défaut), Ramsès vérifie au lancement que le bureau se voit bien autour de lui, et passe au mode
+   suivant s'il trouve un fond noir. Le choix est gardé dans fenetre.json (« affichage »), à côté des réglages.
+   Le menu près de l'horloge (Affichage) permet aussi de choisir à la main. */
+const MODES = ['normal', 'carte', 'decoupe'];
+const NOMS_MODES = { normal: 'normal (sans la carte graphique)', carte: 'avec la carte graphique', decoupe: 'découpé autour de Ramsès' };
+const CONF0 = (() => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'fenetre.json'), 'utf8')) || {}; } catch (e) { return {}; } })();
+const AFF = CONF0.affichage && typeof CONF0.affichage === 'object' ? CONF0.affichage : {};
+// un mode donné au lancement (--affichage=decoupe, par exemple dans un raccourci) passe avant tout le reste
+const FORCE = (process.argv.find(a => a.startsWith('--affichage=')) || '').slice(12);
+// avant la 2.7, "acceleration": true dans fenetre.json remettait la carte graphique : il vaut le choix « carte »
+const CHOIX = MODES.includes(FORCE) ? FORCE : MODES.includes(AFF.choix) ? AFF.choix : AFF.choix !== 'auto' && CONF0.acceleration === true ? 'carte' : 'auto';
+// en automatique, on reprend le mode trouvé la dernière fois, tant qu'Electron (et donc Chromium) n'a pas changé
+const MODE = CHOIX !== 'auto' ? CHOIX : AFF.electron === process.versions.electron && MODES.includes(AFF.mode) ? AFF.mode : 'normal';
+if (MODE !== 'carte') app.disableHardwareAcceleration();
 protocol.registerSchemesAsPrivileged([{ scheme: 'chat', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 if (!app.requestSingleInstanceLock()) {
@@ -49,6 +63,9 @@ function demarrer() {
   }
 
   /* ---------- La fenêtre du chat ---------- */
+  const DECOUPE = MODE === 'decoupe', FOND_DECOUPE = '#2a2522';
+  const UN_POINT = h => ({ x: 0, y: Math.max(0, h - 1), width: 1, height: 1 });
+  let forme = [], controleFait = false;
   const OPTS_BUREAU = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false };
   const OPTS_FENETRE = { frame: true, transparent: false, alwaysOnTop: false, resizable: true, hasShadow: true };
   function creerChat() {
@@ -60,12 +77,22 @@ function demarrer() {
     const b = { x: wa.x, y: wa.y + wa.height - h, width: wa.width, height: h };
     const w = new BrowserWindow({
       ...b, ...OPTS_BUREAU, backgroundColor: '#00000000', skipTaskbar: true, show: false,
+      // 2.7 : en mode découpé, la fenêtre est opaque (fond gris foncé, comme le trait de Ramsès) et découpée par la page
+      ...(DECOUPE ? { transparent: false, backgroundColor: FOND_DECOUPE } : {}),
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab
       minimizable: false, maximizable: false, fullscreenable: false, title: NOM, icon: ICONE, webPreferences: prefs()
     });
     w.removeMenu();
-    w.loadURL('chat://app/index.html');
-    w.once('ready-to-show', () => w.showInactive());
+    // jamais une forme vide : vide, la fenêtre redeviendrait un rectangle plein ; un seul point, en attendant la page
+    if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); }
+    w.loadURL('chat://app/index.html' + (DECOUPE ? '?decoupe=1' : ''));
+    w.once('ready-to-show', async () => {
+      // le premier lancement contrôle l'affichage : une image de l'écran juste avant de montrer Ramsès, une juste après
+      const avant = controleFait ? null : await photoEcran(w).catch(() => null);
+      if (w.isDestroyed()) return;
+      w.showInactive();
+      if (!controleFait) { controleFait = true; setTimeout(() => controler(w, avant).catch(() => {}), 1500); }
+    });
     // seul « Quitter » ferme le chat
     w.on('close', e => { if (!quitter) e.preventDefault(); });
     w.on('closed', () => { if (w === win) win = null; });
@@ -87,6 +114,139 @@ function demarrer() {
     if (!win.isVisible()) win.showInactive();
     win.setAlwaysOnTop(true);
   }
+
+  /* ---------- 2.7 : le contrôle de l'affichage ---------- */
+  // Une image de l'écran où se trouve le chat, à moitié de sa taille. Elle reste en mémoire le temps du calcul :
+  // rien n'est enregistré ni envoyé, seul le résultat (« ok » ou « noir », et un pourcentage) est gardé.
+  const attente = ms => new Promise(r => setTimeout(r, ms));
+  async function photoEcran(w) {
+    const d = screen.getDisplayMatching(w.getBounds());
+    const s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.bounds.width / 2), height: Math.round(d.bounds.height / 2) } });
+    const src = s.find(x => x.display_id === String(d.id)) || (s.length === 1 ? s[0] : null);
+    if (!src || src.thumbnail.isEmpty()) return null;
+    const { width, height } = src.thumbnail.getSize();
+    return { d: d.bounds, w: width, h: height, k: width / d.bounds.width, px: src.thumbnail.toBitmap() };   // BGRA
+  }
+  const couleur = (ph, x, y) => {
+    const px = Math.min(ph.w - 1, Math.max(0, Math.round((x - ph.d.x) * ph.k))), py = Math.min(ph.h - 1, Math.max(0, Math.round((y - ph.d.y) * ph.k)));
+    const i = (py * ph.w + px) * 4;
+    return [ph.px[i + 2], ph.px[i + 1], ph.px[i]];
+  };
+  const ecart = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  // Les points de la fenêtre où la page ne dessine rien (288 points sur une grille) : là, on doit voir le bureau.
+  async function pointsVides(w) {
+    const b = w.getBounds(), grille = [];
+    for (let i = 0; i < 48; i++) for (let j = 0; j < 6; j++) grille.push([Math.round((i + .5) * b.width / 48), Math.round((j + .5) * b.height / 6)]);
+    let garde = grille;
+    if (DECOUPE) garde = grille.filter(([x, y]) => !forme.some(r => x >= r.x - 6 && x < r.x + r.width + 6 && y >= r.y - 6 && y < r.y + r.height + 6));
+    else {
+      const c = await w.webContents.capturePage();
+      if (!c.isEmpty()) {
+        const z = c.getSize(), k = z.width / b.width, px = c.toBitmap();
+        const vides = grille.filter(([x, y]) => px[(Math.min(z.height - 1, Math.round(y * k)) * z.width + Math.min(z.width - 1, Math.round(x * k))) * 4 + 3] <= 8);
+        // si la capture n'a pas de couche transparente du tout, on garde toute la grille (Ramsès en occupe une infime partie)
+        if (vides.length) garde = vides;
+      }
+    }
+    return garde.map(([x, y]) => ({ x: b.x + x, y: b.y + y }));
+  }
+  // Le verdict : parmi les points où le bureau était visible avant (pas déjà presque noir), quelle part est devenue
+  // d'une seule et même couleur une fois Ramsès affiché ? 60 % ou plus : c'est un fond plein (noir, le plus souvent).
+  function juger(pts, avant, apres) {
+    if (!avant || !apres) return { verdict: 'indécis', raison: "pas d'image de l'écran" };
+    const utiles = pts.filter(p => Math.max(...couleur(avant, p.x, p.y)) > 40);
+    if (utiles.length < 40) return { verdict: 'indécis', raison: 'bureau trop sombre derrière Ramsès', points: utiles.length };
+    const apr = utiles.map(p => couleur(apres, p.x, p.y)), chg = utiles.map((p, i) => ecart(couleur(avant, p.x, p.y), apr[i]) > 45);
+    const freq = new Map();
+    apr.forEach((c, i) => { if (chg[i]) { const k = c.map(v => v >> 4).join(); freq.set(k, (freq.get(k) || 0) + 1); } });
+    let top = '', n = 0;
+    for (const [k, v] of freq) if (v > n) { n = v; top = k; }
+    const ref = top ? top.split(',').map(v => v * 16 + 8) : null;
+    const part = ref ? apr.filter((c, i) => chg[i] && ecart(c, ref) <= 36).length / utiles.length : 0;
+    return { verdict: part >= .6 ? 'noir' : 'ok', part: Math.round(part * 100), couleur: ref ? '#' + ref.map(v => v.toString(16).padStart(2, '0')).join('') : '', points: utiles.length };
+  }
+  async function controler(w, avant) {
+    if (w.isDestroyed() || quitter) return;
+    let r = juger(await pointsVides(w), avant, await photoEcran(w));
+    // fond plein trouvé : on le vérifie une seconde fois, Ramsès caché un court instant (une fenêtre sombre ouverte
+    // au même moment ne doit pas suffire à changer l'affichage)
+    if (r.verdict === 'noir' && !w.isDestroyed() && !quitter) {
+      w.hide(); await attente(400);
+      const avant2 = await photoEcran(w).catch(() => null);
+      if (w.isDestroyed() || quitter) return;
+      w.showInactive(); await attente(900);
+      const r2 = juger(await pointsVides(w), avant2, await photoEcran(w).catch(() => null));
+      if (r2.verdict !== 'noir') r = { ...r2, verdict: r2.verdict === 'ok' ? 'ok' : 'indécis', premier: r.part };
+    }
+    noterControle(r);
+  }
+  const lireAff = c => c.affichage && typeof c.affichage === 'object' ? c.affichage : {};
+  function noterControle(r) {
+    const c = lireConf(), a = lireAff(c);
+    const essais = a.electron === process.versions.electron ? { ...(a.essais || {}) } : {};
+    if (r.verdict !== 'indécis') essais[MODE] = r.verdict;
+    const suivant = MODES[MODES.indexOf(MODE) + 1];
+    const changer = CHOIX === 'auto' && r.verdict === 'noir' && suivant;
+    dernierControle = { ...r, mode: MODE, date: new Date().toISOString() };
+    ecrireConf({ ...c, affichage: { ...a, choix: FORCE ? a.choix || 'auto' : CHOIX, mode: changer ? suivant : MODE, electron: process.versions.electron, essais, controle: dernierControle } });
+    if (changer) relancer();
+  }
+  let dernierControle = lireAff(CONF0).controle || null;
+  function relancer() {
+    app.relaunch({ args: process.argv.slice(1).filter(a => !a.startsWith('--affichage=')) });
+    quitter = true; app.quit();
+  }
+  // choisi à la main dans le menu Affichage ; « Automatique » efface les essais : Ramsès les refait
+  function changerAffichage(m) {
+    const c = lireConf(), a = lireAff(c);
+    ecrireConf({ ...c, acceleration: undefined, affichage: m === 'auto' ? { choix: 'auto' } : { ...a, choix: m, mode: m } });
+    relancer();
+  }
+  // « Il y a un fond noir autour de Ramsès » : ce mode ne va pas sur ce PC, on passe au suivant (du découpé, on revient au normal)
+  function fondNoir() {
+    const c = lireConf(), a = lireAff(c), m = MODES[(MODES.indexOf(MODE) + 1) % MODES.length];
+    ecrireConf({ ...c, acceleration: undefined, affichage: { ...a, choix: m, mode: m, electron: process.versions.electron, essais: { ...(a.essais || {}), [MODE]: 'noir (signalé)' } } });
+    relancer();
+  }
+  // Le diagnostic à copier : versions, mode, résultat du contrôle, cartes graphiques, écrans. Rien de personnel :
+  // ni nom d'utilisateur, ni nom de l'ordinateur, ni chemin de dossier.
+  const VENDEURS = { 0x10de: 'NVIDIA', 0x8086: 'Intel', 0x1002: 'AMD', 0x1414: 'Microsoft (logiciel)' };
+  const hex = v => Number(v || 0).toString(16).padStart(4, '0');
+  async function texteDiagnostic() {
+    const a = lireAff(lireConf()), d = screen.getPrimaryDisplay(), tous = screen.getAllDisplays();
+    let cartes = [];
+    try { cartes = ((await app.getGPUInfo('basic')).gpuDevice || []).map(g => `${VENDEURS[g.vendorId] || 'autre'} (${hex(g.vendorId)}:${hex(g.deviceId)})${g.active ? ', utilisée' : ''}`); } catch (e) {}
+    const st = app.getGPUFeatureStatus() || {}, ct = dernierControle;
+    const date = x => new Date(x).toLocaleString('fr-FR');
+    const sys = process.platform === 'win32' ? `Windows ${os.release()}${Number(os.release().split('.')[2]) >= 22000 ? ' (Windows 11)' : ''}` : `${process.platform} ${os.release()}`;
+    const b = vivante() ? win.getBounds() : null;
+    return [
+      `${NOM} ${app.getVersion()} : diagnostic d'affichage du ${date(Date.now())}`,
+      `Système : ${sys} (${process.arch}) ; Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`,
+      `Affichage choisi : ${CHOIX === 'auto' ? 'automatique' : NOMS_MODES[CHOIX]}${FORCE ? ' (donné au lancement)' : ''} ; en ce moment : ${NOMS_MODES[MODE]}`,
+      `Essais : ${Object.entries(a.essais || {}).map(([m, v]) => `${m} = ${v}`).join(', ') || 'aucun'}`,
+      ct ? `Dernier contrôle : ${ct.verdict}${ct.part != null ? `, ${ct.part} % des points vides d'une seule couleur${ct.couleur ? ' ' + ct.couleur : ''}` : ''}${ct.points ? ` (${ct.points} points)` : ''}${ct.raison ? ` (${ct.raison})` : ''}, mode ${ct.mode}, le ${date(ct.date)}` : 'Dernier contrôle : aucun',
+      `Carte graphique pour dessiner : ${app.isHardwareAccelerationEnabled() ? 'oui' : 'non'} ; composition : ${st.gpu_compositing || '?'}`,
+      `Cartes graphiques : ${cartes.join(' ; ') || 'inconnues'}`,
+      `Écrans : ${tous.length} ; principal ${d.size.width}×${d.size.height} à ${Math.round(d.scaleFactor * 100)} %, zone utile ${d.workArea.width}×${d.workArea.height}`,
+      b ? `Fenêtre du chat : ${b.width}×${b.height} en (${b.x}, ${b.y})${DECOUPE ? `, découpée en ${forme.length} morceaux` : ''}` : 'Fenêtre du chat : absente',
+      `Thème : ${nativeTheme.shouldUseDarkColors ? 'sombre' : 'clair'}${nativeTheme.shouldUseHighContrastColors ? ', contraste élevé' : ''}`
+    ].join('\n');
+  }
+  async function copierDiagnostic() {
+    clipboard.writeText(await texteDiagnostic());
+    if (tray && process.platform === 'win32') tray.displayBalloon({ title: NOM, content: "Diagnostic d'affichage copié : collez-le dans un message (Ctrl+V)." });
+  }
+  const menuAffichage = () => ({ label: 'Affichage', submenu: [
+    ...['auto', ...MODES].map(m => ({ label: m === 'auto' ? 'Automatique : Ramsès choisit (conseillé)' : NOMS_MODES[m][0].toUpperCase() + NOMS_MODES[m].slice(1),
+      type: 'radio', checked: CHOIX === m, click: () => { if (m !== CHOIX) changerAffichage(m); } })),
+    { type: 'separator' },
+    { label: 'Il y a un fond noir autour de Ramsès', click: fondNoir },
+    { label: "Copier le diagnostic d'affichage", click: () => { copierDiagnostic().catch(() => {}); } },
+    { label: `En ce moment : ${NOMS_MODES[MODE]}`, enabled: false }
+  ] });
+  // pour les tests (tests/test-affichage.js)
+  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, menuAffichage };
 
   /* ---------- La fenêtre des réglages ---------- */
   function ouvrirReglages() {
@@ -127,6 +287,7 @@ function demarrer() {
   }
   const fin = () => [
     { type: 'separator' },
+    menuAffichage(),
     { label: 'Mes phrases (fichier à modifier)', click: ouvrirPhrases },
     { label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin,
       click: mi => app.setLoginItemSettings({ openAtLogin: mi.checked }) },
@@ -164,7 +325,21 @@ function demarrer() {
     if (typeof d !== 'string' || d.length > 2e6) return;
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w.webContents !== e.sender) w.webContents.send('reglages:partage', d);
   });
-  ipcMain.handle('fenetre:ignorer', (e, ignorer, opts) => { const w = fen(e); if (w) w.setIgnoreMouseEvents(!!ignorer, opts && opts.forward ? { forward: true } : undefined); });
+  // 2.7 : en mode découpé, les clics passent d'eux-mêmes partout hors de la forme ; on ne touche pas aux styles de la fenêtre
+  // (sous Windows, ignorer la souris rend une fenêtre « superposée » : à éviter pour une fenêtre opaque)
+  ipcMain.handle('fenetre:ignorer', (e, ignorer, opts) => { const w = fen(e); if (w && !(DECOUPE && deChat(e))) w.setIgnoreMouseEvents(!!ignorer, opts && opts.forward ? { forward: true } : undefined); });
+  // 2.7 : la forme de la fenêtre découpée, envoyée par la page : [x, y, largeur, hauteur, x, y, …] en pixels de la page
+  ipcMain.handle('fenetre:forme', (e, r) => {
+    if (!DECOUPE || !deChat(e) || !Array.isArray(r)) return false;
+    const f = [];
+    for (let i = 0; i + 3 < r.length && f.length < 1500; i += 4) {
+      const [x, y, width, height] = r.slice(i, i + 4).map(v => Math.round(Number(v)));
+      if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) f.push({ x, y, width, height });
+    }
+    forme = f.length ? f : [UN_POINT(win.getBounds().height)];
+    win.setShape(forme);
+    return true;
+  });
   ipcMain.handle('fenetre:bornes', e => { const w = fen(e); return w ? w.getBounds() : null; });
   ipcMain.handle('fenetre:setBornes', (e, b) => {
     const w = fen(e); if (!w) return null;
@@ -215,6 +390,9 @@ function demarrer() {
   app.on('will-quit', () => globalShortcut.unregisterAll());
 
   app.whenReady().then(() => {
+    // 2.7 : pas de correcteur d'orthographe : sinon Chromium télécharge un dictionnaire sur Internet au lancement
+    // (redirector.gvt1.com), et l'application ne doit jamais se connecter
+    try { session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerLanguages([]); } catch (e) {}
     // « Enregistrer l'image » d'un sticker : le fichier va dans Images › Ramsès, sans fenêtre de dialogue
     // (elle pourrait se cacher derrière le chat, toujours au premier plan), puis le dossier s'ouvre.
     session.defaultSession.on('will-download', (e, item) => {

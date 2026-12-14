@@ -38,11 +38,14 @@ Les tests dans le navigateur demandent la page servie sur le port 8766 :
 | `ECHELLE=1.25 xvfb-run -a node tests/test-electron.js` | Pareil, comme un écran Windows à 125 %. |
 | `ECHELLE=1.5 xvfb-run -a -s "-screen 0 1920x1080x24" node tests/test-electron.js` | À 150 % : il faut un écran virtuel de 1 920 px, sinon un pixel d'arrondi fait échouer « fenêtre et zone ». |
 | `xvfb-run -a node tests/test-transparence.js` | Accélération coupée, coins transparents, moins de 35 % de pixels opaques, en thème clair, sombre et contraste élevé. |
+| `node tests/test-affichage.js` | 2.7 : le contrôle de l'affichage et le mode découpé. Lance ses propres écrans virtuels (pas de `xvfb-run`) : sans compositeur (fond noir garanti), l'application doit passer seule de normal à carte puis à découpé, et la bande montrer le fond d'écran ; avec `xcompmgr`, rester en normal. Aussi : menu « Affichage », diagnostic, « Il y a un fond noir », ancien `"acceleration": true`. Demande `Xvfb`, `xcompmgr` et ImageMagick (`apt-get install xcompmgr x11-xserver-utils imagemagick`). Environ 4 minutes. |
 | `xvfb-run -a node tests/test-endurance.js 30` | 30 minutes au rythme vif : pas d'erreur, pas de fuite de mémoire ni d'éléments. |
 
 Chaque test écrit une ligne `OK` ou `ÉCHEC` par contrôle, et ses captures dans `tests/captures/`. Les fichiers sondés exprès (dessins attendus : `naturel-peur`, `-course-1`, `-course-2`, `-cache-peur`, `-porte`) peuvent manquer sans erreur.
 
 Les tests Electron lancent `windows/app/` : faire `python3 windows/preparer.py` avant, pour que `windows/app/page/` reprenne la dernière page.
+
+Depuis la 2.7, les tests Electron autres que `test-affichage.js` passent `--affichage=normal` : sous Xvfb sans compositeur, le contrôle automatique verrait un fond noir et relancerait l'application dans un autre mode, hors de portée du test.
 
 ### Échecs connus, sans rapport avec le code
 
@@ -92,7 +95,7 @@ La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut l
 2. Modifier `page/index.html` (et `preparer.py` si un texte remplacé change).
 3. Nouvelle image : la ranger dans `images/recus/`, la comparer, l'intégrer (`04-IMAGES.md`).
 4. Mettre à jour les tests touchés ; en ajouter pour ce qui est nouveau.
-5. Lancer `test-page`, `test-v20`, `test-v26`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron` et `test-transparence` (après `preparer.py`).
+5. Lancer `test-page`, `test-v20`, `test-v26`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron`, `test-transparence` et `test-affichage` (après `preparer.py`).
 6. Mettre à jour le README : la 2e ligne (version et date), une section « Version X » en tête (ce qui change, choix faits, vérifié, captures), le tableau des dessins, la section des tests.
 7. `version` dans `windows/app/package.json`, puis `npm run construire`.
 8. `python3 passation/carte_du_code.py`, puis mettre à jour `passation/06-ETAT-ET-SUITE.md` et `07-HISTORIQUE-DES-DEMANDES.md`.

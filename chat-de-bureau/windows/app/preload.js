@@ -46,7 +46,9 @@ const D = {
     reglages: () => appel('fenetre:reglages'),
     retour: () => appel('fenetre:retour'),
     // 2.2 : envoie à l'autre fenêtre les champs de réglages changés ici (texte JSON)
-    partager: d => appel('reglages:partager', String(d))
+    partager: d => appel('reglages:partager', String(d)),
+    // 2.7 : la forme de la fenêtre découpée (affichage « découpé » seulement) : [x, y, largeur, hauteur, …]
+    setShape: r => appel('fenetre:forme', Array.isArray(r) ? r.slice(0, 6000) : [])
   },
   screen: {
     getAllDisplays: () => appel('ecran:tous'),

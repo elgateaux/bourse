@@ -1,6 +1,6 @@
 # Passation de « Chat de bureau » : commencer ici
 
-Ce dossier permet à une autre IA, ou à une autre personne, de reprendre l'application sans rien perdre. Il est à jour à la **version 2.6.0 du 14 décembre 2026**.
+Ce dossier permet à une autre IA, ou à une autre personne, de reprendre l'application sans rien perdre. Il est à jour à la **version 2.7.0 du 14 décembre 2026**.
 
 ## Le projet en cinq lignes
 
@@ -41,7 +41,7 @@ Dans les deux cas, coller d'abord le **prompt de démarrage** ci-dessous.
 
 ```text
 Tu reprends le développement de « Chat de bureau » : Ramsès, un chat en pixel art qui vit en bas de l'écran Windows.
-C'est un cadeau d'Alexis pour Lilou ; Ramsès est leur vrai chat. Version actuelle : 2.6.0 (14 décembre 2026).
+C'est un cadeau d'Alexis pour Lilou ; Ramsès est leur vrai chat. Version actuelle : 2.7.0 (14 décembre 2026).
 
 Avant de modifier quoi que ce soit :
 1. Lis, dans chat-de-bureau/passation/, les fichiers 00 à 07 dans l'ordre, puis le README.md du dossier chat-de-bureau/.
@@ -52,7 +52,8 @@ Avant de modifier quoi que ce soit :
    - il ne gêne jamais le travail : les clics passent au travers, il se pousse ;
    - on n'utilise que les dessins existants : aucune pose de chat fabriquée par script ; s'il manque un dessin,
      dis lequel, avec son nom de fichier, son cadre et ce qu'il doit montrer ;
-   - la fenêtre reste une bande sur toute la largeur du bas de l'écran ; l'accélération graphique reste coupée ;
+   - la fenêtre reste une bande sur toute la largeur du bas de l'écran ; l'accélération graphique reste coupée
+     par défaut (le contrôle d'affichage de la 2.7 ne la remet que s'il voit un fond noir sans elle) ;
    - les stickers dessinés par Alexis sont une surprise : ne montre et ne décris jamais leur contenu à Lilou.
 3. Toute l'application est dans chat-de-bureau/page/index.html (un seul fichier) et ses images dans page/img/.
    La même page tourne dans l'application Windows (Electron, dossier windows/) et comme page publique

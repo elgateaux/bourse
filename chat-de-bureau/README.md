@@ -3,8 +3,57 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.6.0 du 14 décembre 2026 (2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.0 du 14 décembre 2026 (2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7 : plus de fond noir, quel que soit le PC
+
+Le 14 décembre 2026. Sur le PC de Lilou (portable Intel + NVIDIA), l'installeur autonome affichait en noir toute la fenêtre de l'application : la bande du bas, et tout l'écran quand la fenêtre s'agrandit (Ramsès porté, rappel de pause). Ce n'était pas seulement autour du chat. La 1.9.1 coupait déjà l'accélération graphique : ça ne suffit pas sur ce PC.
+
+### Pourquoi
+
+- La fenêtre de Ramsès est transparente partout, sauf sur lui. Cette transparence dépend de la carte graphique, de son pilote et de Windows. Quand elle échoue, ce qui devrait être transparent s'affiche en noir.
+- Aucun réglage ne marche à coup sûr partout : avec la carte graphique, certains PC montrent du noir ; sans elle, celui de Lilou aussi. Et on ne peut pas essayer sur son PC : les tests tournent sous Linux.
+
+### Ce que fait la 2.7
+
+**Trois façons d'afficher Ramsès.**
+- **Normal** (le défaut) : fenêtre transparente, dessinée sans la carte graphique, comme depuis la 1.9.1.
+- **Avec la carte graphique** : la même fenêtre, dessinée par la carte graphique.
+- **Découpé autour de Ramsès** : une fenêtre opaque, que Windows découpe à la forme de ce qui se voit. Ramsès et ses objets sont découpés au pixel près ; les bulles et le reste suivent leur rectangle. Elle n'utilise pas du tout la transparence : **aucun fond noir n'est possible**. Il reste un liseré gris foncé d'un ou deux pixels autour de Ramsès, un peu plus large quand il court. La guirlande de décembre n'y est pas.
+
+**Ramsès vérifie lui-même, au lancement.**
+- Il prend une image de l'écran juste avant d'apparaître, et une autre juste après. Il compare les deux aux endroits où sa page ne dessine rien : là, on doit voir le bureau.
+- Si 60 % de ces endroits sont devenus d'une seule et même couleur, c'est un fond noir. Il le vérifie une seconde fois (il disparaît une demi-seconde), puis il se relance dans le mode suivant : normal, puis carte graphique, puis découpé.
+- Sur un PC comme celui de Lilou, le premier lancement de la 2.7 peut donc montrer le fond noir deux fois quelques secondes. Ensuite, le mode trouvé est gardé (`fenetre.json`, dans `%APPDATA%\Chat de bureau`) et revérifié à chaque lancement.
+- Les images de l'écran restent en mémoire le temps du calcul : rien n'est enregistré ni envoyé. Seul le résultat est gardé (« ok » ou « noir », et un pourcentage).
+- Si le bureau est déjà très sombre derrière la bande (fond d'écran noir), il ne décide rien et réessaiera au lancement suivant.
+
+**Le menu « Affichage », près de l'horloge.**
+- **Automatique** (conseillé) : Ramsès choisit, comme ci-dessus. Le choisir de nouveau efface ses essais : il les refait.
+- **Normal**, **Avec la carte graphique**, **Découpé autour de Ramsès** : un mode fixé à la main.
+- **« Il y a un fond noir autour de Ramsès »** : si le contrôle automatique s'est trompé, ce bouton passe au mode suivant et relance l'application.
+- **« Copier le diagnostic d'affichage »** : un texte à coller dans un message, pour comprendre ce qui se passe sur un PC. Il donne les versions, le mode, le résultat du dernier contrôle, les cartes graphiques et les écrans. Il ne contient ni nom d'utilisateur, ni nom d'ordinateur, ni dossier.
+- La dernière ligne dit le mode en cours.
+- Pour imposer un mode dès le lancement : `--affichage=decoupe` (ou `normal`, `carte`) dans un raccourci. L'ancien réglage `"acceleration": true` vaut « Avec la carte graphique ».
+
+### Corrigé au passage
+
+- **Plus aucune connexion à Internet.** Au lancement, Chromium tentait de télécharger un dictionnaire d'orthographe (`redirector.gvt1.com`). Le correcteur d'orthographe est coupé : l'application ne se connecte plus à rien.
+
+### Ce qui n'a pas été vérifié
+
+- **Rien n'a été essayé sur un vrai PC Windows**, et en particulier pas sur celui de Lilou. Sous Linux, un écran virtuel sans compositeur montre exactement ce défaut (toute la fenêtre en noir) : c'est sur lui que le contrôle et le mode découpé ont été vérifiés.
+- Sous Windows, la découpe passe par les régions de fenêtre (`SetWindowRgn`), un mécanisme ancien et éprouvé ; et l'image de l'écran par la capture d'écran d'Electron. Les deux n'ont été vus marcher que sous Linux.
+
+### Les tests
+
+- `tests/test-affichage.js` (nouveau) lance ses propres écrans virtuels :
+  - sans compositeur (fond noir garanti) : l'application voit le noir, passe d'elle-même de normal à carte puis à découpé, et la bande du bas montre alors le fond d'écran ; au lancement suivant, elle reprend le mode découpé directement ;
+  - avec un compositeur (la transparence marche) : elle reste en normal, sans relance ; le diagnostic et le menu « Affichage » ;
+  - le mode découpé : la forme, le processeur, une bulle bien dans la forme, « Il y a un fond noir autour de Ramsès » ;
+  - l'ancien réglage `"acceleration": true`.
+- `test-electron.js`, `test-transparence.js` et `test-endurance.js` lancent l'application en `--affichage=normal` : sous Xvfb sans compositeur, le contrôle automatique la relancerait sinon dans un autre mode.
 
 ## Version 2.6 : l'album passe d'un Ramsès à l'autre, les stickers en grand, une image de tout l'album
 
@@ -866,6 +915,12 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - qu'il y a moins de 35 % de pixels opaques.
 
   Captures : `tests/captures/transparence-clair.png`, `transparence-sombre.png` et `transparence-contraste.png`.
+- **Affichage (2.7), sous Linux.** Lancer `node tests/test-affichage.js` (sans `xvfb-run` : le test démarre ses propres écrans virtuels). Il faut `Xvfb`, `xcompmgr` et ImageMagick (`apt-get install xcompmgr x11-xserver-utils imagemagick`). Environ 4 minutes. Le test vérifie :
+  - sur un écran sans compositeur (le fond noir y est garanti), que l'application passe seule de « normal » à « carte » puis à « découpé », que la bande du bas montre alors le fond d'écran (moins de 2 % de noir), et que le mode découpé est repris au lancement suivant ;
+  - avec `xcompmgr`, qu'elle reste en « normal », sans relance, accélération coupée ;
+  - le diagnostic (sans nom d'utilisateur, d'ordinateur ni de dossier) et le menu « Affichage » ;
+  - en découpé forcé : la forme, le fond gris, le processeur, la bulle dans la forme, aucune erreur de page, et « Il y a un fond noir » qui passe au mode suivant ;
+  - l'ancien réglage `"acceleration": true`, repris en « carte ».
 - **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
   - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;
   - en contraste élevé et en thème sombre (captures `robustesse-contraste.png` et `robustesse-sombre.png`) ;

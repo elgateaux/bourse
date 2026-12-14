@@ -6,7 +6,7 @@ const MIN = +process.argv[2] || 10;
 (async () => {
   const ud = path.join(__dirname, 'test-userdata-endurance');
   fs.rmSync(ud, { recursive: true, force: true });
-  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', '--js-flags=--expose-gc'] });
+  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', '--affichage=normal', '--js-flags=--expose-gc'] });
   let pg = await app.firstWindow();
   // fichiers sondés exprès (dessins attendus) : leur absence est normale
   const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;

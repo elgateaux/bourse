@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs');
   fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
   const ud = path.join(__dirname, process.env.ECHELLE ? 'test-userdata-' + process.env.ECHELLE : 'test-userdata');   // un profil par échelle : les trois peuvent tourner ensemble
   fs.rmSync(ud, { recursive: true, force: true });
-  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', ...(process.env.ECHELLE ? [`--force-device-scale-factor=${process.env.ECHELLE}`] : [])], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
+  const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', '--affichage=normal' /* 2.7 : pas de contrôle automatique de l'affichage (voir test-affichage.js) */, ...(process.env.ECHELLE ? [`--force-device-scale-factor=${process.env.ECHELLE}`] : [])], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
   // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale

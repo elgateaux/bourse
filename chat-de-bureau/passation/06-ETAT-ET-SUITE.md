@@ -21,16 +21,18 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 | Les dates personnelles (`DATES_PERSO`) | Anniversaires, date de rencontre, demandés en 1.4. | Alexis | Liste vide. |
 | Les phrases `prive: 1` en ligne | Alexis ne s'est pas prononcé sur leur publication. | Alexis | Elles restent hors de la page publique. |
 | Les dessins à l'essai | Lilou devait trancher : croissant, ventre plus fin, pétrissage. | Lilou | Cases dans les réglages, « Les dessins à l'essai ». Tous activés par défaut. |
-| L'application qu'utilise Lilou | Passer à l'installeur autonome, recommandé pour le fond noir et le bandeau. Depuis la 2.6, son album la suit : « Copier mon album » dans la page, « Reprendre un album » dans l'installeur. | Lilou | Elle utilise la page depuis l'application Claude, avec son compte. |
+| Le fond noir sur le PC de Lilou, avec la 2.7 | Son retour : le noir a-t-il disparu ? Sinon, le texte de « Copier le diagnostic d'affichage » (menu de l'icône près de l'horloge, « Affichage »). | Lilou ou Alexis | Elle utilise l'installeur autonome (réponse du 14 décembre 2026). La 2.7 cherche seule le bon mode d'affichage. |
 
 ## Défauts connus et limites
 
 | Défaut | Cause | État |
 |---|---|---|
+| Fond noir sur toute la fenêtre de l'installeur, sur le PC de Lilou (signalé le 14 décembre 2026) | Windows ne mélange pas la fenêtre transparente au bureau, même sans accélération graphique. Cause exacte inconnue (pilote, carte graphique, réglage de Windows) : pas de diagnostic de son PC. | 2.7 : contrôle de l'écran au lancement, passage seul à « carte » puis à « découpé » (fenêtre opaque taillée à la forme de Ramsès, qui ne dépend plus de la transparence). Vérifié seulement sous Linux, sans compositeur. Attend le retour de Lilou. |
+| Liseré gris en mode découpé | La forme suit le dessin par bandes de quelques pixels ; ce qui dépasse est peint en gris foncé (`#2a2522`). | Fin à l'arrêt, un peu plus large quand il marche (la forme prend de l'avance dans le sens de la marche). Seulement en mode découpé. |
 | Fond noir et bandeau gris dans l'application Claude, sur le PC de Lilou | Le noir est peint par l'application Claude (accélération graphique, cartes Intel + NVIDIA). Le bandeau vient de l'application Claude, parce que la page est publiée depuis le compte d'Alexis. | Pas réparable depuis la page. Solution : l'installeur autonome. |
 | Contrôle Electron intermittent (« zone droite en roi ») | Après un changement de zone et de tenue d'un coup, la boîte du dessin dépasse de 7 px pendant 0,1 s. Les images de marche du roi ont 10 px transparents à droite. | Non reproduit dans Chromium (17 essais). À surveiller. |
 | La montée dans l'arbre est courte (environ 55 px à l'écran) | Le poteau des images (168 px) est plus court que Ramsès étiré (232 px). | Limite des dessins ; il faudrait un arbre au poteau plus haut. |
-| Jamais testé sur un vrai PC Windows | Les tests tournent sous Linux. | Clics traversants, icône près de l'horloge, page dans l'application Claude : vérifiés seulement avec une fausse API. |
+| Jamais testé sur un vrai PC Windows | Les tests tournent sous Linux. | Clics traversants, icône près de l'horloge, page dans l'application Claude : vérifiés seulement avec une fausse API. Le contrôle de l'écran (capture du bureau) et la fenêtre découpée (2.7) : vérifiés seulement sous Linux (X11). |
 | `.exe` non signé | Pas de certificat. | Avertissement de Windows au premier lancement. |
 | Deux albums séparés | L'installeur et la page dans l'application Claude ont chacun leur stockage. | Depuis la 2.6, un code les fait passer de l'un à l'autre (« Copier mon album », « Reprendre un album ») : les deux s'additionnent. Ce n'est pas une synchronisation : un sticker gagné ensuite d'un côté n'arrive pas tout seul de l'autre. |
 | Quatre phrases d'Alexis parlent encore de gamelle | La scène est retirée (2.2), pas ses phrases. | Gardées : ce sont ses mots. |
@@ -51,4 +53,4 @@ Cherchées le 14 décembre 2026, à la demande « cherche de nouvelles idées »
 
 ## La prochaine version
 
-La prochaine version sera la **2.7** (ou 2.6.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.
+La prochaine version sera la **2.8** (ou 2.7.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.

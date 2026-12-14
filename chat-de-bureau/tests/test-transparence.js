@@ -11,7 +11,9 @@ async function essai(theme) {
   fs.rmSync(ud, { recursive: true, force: true });
   // carte graphique logicielle (SwiftShader) : sans elle, Electron coupe l'accélération de lui-même dans ce conteneur,
   // et on ne verrait pas si c'est bien main.js qui la coupe
-  const args = [APP, `--user-data-dir=${ud}`, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  // 2.7 : --affichage=normal : sous Xvfb sans compositeur, le contrôle automatique verrait un fond noir et relancerait
+  // l'application dans un autre mode (c'est tests/test-affichage.js qui vérifie ce contrôle)
+  const args = [APP, `--user-data-dir=${ud}`, '--no-sandbox', '--affichage=normal', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   if (theme === 'sombre') args.push('--force-dark-mode');
   const app = await electron.launch({ executablePath: EXE, args });
   const pg = await app.firstWindow();

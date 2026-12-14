@@ -16,12 +16,14 @@ Les messages peuvent venir d'Alexis ou de Lilou. Ne rien supposer : s'en tenir �
 |---|---|---|
 | Ce que c'est | `Installer Chat de bureau.exe`, fait avec Electron 45.6.1 et NSIS. S'installe sans droits administrateur. | La page publique (« artifact ») `https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM`, identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`, publiée depuis le compte Claude d'Alexis. |
 | Code | `page/index.html`, adapté par `windows/preparer.py` (polices locales, textes). | `page/index.html` sans les phrases marquées `prive: 1`. |
-| Fond transparent | Oui : l'accélération graphique est coupée (1.9.1), testé. | Dépend de l'application Claude, qui garde son accélération graphique. |
+| Fond transparent | Oui en général : l'accélération graphique est coupée (1.9.1). Depuis la 2.7, l'application vérifie elle-même au lancement qu'aucun fond noir n'apparaît, et sinon change de mode d'affichage, jusqu'à une fenêtre découpée à la forme de Ramsès, sans transparence du tout. | Dépend de l'application Claude, qui garde son accélération graphique. |
 | Bandeau gris | Non. | Oui, quand on l'ouvre depuis un autre compte : « Le contenu est généré par les utilisateurs et non vérifié ». La page ne peut pas le retirer. |
 | Mises à jour | Réinstaller le nouvel installeur. | Automatique, mais l'autorisation de fenêtre flottante est redemandée à chaque nouvelle version. |
 | Album et réglages | Gardés dans `%APPDATA%\Chat de bureau` (stockage local de l'application). | Gardés dans le stockage local de l'application Claude. Les deux albums sont séparés. |
 
 **La situation de Lilou (10 décembre 2026).** Son PC est un portable Windows avec deux cartes graphiques, Intel et NVIDIA. Elle utilise la page depuis l'application Claude, avec son propre compte. Elle voit la bande en bas de l'écran, mais le fond est noir, avec le bandeau gris en haut. La page demande bien la transparence (`setOptions`) et la relit (`getOptions().applied`) : le noir vient de l'application Claude, sans doute le même défaut d'accélération graphique qu'en 1.9.1. **La recommandation donnée est l'application Windows autonome.**
+
+**Mise à jour du 14 décembre 2026.** Lilou utilise maintenant l'installeur autonome (2.6 ou plus ancien), et voit encore du noir : sur toute la fenêtre de l'application (la bande du bas, et tout l'écran quand la fenêtre s'agrandit), pas seulement autour du chat. Couper l'accélération graphique ne suffit donc pas sur ce PC. La 2.7 répond par le contrôle automatique de l'affichage et le mode « découpé » (`02-ARCHITECTURE.md`).
 
 Alexis a installé lui-même la 1.6 sur son propre PC Windows : « tout fonctionne bien ».
 
@@ -61,7 +63,7 @@ Chaque règle vient d'une demande explicite. La date et la version disent d'où 
 ### La fenêtre et la technique
 
 21. **La fenêtre est une bande sur toute la largeur du bas de l'écran.** Elle ne bouge jamais de côté ; seule sa hauteur change le temps d'une scène. Ne pas revenir à une fenêtre étroite qu'on déplace (cause de Ramsès coupé ou invisible sur le PC de Lilou). *(2.2)*
-22. **L'accélération graphique reste coupée** dans l'application Windows (fond noir sur certaines cartes graphiques ; `"acceleration": true` dans `fenetre.json` permet de la remettre au cas par cas). *(1.9.1)*
+22. **L'accélération graphique reste coupée par défaut** dans l'application Windows (fond noir sur certaines cartes graphiques). *(1.9.1)* Depuis la 2.7, seul le contrôle automatique de l'affichage la remet, sur un PC où il voit un fond noir sans elle, ou le menu « Affichage ». Le dernier recours est le mode « découpé », qui n'utilise pas la transparence : ne pas le retirer. *(2.7)*
 23. **Une seule page pour les deux hôtes.** Pas le mot « Claude » dans la page de l'application Windows : `preparer.py` le vérifie et arrête la construction.
 24. **L'application Windows marche hors ligne** (polices embarquées, aucune requête réseau).
 
