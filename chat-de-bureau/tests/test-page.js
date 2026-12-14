@@ -131,7 +131,9 @@ const { chromium } = require('playwright');
     let directs = 0;
     for (let i = 0; i < 8 && await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); i++) {
       const t = Date.now(); while (Date.now() - t < 15000 && !(await libre())) await pg.waitForTimeout(250);
-      if (await libre()) await pg.locator('img.objet.parterre').first().click({ force: true }); else { directs++; await pg.locator('img.objet.parterre').first().dispatchEvent('click'); }
+      // 2.7 : pendant l'attente, le sticker a pu quitter le sol (Ramsès en apporte un autre) : on recompte avant de cliquer
+      if (!(await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length))) { await pg.waitForTimeout(1000); continue; }
+      if (await libre()) await pg.locator('img.objet.parterre').first().click({ force: true, timeout: 5000 }).catch(() => {}); else { directs++; await pg.locator('img.objet.parterre').first().dispatchEvent('click', {}, { timeout: 5000 }).catch(() => {}); }
       await pg.waitForTimeout(400);
     }
     const apres = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;
