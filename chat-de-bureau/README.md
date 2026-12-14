@@ -3,8 +3,17 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.0 du 14 décembre 2026 (2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.1 du 14 décembre 2026 (2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7.1 : dans l'arbre à chat, il saute d'un étage à l'autre
+
+Le 14 décembre 2026, demande : « pour l'arbre à chat il faut que le chat saute d'un étage à l'autre sans grimper au poteau ».
+
+- Ramsès ne grimpe plus le long du poteau. Il saute du sol au plateau, puis du plateau au panier (`naturel-saut-monte`, 8 × 50 ms, les points relevés sur l'aperçu d'Alexis, `SAUT_PANIER`), comme sur l'aperçu GIF de la 2.2. Il redescend toujours d'un seul bond jusqu'au sol (`naturel-bond`), comme avant.
+- La montée de la 2.2.1 est retirée du code (`ARBRE.grimpe`, `grimpePret`). Les deux images `naturel-grimpe-1.png` et `naturel-grimpe-2.png` restent dans `page/img/`, mais ne sont plus chargées : pour revenir en arrière, voir le commit de la 2.2.1 (`b970f3c`).
+- La description de la scène dans les réglages (« Essayer ») est mise à jour.
+- Tests : `test-v20.js` vérifie l'ordre des images (le second `saut-monte` après le plateau, puis le panier), que Ramsès ne montre jamais `grimpe-1` ni `grimpe-2`, et, sur six scènes tirées au hasard, qu'il saute toujours du plateau au panier. `test-electron.js` vérifie, dans les deux coins, deux sauts et aucune montée (capture `electron-saut-panier-gauche.png` et `-droite.png`).
 
 ## Version 2.7 : plus de fond noir, quel que soit le PC
 
@@ -791,7 +800,7 @@ On les dépose tels quels dans `page/img/`, détourés sur fond transparent, ave
 | `naturel-bond.png` | Saut : sur une souris, dans le carton et pour en sortir (à la place de `marche`) ; en 2.2, pour redescendre de l'arbre à chat. | Vers la droite | oui (1.6) |
 | `arbre-vide.png`, `arbre-griffe-1.png`, `arbre-griffe-2.png`, `arbre-plateau.png`, `arbre-jouet.png`, `arbre-regarde.png`, `arbre-toilette.png`, `arbre-dort.png` | L'arbre à chat (2.2), 353 × 700 px, même cadre ; le bas du cadre est le sol. Ramsès y est dessiné, sauf dans `arbre-vide`. | Ramsès arrive par la droite | oui (2.2) |
 | `naturel-saut-prepare.png`, `naturel-saut-monte.png` | Il se ramasse en regardant en haut ; il bondit vers le haut (l'arbre à chat). | Vers la droite | oui (2.2) |
-| `naturel-grimpe-1.png`, `naturel-grimpe-2.png` | Il grimpe le long du poteau de l'arbre, du plateau au panier (les deux en alternance). Sans elles, il y saute (`saut-monte`). | Vers la droite | oui (2.2.1) |
+| `naturel-grimpe-1.png`, `naturel-grimpe-2.png` | Il grimpait le long du poteau de l'arbre, du plateau au panier (2.2.1). Plus utilisées depuis la 2.7.1 : il saute d'un étage à l'autre (`saut-monte`). | Vers la droite | oui (2.2.1), inutilisées |
 | `naturel-porte.png` | Porté par la peau du cou : de face, les yeux ronds, les pattes qui pendent (à la place de `assis-surpris` quand on le soulève, 1.7). Le haut de l'image est la prise. | De face | non |
 | `naturel-peur.png` | Sursaut devant la souris, poils hérissés. | Vers la droite | non |
 | `naturel-course-1.png`, `naturel-course-2.png` | Fuite au galop, les deux images en alternance (il faut les deux). | Vers la droite | non |

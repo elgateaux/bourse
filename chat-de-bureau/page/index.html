@@ -481,8 +481,8 @@ function charge(id) {
 const NEUVES = ['naturel-dort-rond', 'naturel-porte', 'naturel-etire-croissant', 'naturel-attaque', 'naturel-bond', 'naturel-peur', 'naturel-course-1', 'naturel-course-2', 'naturel-cache-peur', 'naturel-baille', 'naturel-petrit-1', 'naturel-petrit-2', 'naturel-ventre-ancien',
   'carton-vide', 'carton-saut', 'carton-oreilles', 'carton-tete', 'jouet-souris-verte', 'jouet-souris-rose', 'jouet-plume', 'jouet-papier',
   // 2.1 : Ramsès couché contre son carton ; 2.2 : l'arbre à chat (vide, griffes, plateau, jouet, il vous regarde, toilette, il dort) et les sauts pour y monter
-  // (2.2.1 : « grimpe-1 » et « -2 », pour grimper le long du poteau)
-  'carton-couche', 'arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte', 'naturel-grimpe-1', 'naturel-grimpe-2'];
+  // (2.7.1 : plus de montée le long du poteau, il saute d'un étage à l'autre ; « grimpe-1 » et « -2 » restent dans img/, inutilisées)
+  'carton-couche', 'arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort', 'naturel-saut-prepare', 'naturel-saut-monte'];
 NEUVES.forEach(n => { const im = new Image(); im.src = `img/${n}.png`; IM[n] = im; });
 const neuve = n => (IM[n] && IM[n].naturalWidth ? IM[n] : null);
 /* Dessins à l'essai : Lilou n'a pas encore tranché. Chacun se règle dans la fenêtre de réglages, section « Les dessins à l'essai »
@@ -491,7 +491,7 @@ const CROISSANT = .25;
 let voir = null;   // bouton « Voir » des réglages : montre le dessin même s'il est désactivé
 const essai = id => !!R[id] || voir === id;
 /* Poses du chat au naturel qui n'existent que si leur dessin est arrivé ; dessinées tournées vers la droite, comme la marche */
-const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2', 'saut-prepare', 'saut-monte', 'grimpe-1', 'grimpe-2'];
+const OPT = ['attaque', 'bond', 'peur', 'course-1', 'course-2', 'saut-prepare', 'saut-monte'];
 const aPose = p => porte === 'naturel' && (!p.startsWith('petrit') || essai('petrir')) && !!neuve(`naturel-${p}`);
 /* Les mêmes, dessinées de face comme « assis » : jamais retournées */
 const DE_FACE = ['baille', 'petrit-1', 'petrit-2'];
@@ -2366,8 +2366,8 @@ async function de(g) {
       (toilette, 2 s), vous regarde (0,6 s) et s'endort (dort), parfois longtemps : un clic le réveille (regarde) ;
    5. il redescend d'un bond (bond), et l'arbre s'en va.
    L'aperçu dessine l'arbre à gauche et Ramsès qui arrive par la droite : c'est le coin gauche. Dans le coin droit, tout
-   est retourné. 2.2.1 : avec « naturel-grimpe-1 » et « -2 » (livrées), il monte du plateau au panier le long du
-   poteau, en alternant les deux images, au lieu du second saut (ARBRE.grimpe) ; sans elles, il y saute comme l'aperçu.
+   est retourné. 2.7.1 : il saute d'un étage à l'autre, sans jamais grimper au poteau (demande du 14 décembre) : du sol au
+   plateau, puis du plateau au panier, comme sur l'aperçu. La montée de la 2.2.1 (« naturel-grimpe-1 » et « -2 ») est retirée.
    Chaque étape peut être sautée au hasard (ARBRE_ETAPES), pour que la scène ne soit pas toujours la même : les griffes,
    la pause sur le plateau, le jeu avec le jouet, le regard, la toilette, la sieste. Le plateau reste un passage (le saut
    vers le panier part de là) : sans la pause, il ne fait qu'y prendre appui. Dans le panier, il fait toujours au moins
@@ -2375,15 +2375,7 @@ async function de(g) {
 const ARBRE = {
   w: 353, h: 700,      // le cadre des huit images (px du dessin) ; l'arbre va de x = 1 à 314, le sol est en bas (y = 700)
   loin: 484,           // milieu de Ramsès accroupi, avant les griffes (relevé sur l'aperçu)
-  elan: 444,           // milieu de Ramsès accroupi, avant de sauter (relevé sur l'aperçu)
-  // 2.2.1 : la montée le long du poteau du haut (x 94 à 141, de y 196 au plateau, y 364 à 380), avec « grimpe-1 » et
-  // « -2 » (159 × 261, à la même échelle que « saut-monte » : yeux et oreilles de même taille). x : milieu du dessin ;
-  // de, a : bas du dessin au départ et à l'arrivée (px du cadre). Relevé sur les images (images/arbre_grimpe.py) : il
-  // enlace le poteau, ses pattes avant dessus (x 100 à 135), son corps devant sa moitié droite (bord à x 122) ; au
-  // départ, ses pattes arrière sont sur le bord du plateau (y 380) ; à l'arrivée, ses pattes avant sont sur le bord du
-  // panier (haut à y 53, coussinets blancs à y 69). Le poteau (168 px) est plus court que Ramsès étiré (232 px des
-  // pattes arrière au bout des pattes avant) : la montée est courte (95 px du cadre).
-  grimpe: { x: 179.5, de: 398, a: 303, pas: 6 }
+  elan: 444            // milieu de Ramsès accroupi, avant de sauter (relevé sur l'aperçu)
 };
 // les deux sauts, relevés sur l'aperçu toutes les 50 ms : milieu du dessin « saut-monte » et bas de ses pattes (px du cadre)
 const SAUT_PLATEAU = [[425, 631], [407, 568], [389, 513], [371, 470], [353, 438], [335, 418], [317, 406], [300, 400]];
@@ -2401,8 +2393,7 @@ function etapesArbre() {
 }
 const ARBRE_IM = ['arbre-vide', 'arbre-griffe-1', 'arbre-griffe-2', 'arbre-plateau', 'arbre-jouet', 'arbre-regarde', 'arbre-toilette', 'arbre-dort'];
 const arbrePret = () => ARBRE_IM.every(n => neuve(n)) && ['saut-prepare', 'saut-monte', 'bond'].every(p => aPose(p));
-const grimpePret = () => aPose('grimpe-1') && aPose('grimpe-2');
-const hautArbre = () => (ARBRE.h + 100) * k + u(20);   // l'arbre, le haut du second saut (96 px au-dessus du cadre ; il saute si les images de la montée manquent) et une bulle
+const hautArbre = () => (ARBRE.h + 100) * k + u(20);   // l'arbre, le haut du second saut (96 px au-dessus du cadre) et une bulle
 let arbreEl = null;
 async function arbre(g) {
   action = 'arbre';
@@ -2494,27 +2485,9 @@ async function arbre(g) {
     }
     if (!await ici(1100)) return;
   } else if (!await ici(450)) return;
-  if (grimpePret()) {
-    // le long du poteau, du plateau jusqu'au panier (ARBRE.grimpe), en alternant les deux images : il s'étire (grimpe-1),
-    // ramène ses pattes arrière en se hissant (grimpe-2), s'étire de nouveau… Il finit étiré, les pattes avant sur le bord
-    // du panier, et s'y installe (dansArbre).
-    dire('Il grimpe le long du poteau…');
-    const { x: gx, de, a, pas } = ARBRE.grimpe, ty = Y => `translate(0,${-(ARBRE.h - Y) * k}px)`;
-    await charger('grimpe-1'); if (g !== gen) return;
-    visible('grimpe-1', gx); trans = true; mv.style.transform = ty(de);
-    if (!await attendre(250, g)) return;
-    for (let i = 1; i <= pas; i++) {
-      const y0 = de + (a - de) * (i - 1) / pas, y1 = de + (a - de) * i / pas;
-      setImg(L[vis], i % 2 ? 'grimpe-2' : 'grimpe-1');
-      mv.style.transform = ty(y1);
-      await anim(mv, [{ transform: ty(y0) }, { transform: ty(y1) }], 260, 'ease-in-out'); if (g !== gen) return;
-    }
-    if (!await attendre(200, g)) return;
-  } else {
-    dire('D\'un bond, il saute jusqu\'au panier !');
-    const [x0, y0] = SAUT_PANIER[0];
-    await sauter(SAUT_PANIER.slice(1), x0, y0); if (g !== gen) return;
-  }
+  // 2.7.1 : il saute d'un étage à l'autre, sans grimper au poteau : du plateau, d'un bond, jusqu'au panier (aperçu)
+  dire('D\'un bond, il saute jusqu\'au panier !');
+  { const [x0, y0] = SAUT_PANIER[0]; await sauter(SAUT_PANIER.slice(1), x0, y0); if (g !== gen) return; }
   // dans le panier : il vous regarde, fait sa toilette, vous regarde
   if (f.regarde) {
     dansArbre('arbre-regarde'); bulle('Mrrp !', 1100);
@@ -4941,7 +4914,7 @@ const REACTIONS = [
   ['De temps en temps', 'Le poisson doré, son trésor (il vaut +5, comme dans Flappy Ramsès), saute hors de la barre des tâches. Touchez-le pendant un saut : +5, et Ramsès le mange. Sinon, Ramsès se tapit et bondit dessus.', () => reagir(poisson)],
   ['Clic droit, « Jouer au poisson doré »', 'Une partie de 30 secondes : chaque poisson touché rapporte 5 points, mais Ramsès bondit aussi. Le record est gardé.', () => reagir(g => poisson(g, true))],
   ['De temps en temps (thème « Jeux de société »)', 'Un dé tombe : il le pousse d\'un coup de patte et regarde le résultat, perplexe. Sur un six, il est très fier.', () => reagir(de)],
-  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès fait ses griffes sur le bord du plateau, saute sur le plateau et joue parfois avec le jouet suspendu, puis grimpe le long du poteau jusqu\'au panier du haut. Là, il vous regarde, fait sa toilette et s\'endort la patte sur les yeux, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va. La scène change à chaque fois : il saute parfois une étape (pas de griffes, pas de jeu, pas de sieste…).', () => auNaturel(arbre)],
+  ['De temps en temps (au naturel)', 'Son arbre à chat apparaît dans son coin. Ramsès fait ses griffes sur le bord du plateau, saute sur le plateau et joue parfois avec le jouet suspendu, puis saute d\'un bond jusqu\'au panier du haut. Là, il vous regarde, fait sa toilette et s\'endort la patte sur les yeux, parfois longtemps : un clic le réveille. Il redescend d\'un bond, et l\'arbre s\'en va. La scène change à chaque fois : il saute parfois une étape (pas de griffes, pas de jeu, pas de sieste…).', () => auNaturel(arbre)],
   ['De temps en temps (thème « Sport »)', 'Un mini-haltère : il essaie trois fois de le soulever, renonce, et fait la sieste à côté. Jour de repos.', () => reagir(haltere)],
   ['De temps en temps (thème « Bourse »)', 'Une fusée décolle de la barre des tâches en traçant une courbe qui monte. Il la suit des yeux, puis fait la sieste : stratégie long terme.', () => reagir(fusee)],
   ['En vous occupant de lui', 'Une jauge d\'amitié monte avec les caresses, les câlins et les jeux : Nouveaux amis, Copains, Amis, Meilleurs amis, Inséparables, Pour la vie. Son humeur change dans la journée (joueuse, câline ou fatiguée) et guide ce qu\'il fait. Les deux s\'affichent dans « Son rythme », plus haut.', null],

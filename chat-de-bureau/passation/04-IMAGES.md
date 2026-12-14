@@ -37,7 +37,7 @@ Autres images : l'arbre à chat (`arbre-vide`, `arbre-griffe-1`, `-2`, `arbre-pl
 | `naturel-baille` | 192 × 211 | De face, comme `assis`. |
 | `naturel-attaque`, `naturel-bond` | 291 × 160, 300 × 194 | Vers la droite. |
 | `naturel-saut-prepare`, `naturel-saut-monte` | 301 × 159, 300 × 226 | Arbre à chat. |
-| `naturel-grimpe-1`, `-2` | 159 × 261 | Même échelle que l'arbre (échelle 1). |
+| `naturel-grimpe-1`, `-2` | 159 × 261 | Même échelle que l'arbre (échelle 1). Inutilisées depuis la 2.7.1 (il saute d'un étage à l'autre) ; gardées dans `img/`. |
 | `arbre-*` | 353 × 700 | Le bas du cadre est le sol ; Ramsès arrive par la droite. |
 | `carton-*` | 279 × 301 | Chat et carton dessinés ensemble. |
 
@@ -45,7 +45,7 @@ Autres images : l'arbre à chat (`arbre-vide`, `arbre-griffe-1`, `-2`, `arbre-pl
 
 | Sens | Poses | Effet dans le code |
 |---|---|---|
-| Vers la droite | marche, `attaque`, `bond`, `saut-*`, `grimpe-*` (liste `OPT`) | Retournées quand il va à gauche. |
+| Vers la droite | marche, `attaque`, `bond`, `saut-*` (liste `OPT` ; `grimpe-*` en est sortie en 2.7.1) | Retournées quand il va à gauche. |
 | Tête à gauche | `boule`, `allonge`, `ventre`, `etire`, `dort`, `toilette`, `tete` (liste `FACE_G`) | Retournées quand il va à droite. |
 | De face | `assis`, `coucou`, `pain`, `baille`, `petrit-1`, `petrit-2` (liste `DE_FACE` pour les trois dernières) | Jamais retournées (sauf `coucou` et `pain` si `forceFlip`). |
 
@@ -75,7 +75,7 @@ Python 3 et Pillow ; numpy pour certains. Lancer depuis `chat-de-bureau/`. Lire 
 | `stickers.py` | 2.4. Découpe une planche de stickers sur fond blanc : retire le fond et l'ombre, garde les blancs intérieurs, rattache les paillettes, pose un contour blanc, écrit `page/img/sticker-<id>.png` (400 px de haut) et met à jour `DESSINS_STK`. `--liste` : les 118 identifiants et comment chacun se gagne. `planche.png` seul : un aperçu numéroté dans `images/sortie/`. `planche.png id1 - id3` : la découpe (`-` saute un dessin). `--retirer id`. 2.5 : reconnaît seul une planche sur fond coloré (crème), avec bandeau, cadre et décorations : repérage en pleine résolution, contour blanc de la planche gardé (liseré gris retiré), décorations laissées. Écrit des PNG en palette de 256 couleurs (environ 45 Ko). Utilisé sur les deux planches d'Alexis du 13 décembre 2026. |
 | `sorcier.py` | 2.2. Efface un trait brun de 2 px dans `sorcier-assis`. Relançable. |
 | `arbre_apercu.py` | 2.2. Relève l'aperçu GIF de l'arbre à chat (positions image par image). |
-| `arbre_grimpe.py` | 2.2.1. Vérifie la montée le long du poteau sur une planche. |
+| `arbre_grimpe.py` | 2.2.1. Vérifie la montée le long du poteau sur une planche. Sans objet depuis la 2.7.1 (plus de montée). |
 | `arbre_sticker.py` | 2.2. Recadre le panier d'`arbre-dort` pour le sticker « Sieste perchée ». |
 | `carton.py` | 2.1. Tire `carton-couche.png` de la planche du carton. |
 | `marche4.py`, `recolore.py` | Découper une planche de marche en 4 temps et la caler ; ramener le bleu d'un costume. Pour une nouvelle tenue seulement (méthode et prompt dans le README, « Ajouter une marche en 4 temps »). |
