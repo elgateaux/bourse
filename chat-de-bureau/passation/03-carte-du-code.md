@@ -1,6 +1,6 @@
 # Carte du code
 
-Générée par `python3 passation/carte_du_code.py` (code au commit 56e23cb du 2026-12-14). Les numéros de ligne changent à chaque modification : relancer le script.
+Générée par `python3 passation/carte_du_code.py` (code au commit 3abcc10 du 2026-12-14). Les numéros de ligne changent à chaque modification : relancer le script.
 
 ## page/index.html (5402 lignes)
 
