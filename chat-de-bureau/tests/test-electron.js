@@ -25,13 +25,18 @@ const path = require('path'), fs = require('fs');
     console.log('1 bis. lancement sans paquet', nuit ? '(avant 6 h : pas encore de stickers du jour)' : !r0.terre.length && r0.jour.length >= 3 && r0.jour[0] === 'amour' ? 'OK' : 'ÉCHEC', JSON.stringify(r0));
     await pg.addInitScript(() => { window.jourDurees = { premier: [.03, .05], debut: [.03, .05], entre: [.03, .05], vite: [.03, .05] }; });
     await pg.reload(); await pg.waitForTimeout(3000);
+    /* 2.7.1 : on ne compte que les stickers du jour. Un exploit gagné entre-temps arrive aussi par terre, avant eux : sous
+       Xvfb, le pointeur reste immobile au milieu de l'écran ; à 125 %, il est à moins de 420 px de Ramsès, qui fait alors
+       le « bisou de chat » et apporte ce sticker secret (comportement voulu). Il est signalé à part. */
+    const duJour = new Set(r0.jour), tJour = r => r.terre.filter(id => duJour.has(id));
     const t = Date.now(); let n = 0, saut = false;
-    while (!nuit && Date.now() - t < 60000) { n = await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); if (n > 1) saut = true; if (n >= 1 && /par terre/.test(await pg.evaluate(() => document.querySelector('#cap').textContent))) break; await pg.waitForTimeout(400); }
+    while (!nuit && Date.now() - t < 60000) { n = tJour(await lire()).length; if (n > 1) saut = true; if (n >= 1 && /par terre/.test(await pg.evaluate(() => document.querySelector('#cap').textContent))) break; await pg.waitForTimeout(400); }
     await pg.waitForTimeout(1500);
     const v = await pg.evaluate(() => { const H = innerHeight, W = innerWidth, hors = [...document.querySelectorAll('img.objet.parterre, .annonce, .bulle')].map(e => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1).map(([n, r]) => `${n} ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)}`); return { H, W, dedans: !hors.length, hors, cap: document.querySelector('#cap').textContent }; });
     const r1 = await lire();
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-cadeau.png') });
-    if (!nuit) console.log('1 bis. un sticker du jour, apporté', n === 1 && !saut && v.dedans && r1.terre[0] === 'amour' && !r1.album.includes('amour') && r1.jour.length === r0.jour.length - 1 ? 'OK' : 'ÉCHEC', `${n} par terre, ${r1.jour.length} en attente`, JSON.stringify({ ...v, terre: r1.terre })); }
+    const autres = r1.terre.filter(id => !duJour.has(id));
+    if (!nuit) console.log('1 bis. un sticker du jour, apporté', n === 1 && !saut && v.dedans && tJour(r1)[0] === 'amour' && !r1.album.includes('amour') && r1.jour.length === r0.jour.length - 1 ? 'OK' : 'ÉCHEC', `${n} par terre, ${r1.jour.length} en attente${autres.length ? `, et un exploit gagné entre-temps : ${autres.join(' ')}` : ''}`, JSON.stringify({ ...v, terre: r1.terre })); }
   const fenetres = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => ({ b: w.getBounds(), top: w.isAlwaysOnTop(), visible: w.isVisible(), url: w.webContents.getURL().replace('chat://app/', '') })));
   // 1 ter. 2.0 : porté au-dessus de la bande, la fenêtre couvre l'écran ; lâché, il retombe sur la ligne et la fenêtre redevient une bande
   { // si une scène du carton est en cours (2.1 : il se couche ensuite contre son carton, 7 à 12 s) : on attend qu'il n'y ait plus de carton à l'écran

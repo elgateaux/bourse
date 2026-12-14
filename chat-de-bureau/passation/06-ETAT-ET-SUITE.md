@@ -2,10 +2,14 @@
 
 ## Où en est l'application
 
-- **Version 2.6.0** du 14 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`).
-- **Installeur** reconstruit en 2.6 (`windows/livrables/Installer Chat de bureau.exe`) et livré.
-- **Page publique** republiée en 2.6 le 14 décembre 2026.
-- **Tests** en 2.6 : page (66 contrôles), 2.0, 2.6 (29, nouveau), Electron (24, dont 2 ter et 2 quater, nouveaux), transparence (3) et robustesse (14), tous OK. La robustesse a été coupée une fois par une limite de temps de la session, avant la tenue du roi ; cette tenue a été relancée seule, OK. « Stickers ramassés » attend maintenant que Ramsès se pousse : OK (album 0 → 2). Pas relancés : `test-fenetre.js`, `test-pause.js`, `test-endurance.js`, Electron à 125 % et 150 %. Page publique : version `1797269717-4d2e`.
+- **Version 2.7.1** du 14 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`). La 2.7 (même jour) : contrôle de l'affichage et mode découpé contre le fond noir. La 2.7.1 : dans l'arbre à chat, il saute d'un étage à l'autre, sans grimper au poteau.
+- **Installeur** reconstruit en 2.7.1 (`windows/livrables/Installer Chat de bureau.exe`, version 2.7.1 relue sur le `.exe`) et livré. Un installeur 2.7.0 avait été livré juste avant.
+- **Page publique** republiée en 2.7.1 le 14 décembre 2026 (version `1797276160-395b`, `index.html` seul). Le code du mode découpé y est présent mais ne sert jamais en ligne.
+- **Tests**, tous OK :
+  - 2.7 : affichage (15, nouveau), page (66), 2.6 (30), fenêtre (13), robustesse (14), transparence (3), Electron à 100 % et à 150 %. Le correcteur d'orthographe coupé : journal réseau d'Electron, aucune connexion (sans la correction : `redirector.gvt1.com`).
+  - 2.7.1 : 2.0 (24, avec les nouveaux contrôles de l'arbre), Electron à 100 % (arbre dans les deux coins : deux sauts, aucune montée), pause (22).
+  - Échecs vus en route, tous expliqués : « stickers ramassés » (le sticker était parti pendant l'attente ; test corrigé) ; pause, une fois (échec connu, OK à la relance) ; Electron à 125 %, deux fois, « un sticker du jour, apporté » : sous Xvfb, le pointeur immobile est près de Ramsès à cette échelle, il fait le bisou de chat et apporte ce sticker d'abord (comportement voulu ; test corrigé, résultat ci-dessous).
+  - Pas relancé : `test-endurance.js`.
 
 Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit par défaut), marche, s'assoit, fait le pain, dort, fait sa toilette, cligne des yeux ; réagit aux clics, aux caresses du curseur, au pointeur qui frétille ; se laisse porter partout et retombe sur ses pattes ; joue (boulette, souris verte et rose, plume, point rouge, papillon, carton, arbre à chat, poisson doré, dé, haltère, fusée) ; reçoit des visiteurs rares (oiseau, souris) ; apporte dans sa gueule les stickers du jour, les exploits, les trouvailles et les lettres d'Alexis ; dit de rares petites phrases ; insiste pour une pause après une heure d'activité. Six tenues. Un album de stickers avec raretés, secrets, paliers et calendrier de l'Avent ; un sticker trouvé s'ouvre en grand (2.6) ; l'album passe d'un Ramsès à l'autre par un code et se garde en une image (2.6).
 
