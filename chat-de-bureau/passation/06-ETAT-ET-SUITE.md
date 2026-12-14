@@ -4,6 +4,7 @@
 
 - **Version 2.7.1** du 14 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`). La 2.7 (même jour) : contrôle de l'affichage et mode découpé contre le fond noir. La 2.7.1 : dans l'arbre à chat, il saute d'un étage à l'autre, sans grimper au poteau.
 - **Installeur** reconstruit en 2.7.1 (`windows/livrables/Installer Chat de bureau.exe`, version 2.7.1 relue sur le `.exe`) et livré. Un installeur 2.7.0 avait été livré juste avant.
+- **Lien de téléchargement** : Alexis n'arrivait pas à télécharger le fichier envoyé dans la conversation, et le connecteur Google Drive refuse cette taille. Le zip de l'installeur 2.7.1 est sur une page privée de son compte, « Télécharger Chat de bureau » (https://claude.ai/artifact/Nqb3E9TMTbim8Yov21Mzbu, `windows/telechargement.py`, voir `05`). Testée en local, pas encore sur claude.ai.
 - **Page publique** republiée en 2.7.1 le 14 décembre 2026 (version `1797276160-395b`, `index.html` seul). Le code du mode découpé y est présent mais ne sert jamais en ligne.
 - **Tests**, tous OK :
   - 2.7 : affichage (15, nouveau), page (66), 2.6 (30), fenêtre (13), robustesse (14), transparence (3), Electron à 100 % et à 150 %. Le correcteur d'orthographe coupé : journal réseau d'Electron, aucune connexion (sans la correction : `redirector.gvt1.com`).

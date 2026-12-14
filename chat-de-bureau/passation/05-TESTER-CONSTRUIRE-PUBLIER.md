@@ -69,6 +69,23 @@ npm run portable       # pareil, plus une archive zip portable
 - Si `preparer.py` s'arrête sur une `AssertionError` : un passage qu'il remplace a changé dans `index.html`. Mettre à jour le texte attendu dans `preparer.py` (voir `02-ARCHITECTURE.md`).
 - Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordinateur » ; « Informations complémentaires », puis « Exécuter quand même ».
 
+## Donner un lien de téléchargement (page privée « Télécharger Chat de bureau »)
+
+Un fichier envoyé dans la conversation ne se télécharge pas toujours : Alexis n'a pas pu récupérer l'installeur 2.7.1 ainsi. Le connecteur Google Drive refuse les fichiers de cette taille. Une page claude.ai ne propose pas de `.exe`, ni de fichier de plus de 32 Mio.
+
+`python3 windows/telechargement.py` prépare donc, dans `windows/livrables/telechargement/` :
+
+- `partie-1.zip` à `partie-4.zip` : de vrais zips de 30 Mio au plus, qui contiennent les tranches du zip de l'installeur ;
+- `index.html` : la page qui les télécharge, vérifie l'empreinte de chaque tranche, les recolle et propose « Chat de bureau <version>.zip ».
+
+Pour publier (compte d'Alexis, artifact privé `b0d896f8-1a72-434a-9f01-336ed81b10ec`, https://claude.ai/artifact/Nqb3E9TMTbim8Yov21Mzbu, capacités `assets` et `downloads` déjà déclarées) :
+
+1. `upload_asset` des `partie-N.zip`, en deux envois de 64 Mio au plus ;
+2. noter leurs adresses `/_blob/…` dans `windows/livrables/telechargement-assets.json` ;
+3. relancer le script, puis republier `index.html` avec `publish_files`.
+
+Les anciennes parties restent en ligne. Les retirer de la page si la place vient à manquer (`list_assets`).
+
 ## Publier la page publique (l'artifact)
 
 La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut la republier, avec l'outil de publication d'artifacts de Claude. Une autre IA ne le peut pas : elle prépare les fichiers, et Alexis les publie depuis Claude (ou on laisse la page publique en retard sur l'installeur).
