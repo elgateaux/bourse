@@ -1,13 +1,13 @@
-# État au 13 décembre 2026, et suite
+# État au 14 décembre 2026, et suite
 
 ## Où en est l'application
 
-- **Version 2.5.0** du 13 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`).
-- **Installeur** reconstruit en 2.5 (`windows/livrables/Installer Chat de bureau.exe`) et livré.
-- **Page publique** republiée en 2.5 le 13 décembre 2026.
-- **Tests** en 2.5 : page (66 contrôles), 2.0, Electron, transparence et robustesse, tous OK. Au premier passage de `test-page.js`, « stickers ramassés » a échoué une fois (aucun sticker ramassé au clic), puis est repassé OK : à surveiller. Pas relancés, car la 2.5 n'y touche pas : `test-fenetre.js`, `test-pause.js`, `test-endurance.js`, Electron à 125 % et 150 %.
+- **Version 2.6.0** du 14 décembre 2026, branche `claude/new-session-2h59nf` (le commit est le dernier qui touche `page/` ; voir `03-carte-du-code.md`).
+- **Installeur** reconstruit en 2.6 (`windows/livrables/Installer Chat de bureau.exe`) et livré.
+- **Page publique** republiée en 2.6 le 14 décembre 2026.
+- **Tests** en 2.6 : page (66 contrôles), 2.0, 2.6 (29, nouveau), Electron (24, dont 2 ter et 2 quater, nouveaux), transparence (3) et robustesse (14), tous OK. La robustesse a été coupée une fois par une limite de temps de la session, avant la tenue du roi ; cette tenue a été relancée seule, OK. « Stickers ramassés » attend maintenant que Ramsès se pousse : OK (album 0 → 2). Pas relancés : `test-fenetre.js`, `test-pause.js`, `test-endurance.js`, Electron à 125 % et 150 %. Page publique : version `1797269717-4d2e`.
 
-Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit par défaut), marche, s'assoit, fait le pain, dort, fait sa toilette, cligne des yeux ; réagit aux clics, aux caresses du curseur, au pointeur qui frétille ; se laisse porter partout et retombe sur ses pattes ; joue (boulette, souris verte et rose, plume, point rouge, papillon, carton, arbre à chat, poisson doré, dé, haltère, fusée) ; reçoit des visiteurs rares (oiseau, souris) ; apporte dans sa gueule les stickers du jour, les exploits, les trouvailles et les lettres d'Alexis ; dit de rares petites phrases ; insiste pour une pause après une heure d'activité. Six tenues. Un album de stickers avec raretés, secrets, paliers et calendrier de l'Avent.
+Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit par défaut), marche, s'assoit, fait le pain, dort, fait sa toilette, cligne des yeux ; réagit aux clics, aux caresses du curseur, au pointeur qui frétille ; se laisse porter partout et retombe sur ses pattes ; joue (boulette, souris verte et rose, plume, point rouge, papillon, carton, arbre à chat, poisson doré, dé, haltère, fusée) ; reçoit des visiteurs rares (oiseau, souris) ; apporte dans sa gueule les stickers du jour, les exploits, les trouvailles et les lettres d'Alexis ; dit de rares petites phrases ; insiste pour une pause après une heure d'activité. Six tenues. Un album de stickers avec raretés, secrets, paliers et calendrier de l'Avent ; un sticker trouvé s'ouvre en grand (2.6) ; l'album passe d'un Ramsès à l'autre par un code et se garde en une image (2.6).
 
 ## Ce qui attend une réponse ou un fichier
 
@@ -21,7 +21,7 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 | Les dates personnelles (`DATES_PERSO`) | Anniversaires, date de rencontre, demandés en 1.4. | Alexis | Liste vide. |
 | Les phrases `prive: 1` en ligne | Alexis ne s'est pas prononcé sur leur publication. | Alexis | Elles restent hors de la page publique. |
 | Les dessins à l'essai | Lilou devait trancher : croissant, ventre plus fin, pétrissage. | Lilou | Cases dans les réglages, « Les dessins à l'essai ». Tous activés par défaut. |
-| L'application qu'utilise Lilou | Passer à l'installeur autonome, recommandé pour le fond noir et le bandeau. | Lilou | Elle utilise la page depuis l'application Claude, avec son compte. |
+| L'application qu'utilise Lilou | Passer à l'installeur autonome, recommandé pour le fond noir et le bandeau. Depuis la 2.6, son album la suit : « Copier mon album » dans la page, « Reprendre un album » dans l'installeur. | Lilou | Elle utilise la page depuis l'application Claude, avec son compte. |
 
 ## Défauts connus et limites
 
@@ -32,13 +32,23 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 | La montée dans l'arbre est courte (environ 55 px à l'écran) | Le poteau des images (168 px) est plus court que Ramsès étiré (232 px). | Limite des dessins ; il faudrait un arbre au poteau plus haut. |
 | Jamais testé sur un vrai PC Windows | Les tests tournent sous Linux. | Clics traversants, icône près de l'horloge, page dans l'application Claude : vérifiés seulement avec une fausse API. |
 | `.exe` non signé | Pas de certificat. | Avertissement de Windows au premier lancement. |
-| Deux albums séparés | L'installeur et la page dans l'application Claude ont chacun leur stockage. | Pas de transfert d'album prévu. « Remettre l'album à zéro » (sous l'album) efface tout. |
+| Deux albums séparés | L'installeur et la page dans l'application Claude ont chacun leur stockage. | Depuis la 2.6, un code les fait passer de l'un à l'autre (« Copier mon album », « Reprendre un album ») : les deux s'additionnent. Ce n'est pas une synchronisation : un sticker gagné ensuite d'un côté n'arrive pas tout seul de l'autre. |
 | Quatre phrases d'Alexis parlent encore de gamelle | La scène est retirée (2.2), pas ses phrases. | Gardées : ce sont ses mots. |
 
 ## Idées notées, jamais demandées
 
 À ne faire que si Alexis ou Lilou le demandent : le bonnet rouge sur le chat vivant, une scène de plage, la Harley qui passe, l'étagère de livres, la sieste sur la fenêtre active (il faudrait lire la position des fenêtres de Windows), une version Mac. Les sons restent exclus, sauf demande explicite avec de vrais enregistrements de Ramsès et un bouton muet.
 
+## Idées trouvées en 2.6, à décider
+
+Cherchées le 14 décembre 2026, à la demande « cherche de nouvelles idées ». Pas faites : chacune attend un dessin ou une réponse.
+
+| Idée | Ce qu'il faudrait | De qui |
+|---|---|---|
+| Les anniversaires et le jour de leur rencontre : une lettre ou un sticker ce jour-là | Les dates (`DATES_PERSO`, demandées depuis la 1.4) | Alexis |
+| Une scène où Ramsès pousse un petit objet du bord de la barre des tâches, en vous regardant | Des dessins dans le style actuel (aucune pose fabriquée par script) | Lilou ou Alexis |
+| Une vraie synchronisation des deux albums, sans code | Un service en ligne : contraire à « l'application n'utilise pas Internet » | — (déconseillé) |
+
 ## La prochaine version
 
-La prochaine version sera la **2.6** (ou 2.5.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.
+La prochaine version sera la **2.7** (ou 2.6.1 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.

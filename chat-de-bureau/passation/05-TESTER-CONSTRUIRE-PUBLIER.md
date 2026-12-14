@@ -28,12 +28,13 @@ Les tests dans le navigateur demandent la page servie sur le port 8766 :
 
 | Commande | Ce qu'il vérifie |
 |---|---|
-| `node tests/test-page.js` | La page : marches, scènes, réactions « Essayer », cœur du triple-clic, stickers du jour un par un (aucun au lancement), lettres, exploits (43), paliers, dessins à l'essai, 1.8, 1.9, stickers dessinés (2.5 : dessin si gagné, dos sinon), aucun son. |
+| `node tests/test-page.js` | La page : marches, scènes, réactions « Essayer », cœur du triple-clic, stickers du jour un par un (aucun au lancement), lettres, exploits (43), paliers, dessins à l'essai, 1.8, 1.9, stickers dessinés (2.5 : dessin si gagné, dos sinon), aucun son. Les stickers par terre : on attend que Ramsès se pousse avant de cliquer (2.6). |
 | `node tests/test-v20.js` | Stickers par terre, clic qui les range, trouvaille, arbre à chat (ordre de l'aperçu, étapes au hasard), souris lancée, lâcher. |
+| `node tests/test-v26.js` | L'album d'un Ramsès à l'autre (code copié, albums additionnés, codes abîmés ou trafiqués) la loupe (seulement les stickers trouvés, clavier) et l'image de tout l'album. |
 | `node tests/test-fenetre.js` | Fausse API de bureau qui refuse, ignore ou retarde : jamais Ramsès dans une fenêtre mal placée, message clair. |
 | `node tests/test-pause.js` | Le rappel de pause en accéléré (`window.pauseDurees`) : trois étapes, « Pas maintenant », les trois sortes de pause. |
 | `node tests/test-robustesse.js` | Dates particulières, contraste élevé, thème sombre, les 18 démos et 42 réactions dans les 6 tenues. Le plus long. |
-| `xvfb-run -a node tests/test-electron.js` | L'application Electron : fenêtre transparente en bas, réglages à part, stickers du jour, image enregistrée, porté, souris, arbre, carton, réglages partagés, dessin jamais coupé, raccourci, rappel de pause. |
+| `xvfb-run -a node tests/test-electron.js` | L'application Electron : fenêtre transparente en bas, réglages à part, stickers du jour, image enregistrée, porté, souris, arbre, carton, réglages partagés, album repris dans les réglages et reçu par le chat du bureau, image de tout l'album (2.6), dessin jamais coupé, raccourci, rappel de pause. |
 | `ECHELLE=1.25 xvfb-run -a node tests/test-electron.js` | Pareil, comme un écran Windows à 125 %. |
 | `ECHELLE=1.5 xvfb-run -a -s "-screen 0 1920x1080x24" node tests/test-electron.js` | À 150 % : il faut un écran virtuel de 1 920 px, sinon un pixel d'arrondi fait échouer « fenêtre et zone ». |
 | `xvfb-run -a node tests/test-transparence.js` | Accélération coupée, coins transparents, moins de 35 % de pixels opaques, en thème clair, sombre et contraste élevé. |
@@ -91,7 +92,7 @@ La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut l
 2. Modifier `page/index.html` (et `preparer.py` si un texte remplacé change).
 3. Nouvelle image : la ranger dans `images/recus/`, la comparer, l'intégrer (`04-IMAGES.md`).
 4. Mettre à jour les tests touchés ; en ajouter pour ce qui est nouveau.
-5. Lancer `test-page`, `test-v20`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron` et `test-transparence` (après `preparer.py`).
+5. Lancer `test-page`, `test-v20`, `test-v26`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron` et `test-transparence` (après `preparer.py`).
 6. Mettre à jour le README : la 2e ligne (version et date), une section « Version X » en tête (ce qui change, choix faits, vérifié, captures), le tableau des dessins, la section des tests.
 7. `version` dans `windows/app/package.json`, puis `npm run construire`.
 8. `python3 passation/carte_du_code.py`, puis mettre à jour `passation/06-ETAT-ET-SUITE.md` et `07-HISTORIQUE-DES-DEMANDES.md`.

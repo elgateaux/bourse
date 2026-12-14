@@ -3,8 +3,68 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.5.0 du 13 décembre 2026 (2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.6.0 du 14 décembre 2026 (2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.6 : l'album passe d'un Ramsès à l'autre, les stickers en grand, une image de tout l'album
+
+Trois idées pour l'album, faites sans attendre de dessin, le 14 décembre 2026.
+
+### Passer l'album d'un Ramsès à l'autre
+
+L'application Windows et la page en ligne ont chacune leur album. Lilou utilise la page ; le jour où elle passe à l'installeur, elle repartait de zéro.
+
+- Sous l'album, **« Copier mon album »** donne un code (environ 300 caractères). Il est copié tout seul quand c'est permis ; sinon il reste sélectionné et Ctrl+C suffit.
+- Dans l'autre Ramsès, **« Reprendre un album »** : on colle le code, puis « Ajouter à cet album ».
+- **Les deux albums s'additionnent**, rien n'est effacé :
+  - pour chaque sticker, le plus grand nombre d'exemplaires, la date la plus ancienne et la façon dont il a été obtenu ce jour-là ;
+  - pour les compteurs (jours ensemble, heures, caresses, lettres lues…), le plus grand des deux ;
+  - les compteurs du jour (trouvailles du jour, série de jours) restent ceux de l'appareil.
+- Les stickers qui arrivent ainsi sont marqués « nouveau ». Reprendre deux fois le même code ne change rien.
+- Si le total dépasse un palier ou complète l'album, Ramsès apporte le sticker comme d'habitude.
+- **Ce que contient le code** : des noms de stickers, des dates et des compteurs. Ni prénom, ni réglage, ni rien de l'ordinateur.
+- Un code abîmé ou inconnu est refusé. Un code trafiqué est filtré : sticker inconnu ignoré, compteurs bornés.
+
+### Un sticker trouvé, en grand
+
+- Un clic sur un sticker trouvé, ou Entrée au clavier, l'ouvre en grand dans la fenêtre de l'album, avec :
+  - son nom ;
+  - comment et quand il a été obtenu ;
+  - sa rareté et le nombre d'exemplaires ;
+  - « Enregistrer l'image ».
+- Il penche vers le pointeur. S'il brille, son reflet suit la souris.
+- Échap, un clic à côté ou « Fermer » referment. Si l'ordinateur demande moins d'animations, il ne penche pas.
+- **Jamais** pour un sticker pas encore gagné, ni pour le dos d'un dessin d'Alexis : la surprise reste entière.
+
+### Une image de tout l'album
+
+- Sous l'album, **« Une image de tout l'album »** fait un PNG de tous les stickers trouvés, à garder ou à envoyer :
+  - dans l'ordre de l'album (collection, Avent, exploits, paliers) ;
+  - chacun avec son contour blanc, son nom et le nombre d'exemplaires ;
+  - sur le fond rayé de l'album ;
+  - avec le titre, le compte et la date.
+- Il est enregistré comme l'image d'un sticker : dans Images › Ramsès avec l'application Windows, par la permission « téléchargements » dans la page en ligne.
+- Seulement les stickers trouvés : rien des autres, ni des dessins d'Alexis pas encore gagnés. Album vide : pas d'image, le bouton le dit.
+
+### Vérifié au passage
+
+- **Processeur** : l'application Windows prend environ 2 % au total, éveillée comme endormie. Mesure faite sous Linux, avec l'accélération graphique coupée. Il n'y avait rien à alléger.
+- **Test « stickers ramassés »** : il échouait parfois en 2.5. Les stickers attendent près du coin de Ramsès, là où il se repose ; quand il était assis dessus, le clic tombait sur lui. Le test attend maintenant qu'il se pousse, 15 s au plus, comme une personne le ferait.
+
+### Les tests
+
+- `tests/test-v26.js` (nouveau, 29 contrôles) : deux installations simulées, chacune avec son stockage. Il vérifie :
+  - le code, et ce qu'il contient ;
+  - l'addition des deux albums ;
+  - les compteurs du jour, qui ne changent pas ;
+  - une deuxième reprise, qui ne change rien ;
+  - les codes abîmés et trafiqués ;
+  - la loupe : souris, clavier, pente ;
+  - qu'aucun sticker pas gagné ne s'ouvre ;
+  - l'image de tout l'album : nom du fichier, taille attendue, et pas d'image pour un album vide.
+- `tests/test-electron.js` : deux nouveaux contrôles.
+  - « 2 ter » : dans l'application Windows, le code est copié dans le presse-papiers depuis la fenêtre des réglages, et un album repris dans cette fenêtre arrive au chat du bureau.
+  - « 2 quater » : l'image de tout l'album arrive dans Images › Ramsès.
 
 ## Version 2.5 : les premiers stickers d'Alexis
 
@@ -780,6 +840,13 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - le lâcher : plus de chat penché, aucune animation restée en cours.
 
   Les fichiers sondés exprès (dessins attendus) peuvent manquer sans erreur. Captures dans `tests/captures/`.
+- **La 2.6, dans le navigateur.** Avec le même serveur, `node tests/test-v26.js` simule deux installations, chacune avec son stockage, et vérifie :
+  - « Copier mon album » : le code, et qu'il ne contient que l'album ;
+  - « Reprendre un album » : l'addition des deux albums, les compteurs du jour qui ne changent pas, une deuxième reprise qui ne change rien, les codes abîmés et trafiqués ;
+  - la loupe : seulement les stickers trouvés, la pente vers le pointeur, Tab, Échap, Entrée et le clic à côté ;
+  - l'image de tout l'album (et rien pour un album vide).
+
+  Captures : `tests/captures/loupe-2.6.png`, `tests/captures/album-image-2.6.png`.
 - **Application Electron, sous Linux.** Lancer `xvfb-run -a node tests/test-electron.js` après `npm install` dans `windows/`. Le test vérifie :
   - la fenêtre transparente en bas à droite, toujours au premier plan ;
   - les polices ;

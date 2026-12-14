@@ -174,7 +174,7 @@ html.bureau #scene{bottom:0}
 .case .nb{position:absolute;right:8px;top:6px;font:800 12px Nunito,sans-serif;color:var(--encre2)}
 .case .neuf{position:absolute;left:6px;top:6px;margin:0}
 .case .rar{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--encre2)}
-.case .rar.b{background:linear-gradient(90deg,#d64fb0,#3aa9d8,#d4a200);-webkit-background-clip:text;background-clip:text;color:transparent}
+.case .rar.b,.loupe-bas .rar.b{background:linear-gradient(90deg,#d64fb0,#3aa9d8,#d4a200);-webkit-background-clip:text;background-clip:text;color:transparent}
 .essais{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
 .essai{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--trait);border-radius:14px;background:var(--carte)}
 .essai>img{height:84px;width:auto;flex:none}
@@ -190,8 +190,8 @@ html.bureau #scene{bottom:0}
 .choix label{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 .choix input{accent-color:var(--tomate);width:18px;height:18px}
 .stk.t-palier{background:linear-gradient(#fff6d8,#f3d891);color:#6b3a00;border-radius:8px;box-shadow:inset 0 0 0 2px #6b3a00}
-.case .rar.p{color:#a26a00}
-.case .rar.e{color:#2f7d5b}
+.case .rar.p,.loupe-bas .rar.p{color:#a26a00}
+.case .rar.e,.loupe-bas .rar.e{color:#2f7d5b}
 .case .mini{display:block;width:78%;height:6px;border-radius:999px;background:var(--trait);overflow:hidden}
 .case .mini i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f3d891,#d4a200)}
 .album h3.sous{margin:28px 0 4px;font:700 22px 'Pixelify Sans',monospace}
@@ -237,14 +237,33 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 .case.vide .stk.dos{filter:none!important}
 @media (prefers-reduced-motion:reduce){.pailles{animation:none;opacity:.6}}
 .stk.or .reflet{background:linear-gradient(115deg,transparent 28%,rgba(255,250,205,.9) 42%,rgba(255,214,90,.7) 52%,transparent 66%) 0 0/300% 100%}
-.case .rar.o{background:linear-gradient(90deg,#a26a00,#e7b400,#a26a00);-webkit-background-clip:text;background-clip:text;color:transparent}
-.case .rar.a{color:#c8202f}
+.case .rar.o,.loupe-bas .rar.o{background:linear-gradient(90deg,#a26a00,#e7b400,#a26a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.case .rar.a,.loupe-bas .rar.a{color:#c8202f}
 .guirlande{position:absolute;bottom:1px;height:14px;pointer-events:none;z-index:2;background:radial-gradient(circle,#ffd34d 0 3px,#0000 4px) 0 6px/32px 8px repeat-x,radial-gradient(circle,#e2483a 0 3px,#0000 4px) 16px 6px/32px 8px repeat-x,linear-gradient(#2f5d33,#2f5d33) 0 5px/100% 2px no-repeat;-webkit-mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);animation:clignote 1.6s steps(1) infinite}
 .guirlande::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#4f8fe0 0 3px,#0000 4px) 8px 6px/32px 8px repeat-x,radial-gradient(circle,#f39bb2 0 3px,#0000 4px) 24px 6px/32px 8px repeat-x;animation:eteint 1.6s steps(1) -.8s infinite}
 @keyframes clignote{50%{filter:brightness(.6)}}
 @keyframes eteint{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.guirlande,.guirlande::after{animation:none}}
 .case .sauve{margin-top:2px;font-size:12.5px}
+/* 2.6 : un sticker trouvé se voit en grand (loupe), et l'album passe d'une installation à l'autre (code à copier) */
+.case .vis.voir{cursor:zoom-in;border-radius:10px}
+.case .vis.voir:hover .stk{scale:1.06}
+.case .vis.voir .stk{transition:scale .15s}
+.loupe{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(28,21,15,.62);cursor:zoom-out}
+.loupe-carte{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(440px,100%);max-height:100%;overflow:auto;padding:22px 20px 16px;border-radius:18px;background:var(--carte);border:1px solid var(--trait);text-align:center;cursor:default;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+.loupe-vis{display:flex;align-items:center;justify-content:center;min-height:250px;perspective:700px}
+.loupe-vis .stk{transition:transform .25s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.loupe-vis.suit .stk{transition:transform .06s linear}
+.loupe-vis.suit .reflet{animation:none;background-position:var(--px,50%) 0}
+.loupe h3{margin:6px 0 0;font:700 22px 'Pixelify Sans',monospace}
+.loupe p{margin:0;max-width:44ch;color:var(--encre2)}
+.loupe-bas{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:14px}
+.loupe-bas .rar{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;align-self:center}
+.loupe .btn{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.loupe-vis .stk{transition:none;transform:none}.loupe-vis .reflet{animation:none}}
+.transfert{margin:12px 0 0;max-width:80ch;padding:14px 16px;border:1px solid var(--trait);border-radius:12px;background:var(--carte)}
+.transfert textarea{display:block;width:100%;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond);color:var(--encre);font:600 13px/1.4 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all}
+.transfert .actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0}
 @media (max-width:760px){#tenues{grid-template-columns:repeat(4,minmax(0,1fr))}.etapes{grid-template-columns:minmax(0,1fr)}.tete{grid-template-columns:minmax(0,1fr)}#installer{justify-self:start;text-align:left}}
 @media (max-width:600px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--trait)}td{border:0;padding:2px 0;width:auto!important;text-align:left!important}.conseil{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.souffle,.dodo,.lick,.wave,#pap.on,#pap i{animation:none}#peek{transition:none}.pf,.rond,.pous,.fouet{display:none}}
@@ -350,7 +369,21 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
   <h3 class="sous" id="t-paliers">Les paliers</h3>
   <p id="paliersTxt"></p>
   <div id="paliers" class="planche" aria-labelledby="t-paliers"></div>
-  <p class="note">L'album reste sur cet ordinateur. <button class="lien" id="albumZero" type="button">Remettre l'album à zéro</button></p>
+  <p class="note">L'album reste sur cet ordinateur. Clique sur un sticker trouvé pour le voir en grand. <button class="lien" id="albumCopier" type="button">Copier mon album</button> · <button class="lien" id="albumReprendre" type="button">Reprendre un album</button> · <button class="lien" id="albumImage" type="button">Une image de tout l'album</button> · <button class="lien" id="albumZero" type="button">Remettre l'album à zéro</button></p>
+  <div id="transfert" class="transfert" hidden>
+    <p id="transfertTxt" class="aide" aria-live="polite"></p>
+    <textarea id="albumCode" rows="3" spellcheck="false" autocomplete="off" aria-labelledby="transfertTxt"></textarea>
+    <p class="actions"><button class="btn" id="albumAjouter" type="button">Ajouter à cet album</button> <button class="btn sec" id="transfertFin" type="button">Fermer</button></p>
+  </div>
+  <div id="loupe" class="loupe" role="dialog" aria-modal="true" aria-labelledby="loupeNom" hidden>
+    <div class="loupe-carte">
+      <div id="loupeVis" class="loupe-vis"></div>
+      <h3 id="loupeNom"></h3>
+      <p id="loupeTxt"></p>
+      <p id="loupeBas" class="loupe-bas"></p>
+      <button class="btn sec" id="loupeFin" type="button">Fermer</button>
+    </div>
+  </div>
 </section>
 <section class="bloc vitrine" aria-labelledby="t-reac">
   <h2 id="t-reac">Ce qui le fait réagir</h2>
@@ -4250,11 +4283,13 @@ document.addEventListener('click', e => {
   const s = stk(b.dataset.sauve);
   if (s && R.album[s.id]) imageSticker(s).catch(e => { if (!e || e.code !== 'declined') b.textContent = 'Image impossible ici, désolé'; });
 });
+/* 2.6 : la vignette d'un sticker trouvé (jamais un dos ni un sticker pas encore gagné) s'ouvre en grand, à la souris ou au clavier */
+const voirAttr = s => ` data-voir="${s.id}" tabindex="0" role="button" aria-label="${fr('Voir « ' + (s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ')) + ' » en grand').replace(/"/g, '&quot;')}"`;
 function carte(s, neufs) {
   const a = R.album[s.id], cache = !a && s.secret && !enAttente(s.id), dos = !a && DESSINS_STK.has(s.id);
   const txt = a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : s.avent ? (new Date().getMonth() === 11 && s.avent > new Date().getDate() ? `Avec les stickers du ${s.avent} décembre. Patience !` : 'Avec les prochains stickers du jour.')
     : s.rar === 'o' ? 'Ultra-rare : avec les stickers du jour, et à coup sûr le 25 décembre.' : s.rar ? 'Avec les stickers du jour et les trouvailles.' : s.secret ? `Indice : ${s.indice}` : `À gagner ${s.comment}.`;
-  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis">${dos ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : dos && s.rar ? 'Surprise' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
+  return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}${a > 1 ? `<span class="nb">×${a}</span>` : ''}<div class="vis${a ? ' voir' : ''}"${a ? voirAttr(s) : ''}>${dos ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(cache ? 'Secret' : dos && s.rar ? 'Surprise' : s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '))}</h3><p>${fr(txt)}</p></figcaption>${a ? boutonImage(s) : ''}<span class="rar ${s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit'}</span></figure>`;
 }
 function majAlbum() {
   const el = $('#album');
@@ -4275,7 +4310,7 @@ function majAlbum() {
   $('#paliers').innerHTML = pals.map(s => {
     const a = A[s.id], [cle, obj] = s.pal, v = Math.min(VALEUR[cle](), obj);
     // 2.5 : un palier dessiné par Alexis qu'elle n'a pas encore ne montre que son dos, comme les autres (carte())
-    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis">${!a && DESSINS_STK.has(s.id) ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : progres(s))}</p></figcaption>${a || enAttente(s.id) ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
+    return `<figure class="case${a ? '' : ' vide'}">${neufs.includes(s.id) ? '<span class="neuf">nouveau</span>' : ''}<div class="vis${a ? ' voir' : ''}"${a ? voirAttr(s) : ''}>${!a && DESSINS_STK.has(s.id) ? '<span class="stk dos" role="img" aria-label="Sticker encore caché"></span>' : htmlSticker(s, 84, 15)}</div><figcaption><h3>${fr(s.nom)}</h3><p>${fr(a ? obtenu(s) : enAttente(s.id) ? 'Gagné ! Ramsès te l\'apporte : il t\'attendra par terre, près de son coin.' : progres(s))}</p></figcaption>${a || enAttente(s.id) ? '' : `<span class="mini" aria-hidden="true"><i style="width:${(v / obj * 100).toFixed(1)}%"></i></span>`}${a ? boutonImage(s) : ''}<span class="rar p">${brille(s) ? 'palier brillant' : 'palier'}</span></figure>`;
   }).join('');
   el.innerHTML = base.map(s => carte(s, neufs)).join('');
   // le calendrier de l'Avent : en décembre, ou dès qu'elle en a un
@@ -4289,6 +4324,184 @@ $('#albumZero').addEventListener('click', () => {
   R.album = {}; R.neufs = []; R.via = {}; R.quand = {}; R.mot = 0; R.lues = 0; R.stats = {}; delete R.cadeauJour; delete R.motSpecial; sauver(); majAlbum();
   R.duJour = []; prochainJour = performance.now() + rnd(dJour('premier'));
 });
+/* ----- 2.6 : un sticker trouvé, en grand (la loupe) -----
+   Un clic (ou Entrée) sur la vignette d'un sticker trouvé l'ouvre en grand, dans la fenêtre de l'album : il penche vers le
+   pointeur et son reflet le suit, s'il brille. Jamais pour un sticker pas encore gagné, ni pour un dos : la surprise reste
+   entière. Échap, un clic à côté ou « Fermer » referment. */
+let loupeDe = null;
+const lv = $('#loupeVis');
+function ouvrirLoupe(id, depuis) {
+  const s = stk(id), n = s && R.album[s.id];
+  if (!n) return;
+  lv.innerHTML = htmlSticker(s, 230, 32);
+  lv.classList.remove('suit'); ['--rx', '--ry', '--px'].forEach(v => lv.style.removeProperty(v));
+  $('#loupeNom').textContent = fr(s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ '));
+  $('#loupeTxt').textContent = fr(obtenu(s));
+  const rar = s.pal ? (brille(s) ? 'palier brillant' : 'palier') : s.avent ? `${s.avent} décembre` : s.rar ? RAR[s.rar] : s.secret ? 'secret' : 'exploit';
+  $('#loupeBas').innerHTML = `<span class="rar ${s.pal ? 'p' : s.avent ? 'a' : s.rar || (s.secret ? '' : 'e')}">${fr(rar)}</span>${n > 1 ? `<span>${fr(`Trouvé ${n} fois`)}</span>` : ''}${boutonImage(s)}`;
+  loupeDe = depuis || null;
+  $('#loupe').hidden = false;
+  $('#loupeFin').focus({ preventScroll: true });
+}
+function fermerLoupe() {
+  if ($('#loupe').hidden) return;
+  $('#loupe').hidden = true; lv.innerHTML = '';
+  if (loupeDe && loupeDe.isConnected) loupeDe.focus({ preventScroll: true });
+  loupeDe = null;
+}
+$('#albumSec').addEventListener('click', e => { const v = e.target.closest('[data-voir]'); if (v && !e.target.closest('[data-sauve]')) ouvrirLoupe(v.dataset.voir, v); });
+$('#albumSec').addEventListener('keydown', e => { const v = e.target.closest('[data-voir]'); if (v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ouvrirLoupe(v.dataset.voir, v); } });
+$('#loupe').addEventListener('click', e => { if (e.target === e.currentTarget) fermerLoupe(); });
+$('#loupe').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerLoupe(); } else if (e.key === 'Tab') { const f = [...$('#loupe').querySelectorAll('button')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } });
+$('#loupeFin').addEventListener('click', fermerLoupe);
+lv.addEventListener('pointermove', e => {
+  if (RM) return;
+  const r = lv.getBoundingClientRect(), x = Math.max(-.5, Math.min(.5, (e.clientX - r.left) / r.width - .5)), y = Math.max(-.5, Math.min(.5, (e.clientY - r.top) / r.height - .5));
+  lv.classList.add('suit');
+  lv.style.setProperty('--ry', `${(x * 24).toFixed(1)}deg`); lv.style.setProperty('--rx', `${(-y * 20).toFixed(1)}deg`); lv.style.setProperty('--px', `${((x + .5) * 100).toFixed(0)}%`);
+});
+lv.addEventListener('pointerleave', () => { lv.classList.remove('suit'); ['--rx', '--ry', '--px'].forEach(v => lv.style.removeProperty(v)); });
+
+/* ----- 2.6 : une image de tout l'album, à garder ou à envoyer -----
+   Tous les stickers trouvés, dans l'ordre de l'album (collection, Avent, exploits, paliers), chacun avec son contour
+   blanc (dessinSticker) et son nom, sur le fond rayé de l'album. Seulement les stickers trouvés : rien des autres. */
+async function imageAlbum(suivi = () => {}) {
+  if (document.fonts) await document.fonts.ready;
+  const A = R.album, vus = new Set(), liste = [];
+  [...STK.filter(s => s.rar), ...STK.filter(s => s.avent), ...STK.filter(s => !s.rar && !s.pal && !s.saison), ...STK.filter(s => s.pal)]
+    .forEach(s => { if (A[s.id] && !vus.has(s.id)) { vus.add(s.id); liste.push(s); } });
+  if (!liste.length) return null;
+  const COL = Math.min(8, liste.length), CW = 210, CH = 236, BOITE = 168, M = 48, HAUT = 150, BAS = 60;
+  const C = document.createElement('canvas'), c = C.getContext('2d');
+  C.width = M * 2 + COL * CW; C.height = HAUT + Math.ceil(liste.length / COL) * CH + BAS;
+  // le fond de l'album : crème, rayé en biais
+  c.fillStyle = '#fffaf0'; c.fillRect(0, 0, C.width, C.height);
+  c.save(); c.strokeStyle = '#fbf1e2'; c.lineWidth = 14;
+  for (let x = -C.height; x < C.width; x += 40) { c.beginPath(); c.moveTo(x, C.height); c.lineTo(x + C.height, 0); c.stroke(); }
+  c.restore();
+  const tous = STK.filter(s => s.rar).length + STK.filter(s => !s.rar && !s.pal && !s.saison && (!s.retire || A[s.id])).length;
+  const n = STK.filter(s => (s.rar || (!s.pal && !s.saison)) && A[s.id]).length, d = new Date();
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#2b1a0c'; c.font = '700 56px "Pixelify Sans", monospace';
+  c.fillText($('#albumTitre').textContent, C.width / 2, 84);
+  c.fillStyle = '#5b3c1c'; c.font = '700 24px Nunito, sans-serif';
+  c.fillText(fr(`${n} sur ${tous} trouvés${liste.length > n ? `, et ${liste.length - n} de plus (Avent, paliers)` : ''} · le ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`), C.width / 2, 124);
+  for (let i = 0; i < liste.length; i++) {
+    const s = liste[i], F = await dessinSticker(s), k = Math.min(BOITE / F.width, BOITE / F.height, 1);
+    const cx = M + (i % COL) * CW + CW / 2, y = HAUT + Math.floor(i / COL) * CH;
+    c.drawImage(F, cx - F.width * k / 2, y + (BOITE - F.height * k) / 2, F.width * k, F.height * k);
+    let nom = fr(s.nom || texteSticker(s).replace(/<[^>]+>/g, ' ♥ ').replace(/\s+/g, ' ').trim());
+    c.fillStyle = '#2b1a0c'; c.font = '700 16px Nunito, sans-serif';
+    while (c.measureText(nom).width > CW - 14 && nom.length > 4) nom = nom.slice(0, -2).trimEnd() + '…';
+    c.fillText(nom, cx, y + BOITE + 26);
+    if (A[s.id] > 1) { c.fillStyle = '#5b3c1c'; c.font = '800 14px Nunito, sans-serif'; c.fillText(`×${A[s.id]}`, cx, y + BOITE + 46); }
+    suivi(i + 1, liste.length);
+  }
+  c.fillStyle = '#5b3c1c'; c.font = '700 18px "Pixelify Sans", monospace';
+  c.fillText('Ramsès, le chat de bureau', C.width / 2, C.height - 24);
+  const blob = await new Promise(res => C.toBlob(res, 'image/png')), nomFichier = `album-ramses-${aujourdhui()}.png`;
+  if (DL) { await DL.save({ filename: nomFichier, data: blob }); return C; }
+  if (VUE) throw { code: 'unavailable' };
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(blob); lien.download = nomFichier;
+  document.body.appendChild(lien); lien.click(); lien.remove();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 10e3);
+  return C;
+}
+$('#albumImage').addEventListener('click', async e => {
+  const b = e.currentTarget, texte = 'Une image de tout l\'album';
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Image en préparation…';
+  try {
+    const C = await imageAlbum((i, n) => { b.textContent = `Image en préparation… ${i} sur ${n}`; });
+    b.textContent = C ? texte : 'L\'album est encore vide';
+  } catch (err) { b.textContent = err && err.code === 'declined' ? texte : 'Image impossible ici, désolé'; }
+  b.disabled = false;
+  if (b.textContent !== texte) setTimeout(() => { b.textContent = texte; }, 4000);
+});
+
+/* ----- 2.6 : passer l'album d'une installation de Ramsès à l'autre -----
+   L'application Windows et la page en ligne ont chacune leur album. « Copier mon album » en fait un code
+   (du texte), à coller dans l'autre avec « Reprendre un album ». Les deux albums s'additionnent : rien n'est effacé, et
+   reprendre deux fois le même code ne change rien. Le code ne contient que des noms de stickers, des dates et des compteurs :
+   ni prénom, ni réglage, ni rien de l'ordinateur. */
+const CODE_TETE = 'RAMSES-ALBUM-1';
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deB64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const passer = async (u8, flux) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(flux)).arrayBuffer());
+async function codeAlbum() {
+  const brut = new TextEncoder().encode(JSON.stringify({ a: R.album, v: R.via || {}, q: R.quand || {}, s: stats(), l: R.lues || 0, m: R.mot || 0 }));
+  if (window.CompressionStream) try { return `${CODE_TETE}z-${b64(await passer(brut, new CompressionStream('deflate-raw')))}`; } catch (e) {}
+  return `${CODE_TETE}-${b64(brut)}`;
+}
+async function lireCode(txt) {
+  const m = String(txt).replace(/\s+/g, '').match(/RAMSES-ALBUM-1(z?)-([A-Za-z0-9_-]+)/);
+  if (!m) throw new Error('code');
+  let u8 = deB64(m[2]);
+  if (m[1]) u8 = await passer(u8, new DecompressionStream('deflate-raw'));
+  const d = JSON.parse(new TextDecoder().decode(u8));
+  if (!d || typeof d !== 'object' || !d.a || typeof d.a !== 'object' || Array.isArray(d.a)) throw new Error('code');
+  return d;
+}
+const positif = (x, max) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.min(x, max) : 0);
+const UN_JOUR = /^\d{4}-\d{1,2}-\d{1,2}$/, UNE_VOIE = /^[a-z]{2,12}$/;
+// les compteurs du jour (et la série de jours) restent ceux de cette installation : les mélanger n'aurait pas de sens
+const STATS_LOCALES = new Set(['jour', 'suite', 'trouv', 'trouvN', 'trouvJour']);
+/* Ajoute l'album d'un code à celui-ci : pour chaque sticker, le plus grand nombre et la date la plus ancienne ; pour chaque
+   compteur, le plus grand. Rend les stickers qui n'étaient pas encore dans cet album. */
+function fusionner(d) {
+  const A = R.album, neufs = [], vi = d.v && typeof d.v === 'object' ? d.v : {}, qu = d.q && typeof d.q === 'object' ? d.q : {};
+  R.via = R.via || {}; R.quand = R.quand || {};
+  for (const id of Object.keys(d.a)) {
+    const k = Math.round(positif(d.a[id], 999));
+    if (!k || !stk(id)) continue;
+    if (!A[id]) neufs.push(id);
+    A[id] = Math.max(A[id] || 0, k);
+    const q = typeof qu[id] === 'string' && UN_JOUR.test(qu[id]) ? qu[id] : '', v = typeof vi[id] === 'string' && UNE_VOIE.test(vi[id]) ? vi[id] : '';
+    if (q && (!R.quand[id] || jourDe(q) < jourDe(R.quand[id]))) { R.quand[id] = q; if (v) R.via[id] = v; }
+    else if (v && !R.via[id]) R.via[id] = v;
+  }
+  const st = stats(), ds = d.s && typeof d.s === 'object' ? d.s : {};
+  for (const c of Object.keys(ds)) {
+    if (!/^[a-zA-Z]{1,24}$/.test(c) || STATS_LOCALES.has(c) || /J$/.test(c) || (c + 'J') in ds || (c + 'J') in st || typeof ds[c] !== 'number') continue;
+    const x = positif(ds[c], 1e7);
+    if (x > (st[c] || 0)) st[c] = x;
+  }
+  R.lues = Math.max(R.lues || 0, Math.round(positif(d.l, 1e4)));
+  R.mot = Math.max(R.mot || 0, Math.round(positif(d.m, 1e4)));
+  R.neufs = [...new Set([...(R.neufs || []), ...neufs])];
+  gagner([]);   // enregistre, redessine l'album, et voit si l'album est complet
+  paliers();
+  return neufs;
+}
+const trBloc = $('#transfert'), trTxt = $('#transfertTxt'), trCode = $('#albumCode');
+function montrerTransfert(reprendre) {
+  trBloc.hidden = false; trCode.readOnly = !reprendre; $('#albumAjouter').hidden = !reprendre; trCode.value = '';
+  trBloc.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' });
+}
+$('#albumCopier').addEventListener('click', async () => {
+  montrerTransfert(false);
+  const code = await codeAlbum();
+  trCode.value = code; trCode.focus({ preventScroll: true }); trCode.select();
+  let copie = false;
+  try { await navigator.clipboard.writeText(code); copie = true; } catch (e) { try { trCode.select(); copie = document.execCommand('copy'); } catch (e2) {} }
+  const suite = 'Ouvre l\'autre Ramsès (l\'application Windows ou la page en ligne), clique sous son album sur « Reprendre un album » et colle le code (Ctrl+V). Les deux albums s\'additionnent.';
+  trTxt.textContent = fr(copie ? `Code copié. ${suite}` : `Copie ce code : il est déjà sélectionné, Ctrl+C suffit. ${suite}`);
+  trBloc.dataset.copie = copie ? 'oui' : 'non';
+});
+$('#albumReprendre').addEventListener('click', () => {
+  montrerTransfert(true);
+  trTxt.textContent = fr('Colle ici le code copié dans l\'autre Ramsès (Ctrl+V), puis clique sur « Ajouter à cet album ». Les deux albums s\'additionnent : rien n\'est effacé.');
+  trCode.focus({ preventScroll: true });
+});
+$('#albumAjouter').addEventListener('click', async () => {
+  let d;
+  try { d = await lireCode(trCode.value); } catch (e) { trTxt.textContent = fr('Ce code n\'est pas reconnu. Vérifie qu\'il a été copié en entier : il commence par RAMSES-ALBUM.'); return; }
+  const n = fusionner(d).length;
+  trCode.value = '';
+  trTxt.textContent = fr(n ? `C'est fait : ${n} sticker${n > 1 ? 's' : ''} de plus dans cet album, marqué${n > 1 ? 's' : ''} « nouveau ». Les compteurs sont à jour.` : 'C\'est fait. Aucun sticker de plus : cet album avait déjà tous ceux du code. Les compteurs sont à jour.');
+});
+$('#transfertFin').addEventListener('click', () => { trBloc.hidden = true; trCode.value = ''; });
 { let vuT = 0;
   new IntersectionObserver(es => { clearTimeout(vuT); if (es[0].isIntersecting && (R.neufs || []).length) vuT = setTimeout(() => { R.neufs = []; sauver(); }, 4000); }, { threshold: .2 }).observe($('#album')); }
 if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum(); });

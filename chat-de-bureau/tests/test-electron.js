@@ -209,6 +209,22 @@ const path = require('path'), fs = require('fs');
     await pg2.waitForTimeout(800);
     const taille = f.length ? fs.statSync(path.join(rep, f[0])).size : 0;
     console.log("2 bis. enregistrer l'image", f.length && taille > 2000 ? 'OK ' : 'ÉCHEC', id, f.join(' '), taille + ' octets'); }
+  // 2 ter. (2.6) « Copier mon album » dans les réglages, puis « Reprendre un album » : le chat du bureau reçoit l'album
+  { await pg2.click('#albumCopier'); await pg2.waitForTimeout(600);
+    const copie = { code: (await pg2.inputValue('#albumCode')).slice(0, 16), txt: (await pg2.textContent('#transfertTxt')).slice(0, 12), presse: await app.evaluate(async ({ clipboard }) => String(await clipboard.readText()).slice(0, 16)) };
+    const code = `RAMSES-ALBUM-1-${Buffer.from(JSON.stringify({ a: { rond: 1, requin: 2 }, v: { rond: 'trouvaille', requin: 'paquet' }, q: { rond: '2026-12-1', requin: '2026-12-2' }, s: { jours: 40 }, l: 0, m: 0 })).toString('base64url')}`;
+    await pg2.click('#albumReprendre'); await pg2.fill('#albumCode', code); await pg2.click('#albumAjouter');
+    let r = null; const t = Date.now();
+    while (Date.now() - t < 10000) { r = await pg.evaluate(() => { const x = JSON.parse(localStorage.getItem('chat-bureau')); return { rond: x.album.rond, requin: x.album.requin, jours: (x.stats || {}).jours }; }); if (r.rond && r.requin === 2 && r.jours === 40) break; await pg.waitForTimeout(300); }
+    const msg = await pg2.textContent('#transfertTxt');
+    console.log('2 ter. album repris (réglages → bureau)', copie.code === 'RAMSES-ALBUM-1z-' && copie.presse === copie.code && r.rond === 1 && r.requin === 2 && r.jours === 40 && /de plus/.test(msg) ? 'OK' : 'ÉCHEC', JSON.stringify({ copie, bureau: r, msg: msg.slice(0, 50) })); }
+  // 2 quater. (2.6) « Une image de tout l'album » : le PNG arrive dans Images › Ramsès, comme l'image d'un sticker
+  { const rep = path.join(ud, 'Images', 'Ramsès');
+    await pg2.click('#albumImage');
+    let f = []; const t = Date.now(); while (Date.now() - t < 30000) { try { f = fs.readdirSync(rep).filter(n => /^album-ramses-.*\.png$/.test(n)); } catch (e) {} if (f.length) break; await pg2.waitForTimeout(250); }
+    await pg2.waitForTimeout(800);
+    const taille = f.length ? fs.statSync(path.join(rep, f[0])).size : 0;
+    console.log("2 quater. image de tout l'album", f.length && taille > 50000 ? 'OK ' : 'ÉCHEC', f.join(' '), taille + ' octets', '|', await pg2.textContent('#albumImage')); }
   // 3. bouton « Remettre Ramsès sur le bureau » : les réglages se ferment, le chat est toujours là
   await pg2.click('#activer').catch(e => { if (!/closed/.test(String(e))) throw e; });   // le bouton ferme la fenêtre des réglages, parfois avant la fin du clic
   await pg.waitForTimeout(3000);

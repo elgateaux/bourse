@@ -124,9 +124,18 @@ const { chromium } = require('playwright');
   await pg.waitForTimeout(6000);
   // 2.0 : un clic sur chaque sticker par terre le range dans l'album
   { const avant = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;
-    for (let i = 0; i < 8 && await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); i++) { await pg.locator('img.objet.parterre').first().click({ force: true }); await pg.waitForTimeout(400); }
+    /* 2.6 : les stickers attendent près de son coin, là où Ramsès se repose : s'il est assis dessus, le clic tombe sur lui
+       (en 2.5, une fois sur deux passages, aucun sticker ramassé). On attend qu'il se pousse (15 s au plus), comme une
+       personne le ferait, puis seulement on clique ; sinon, clic direct sur le sticker, signalé. */
+    const libre = () => pg.evaluate(() => { const e = document.querySelector('img.objet.parterre'); if (!e) return true; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === e; });
+    let directs = 0;
+    for (let i = 0; i < 8 && await pg.evaluate(() => document.querySelectorAll('img.objet.parterre').length); i++) {
+      const t = Date.now(); while (Date.now() - t < 15000 && !(await libre())) await pg.waitForTimeout(250);
+      if (await libre()) await pg.locator('img.objet.parterre').first().click({ force: true }); else { directs++; await pg.locator('img.objet.parterre').first().dispatchEvent('click'); }
+      await pg.waitForTimeout(400);
+    }
     const apres = Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('chat-bureau')).album || {})).length;
-    console.log('stickers ramassés   ', apres > avant ? 'OK ' : 'ÉCHEC', `album : ${avant} → ${apres}`); }
+    console.log('stickers ramassés   ', apres > avant ? 'OK ' : 'ÉCHEC', `album : ${avant} → ${apres}${directs ? `, ${directs} clic(s) direct(s) : Ramsès restait dessus` : ''}`); }
   await ligne('une enveloppe'); { const t = Date.now(); let env = null;
     while (Date.now() - t < 20000 && !(env = await pg.$('img.objet.clic[src^="data:image/svg"]'))) await pg.waitForTimeout(250);
     await pg.waitForTimeout(1500); if (env) await env.click({ force: true }); await pg.waitForTimeout(900);
