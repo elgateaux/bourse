@@ -7,6 +7,8 @@ const path = require('path'), fs = require('fs');
   const app = await electron.launch({ executablePath: path.join(__dirname, '..', 'windows', 'node_modules', 'electron', 'dist', 'electron'), args: [path.join(__dirname, '..', 'windows', 'app'), `--user-data-dir=${ud}`, '--no-sandbox', '--affichage=normal' /* 2.7 : pas de contrôle automatique de l'affichage (voir test-affichage.js) */, ...(process.env.ECHELLE ? [`--force-device-scale-factor=${process.env.ECHELLE}`] : [])], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } });
   const logs = []; app.process().stderr.on('data', d => logs.push(String(d)));
   const pg = await app.firstWindow();
+  // 2.7.1 : le pointeur garé en haut à gauche jusqu'à la fin de « 1 bis » (voir plus bas : sinon, à 125 %, bisou de chat)
+  await app.evaluate(({ screen }) => { screen.vraiCurseur = screen.getCursorScreenPoint; screen.getCursorScreenPoint = () => ({ x: 0, y: 0 }); });
   // fichiers sondés exprès (dessins et miaulements pas encore livrés) : leur absence est normale
   const SONDE = /img\/naturel-(peur|course-\d|cache-peur|porte)\.png/;
   const err = []; pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SONDE.test(m.location().url || '')) err.push(m.type() + ': ' + m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => err.push(String(e)));
@@ -25,9 +27,11 @@ const path = require('path'), fs = require('fs');
     console.log('1 bis. lancement sans paquet', nuit ? '(avant 6 h : pas encore de stickers du jour)' : !r0.terre.length && r0.jour.length >= 3 && r0.jour[0] === 'amour' ? 'OK' : 'ÉCHEC', JSON.stringify(r0));
     await pg.addInitScript(() => { window.jourDurees = { premier: [.03, .05], debut: [.03, .05], entre: [.03, .05], vite: [.03, .05] }; });
     await pg.reload(); await pg.waitForTimeout(3000);
-    /* 2.7.1 : on ne compte que les stickers du jour. Un exploit gagné entre-temps arrive aussi par terre, avant eux : sous
-       Xvfb, le pointeur reste immobile au milieu de l'écran ; à 125 %, il est à moins de 420 px de Ramsès, qui fait alors
-       le « bisou de chat » et apporte ce sticker secret (comportement voulu). Il est signalé à part. */
+    /* 2.7.1 : sous Xvfb, le pointeur reste immobile au milieu de l'écran ; à 125 %, il est à moins de 420 px de Ramsès, qui
+       fait alors le « bisou de chat » et apporte ce sticker secret d'abord (comportement voulu) ; le sticker du jour attend
+       ensuite 75 s et un mouvement de souris, qui ne vient jamais ici. Depuis le lancement, le pointeur est donc garé en haut à
+       gauche, loin de lui, comme quelqu'un qui travaille ailleurs sur l'écran ; il est rendu après ce contrôle. On ne compte que les stickers du jour ;
+       un exploit arrivé quand même est signalé à part. */
     const duJour = new Set(r0.jour), tJour = r => r.terre.filter(id => duJour.has(id));
     const t = Date.now(); let n = 0, saut = false;
     while (!nuit && Date.now() - t < 60000) { n = tJour(await lire()).length; if (n > 1) saut = true; if (n >= 1 && /par terre/.test(await pg.evaluate(() => document.querySelector('#cap').textContent))) break; await pg.waitForTimeout(400); }
@@ -36,6 +40,7 @@ const path = require('path'), fs = require('fs');
     const r1 = await lire();
     await pg.screenshot({ path: path.join(__dirname, 'captures', 'electron-cadeau.png') });
     const autres = r1.terre.filter(id => !duJour.has(id));
+    await app.evaluate(({ screen }) => { if (screen.vraiCurseur) { screen.getCursorScreenPoint = screen.vraiCurseur; delete screen.vraiCurseur; } });
     if (!nuit) console.log('1 bis. un sticker du jour, apporté', n === 1 && !saut && v.dedans && tJour(r1)[0] === 'amour' && !r1.album.includes('amour') && r1.jour.length === r0.jour.length - 1 ? 'OK' : 'ÉCHEC', `${n} par terre, ${r1.jour.length} en attente${autres.length ? `, et un exploit gagné entre-temps : ${autres.join(' ')}` : ''}`, JSON.stringify({ ...v, terre: r1.terre })); }
   const fenetres = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => ({ b: w.getBounds(), top: w.isAlwaysOnTop(), visible: w.isVisible(), url: w.webContents.getURL().replace('chat://app/', '') })));
   // 1 ter. 2.0 : porté au-dessus de la bande, la fenêtre couvre l'écran ; lâché, il retombe sur la ligne et la fenêtre redevient une bande
