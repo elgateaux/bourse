@@ -3,7 +3,7 @@
    La page (page/index.html) est la même que celle de l'artifact. preload.js lui fournit les mêmes fonctions
    de bureau que l'application Claude (fenêtre transparente, clics traversants, icône près de l'horloge,
    raccourci, menus) ; ce fichier les réalise avec Electron. Aucun accès réseau. */
-const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell, session, desktopCapturer, clipboard, nativeTheme } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, protocol, net, shell, session, desktopCapturer, clipboard, nativeTheme, dialog, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -29,12 +29,14 @@ const MODES = ['normal', 'carte', 'decoupe'];
 const NOMS_MODES = { normal: 'normal (sans la carte graphique)', carte: 'avec la carte graphique', decoupe: 'découpé autour de Ramsès' };
 const CONF0 = (() => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'fenetre.json'), 'utf8')) || {}; } catch (e) { return {}; } })();
 const AFF = CONF0.affichage && typeof CONF0.affichage === 'object' ? CONF0.affichage : {};
-// un mode donné au lancement (--affichage=decoupe, par exemple dans un raccourci) passe avant tout le reste
-const FORCE = (process.argv.find(a => a.startsWith('--affichage=')) || '').slice(12);
+// un mode donné au lancement (--affichage=decoupe, par exemple le raccourci « Chat de bureau (si fond noir) ») passe
+// avant tout le reste ; 2.7.2 : il est gardé, comme un choix fait dans le menu Affichage
+const modeDonne = argv => { const m = ((argv || []).find(a => String(a).startsWith('--affichage=')) || '').slice(12); return MODES.includes(m) || m === 'auto' ? m : ''; };
+const FORCE = modeDonne(process.argv);
 // avant la 2.7, "acceleration": true dans fenetre.json remettait la carte graphique : il vaut le choix « carte »
-const CHOIX = MODES.includes(FORCE) ? FORCE : MODES.includes(AFF.choix) ? AFF.choix : AFF.choix !== 'auto' && CONF0.acceleration === true ? 'carte' : 'auto';
+const CHOIX = FORCE ? FORCE : MODES.includes(AFF.choix) ? AFF.choix : AFF.choix !== 'auto' && CONF0.acceleration === true ? 'carte' : 'auto';
 // en automatique, on reprend le mode trouvé la dernière fois, tant qu'Electron (et donc Chromium) n'a pas changé
-const MODE = CHOIX !== 'auto' ? CHOIX : AFF.electron === process.versions.electron && MODES.includes(AFF.mode) ? AFF.mode : 'normal';
+const MODE = CHOIX !== 'auto' ? CHOIX : FORCE === 'auto' ? 'normal' : AFF.electron === process.versions.electron && MODES.includes(AFF.mode) ? AFF.mode : 'normal';
 if (MODE !== 'carte') app.disableHardwareAcceleration();
 protocol.registerSchemesAsPrivileged([{ scheme: 'chat', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -66,7 +68,8 @@ function demarrer() {
   const DECOUPE = MODE === 'decoupe', FOND_DECOUPE = '#2a2522';
   const UN_POINT = h => ({ x: 0, y: Math.max(0, h - 1), width: 1, height: 1 });
   let forme = [], controleFait = false;
-  const OPTS_BUREAU = { frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false };
+  // 2.7.2 : ce que la page relit (getOptions().applied) est vrai : en découpé, la fenêtre n'est pas transparente
+  const OPTS_BUREAU = { frame: false, transparent: !DECOUPE, decoupe: DECOUPE, alwaysOnTop: true, resizable: false, hasShadow: false };
   const OPTS_FENETRE = { frame: true, transparent: false, alwaysOnTop: false, resizable: true, hasShadow: true };
   function creerChat() {
     // 2.2 : toujours toute la largeur du bas de l'écran (la page place Ramsès dans son coin) ; seule la hauteur de la bande
@@ -76,7 +79,9 @@ function demarrer() {
     const c = lireConf().bornes, h = c && c.height >= 150 && c.height <= Math.min(500, wa.height) ? c.height : 275;
     const b = { x: wa.x, y: wa.y + wa.height - h, width: wa.width, height: h };
     const w = new BrowserWindow({
-      ...b, ...OPTS_BUREAU, backgroundColor: '#00000000', skipTaskbar: true, show: false,
+      ...b, frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false,
+      thickFrame: false,   // 2.7.2 : ni cadre de redimensionnement, ni ombre, ni animation de Windows autour de la bande
+      backgroundColor: '#00000000', skipTaskbar: true, show: false,
       // 2.7 : en mode découpé, la fenêtre est opaque (fond gris foncé, comme le trait de Ramsès) et découpée par la page
       ...(DECOUPE ? { transparent: false, backgroundColor: FOND_DECOUPE } : {}),
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab
@@ -85,6 +90,10 @@ function demarrer() {
     w.removeMenu();
     // jamais une forme vide : vide, la fenêtre redeviendrait un rectangle plein ; un seul point, en attendant la page
     if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); }
+    // 2.7.2 : dès sa création, la bande laisse passer les clics (sauf en découpé, où ils passent d'eux-mêmes hors de la
+    // forme) : avant, elle les arrêtait tant que la page n'était pas prête, et pour toujours si elle ne l'était jamais.
+    // La page reprend la main ensuite (setIgnoreMouseEvents, au passage du pointeur sur Ramsès).
+    else w.setIgnoreMouseEvents(true, { forward: true });
     w.loadURL('chat://app/index.html' + (DECOUPE ? '?decoupe=1' : ''));
     w.once('ready-to-show', async () => {
       // le premier lancement contrôle l'affichage : une image de l'écran juste avant de montrer Ramsès, une juste après
@@ -99,6 +108,14 @@ function demarrer() {
     liens(w);
     w.webContents.on('render-process-gone', () => { if (!quitter) setTimeout(recreerChat, 1500); });
     return w;
+  }
+  function repeindre() {
+    setTimeout(() => {
+      if (!vivante()) return;
+      win.setBackgroundColor(DECOUPE ? FOND_DECOUPE : '#00000000');
+      if (DECOUPE && forme.length) win.setShape(forme);
+      win.webContents.invalidate();
+    }, 800);
   }
   function recreerChat() {
     const ancien = win;
@@ -178,7 +195,55 @@ function demarrer() {
       const r2 = juger(await pointsVides(w), avant2, await photoEcran(w).catch(() => null));
       if (r2.verdict !== 'noir') r = { ...r2, verdict: r2.verdict === 'ok' ? 'ok' : 'indécis', premier: r.part };
     }
-    noterControle(r);
+    if (noterControle(r)) return;
+    // 2.7.2 : le contrôle n'a pas pu trancher (pas d'image de l'écran, ou bureau trop sombre derrière la bande) : sur
+    // certains PC portables à deux cartes graphiques, l'image de l'écran sort toute noire ou vide. On demande alors, une
+    // seule fois pour ce mode et cette version d'Electron, à la personne qui voit l'écran.
+    if (r.verdict === 'indécis' && CHOIX === 'auto' && MODE !== 'decoupe') await demander(r);
+    // en découpé, aucune transparence n'est utilisée : un fond plein y voudrait dire que Windows a refusé la découpe
+    else if (r.verdict === 'noir' && MODE === 'decoupe') await signalerDecoupe();
+  }
+  // une question ou un message, une seule fois pour ce mode et cette version d'Electron
+  function premiereFois(cle) {
+    const c = lireConf(), a = lireAff(c), q = a.questions && typeof a.questions === 'object' ? a.questions : {};
+    const k = `${cle} ${MODE} ${process.versions.electron}`;
+    if (q[k]) return false;
+    ecrireConf({ ...c, affichage: { ...a, questions: { ...q, [k]: new Date().toISOString() } } });
+    return true;
+  }
+  async function demander(r) {
+    if (!premiereFois('fond noir ?')) return;
+    const { response } = await dialog.showMessageBox({
+      type: 'question', title: NOM, buttons: ['Oui, il y a du noir', 'Non, tout va bien'], defaultId: 1, cancelId: 1, noLink: true,
+      message: 'Voyez-vous un fond noir autour de Ramsès ?',
+      detail: "Ramsès vient de s'installer en bas de l'écran, mais il n'a pas pu vérifier lui-même l'affichage" + (r.raison ? ` (${r.raison})` : '') + ".\n\nSi une bande ou un rectangle noir l'entoure, répondez « Oui » : il changera de façon de s'afficher, puis reviendra tout seul. Cette question n'est posée qu'une fois."
+    });
+    if (quitter) return;
+    const c = lireConf(), a = lireAff(c), oui = response === 0, suivant = MODES[MODES.indexOf(MODE) + 1];
+    const essais = { ...(a.electron === process.versions.electron ? a.essais || {} : {}), [MODE]: oui ? 'noir (vu à l\'écran)' : 'ok (vu à l\'écran)' };
+    dernierControle = { ...(dernierControle || {}), verdict: oui ? 'noir' : 'ok', raison: `${r.raison || 'indécis'}, réponse à la question` };
+    ecrireConf({ ...c, affichage: { ...a, choix: 'auto', mode: oui ? suivant : MODE, electron: process.versions.electron, essais, controle: dernierControle } });
+    if (oui) relancer();
+  }
+  async function signalerDecoupe() {
+    if (!premiereFois('découpé noir')) return;
+    const { response } = await dialog.showMessageBox({
+      type: 'warning', title: NOM, buttons: ['Copier le diagnostic', 'Fermer'], defaultId: 0, cancelId: 1, noLink: true,
+      message: 'Ramsès voit encore un fond sombre autour de lui.',
+      detail: "Les trois façons de l'afficher ont été essayées sur ce PC. « Copier le diagnostic » met dans le presse-papiers un court texte technique (versions, cartes graphiques, écran, sans rien de personnel) : collez-le dans un message à Alexis."
+    });
+    if (response === 0) copierDiagnostic().catch(() => {});
+  }
+  // pour les tests : refaire le contrôle maintenant (Ramsès caché un instant pour l'image « avant »)
+  async function recontroler() {
+    if (!vivante()) return null;
+    const w = win;
+    w.hide(); await attente(400);
+    const avant = await photoEcran(w).catch(() => null);
+    if (w.isDestroyed()) return null;
+    w.showInactive(); await attente(1500);
+    await controler(w, avant);
+    return dernierControle;
   }
   const lireAff = c => c.affichage && typeof c.affichage === 'object' ? c.affichage : {};
   function noterControle(r) {
@@ -188,8 +253,9 @@ function demarrer() {
     const suivant = MODES[MODES.indexOf(MODE) + 1];
     const changer = CHOIX === 'auto' && r.verdict === 'noir' && suivant;
     dernierControle = { ...r, mode: MODE, date: new Date().toISOString() };
-    ecrireConf({ ...c, affichage: { ...a, choix: FORCE ? a.choix || 'auto' : CHOIX, mode: changer ? suivant : MODE, electron: process.versions.electron, essais, controle: dernierControle } });
+    ecrireConf({ ...c, affichage: { ...a, choix: CHOIX, mode: changer ? suivant : MODE, electron: process.versions.electron, essais, controle: dernierControle } });
     if (changer) relancer();
+    return !!changer;
   }
   let dernierControle = lireAff(CONF0).controle || null;
   function relancer() {
@@ -246,7 +312,7 @@ function demarrer() {
     { label: `En ce moment : ${NOMS_MODES[MODE]}`, enabled: false }
   ] });
   // pour les tests (tests/test-affichage.js)
-  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, menuAffichage };
+  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, menuAffichage, recontroler, repeindre };
 
   /* ---------- La fenêtre des réglages ---------- */
   function ouvrirReglages() {
@@ -328,16 +394,28 @@ function demarrer() {
   // 2.7 : en mode découpé, les clics passent d'eux-mêmes partout hors de la forme ; on ne touche pas aux styles de la fenêtre
   // (sous Windows, ignorer la souris rend une fenêtre « superposée » : à éviter pour une fenêtre opaque)
   ipcMain.handle('fenetre:ignorer', (e, ignorer, opts) => { const w = fen(e); if (w && !(DECOUPE && deChat(e))) w.setIgnoreMouseEvents(!!ignorer, opts && opts.forward ? { forward: true } : undefined); });
-  // 2.7 : la forme de la fenêtre découpée, envoyée par la page : [x, y, largeur, hauteur, x, y, …] en pixels de la page
+  // 2.7 : la forme de la fenêtre découpée, envoyée par la page : [x, y, largeur, hauteur, x, y, …] en pixels de la page.
+  // 2.7.2 :
+  // - les pixels de la page sont des pixels « logiques » (DIP), ceux qu'attend setShape : à 125 % ou 150 %, Windows les
+  //   convertit lui-même en pixels de l'écran. Seul un zoom de la page (qui reste à 100 % ici) changerait l'échelle :
+  //   on en tient compte quand même ;
+  // - jamais de liste vide : Electron rendrait alors toute la fenêtre (un rectangle plein, opaque en découpé). Une
+  //   région vide (rectangle de 0 × 0) n'est pas plus sûre : sous Windows, Chromium ne l'applique pas à une fenêtre
+  //   qui n'a encore aucune région. On garde donc un seul point, dans le coin bas gauche de la bande ;
+  // - chaque morceau est ramené dans la fenêtre.
   ipcMain.handle('fenetre:forme', (e, r) => {
     if (!DECOUPE || !deChat(e) || !Array.isArray(r)) return false;
-    const f = [];
+    const w = fen(e); if (!w || w.isDestroyed()) return false;
+    const b = w.getBounds(), z = w.webContents.getZoomFactor() || 1, f = [];
     for (let i = 0; i + 3 < r.length && f.length < 1500; i += 4) {
-      const [x, y, width, height] = r.slice(i, i + 4).map(v => Math.round(Number(v)));
-      if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) f.push({ x, y, width, height });
+      const v = r.slice(i, i + 4).map(Number);
+      if (!v.every(Number.isFinite)) continue;
+      const x0 = Math.max(0, Math.floor(v[0] * z)), y0 = Math.max(0, Math.floor(v[1] * z));
+      const x1 = Math.min(b.width, Math.ceil((v[0] + v[2]) * z)), y1 = Math.min(b.height, Math.ceil((v[1] + v[3]) * z));
+      if (x1 > x0 && y1 > y0) f.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
     }
-    forme = f.length ? f : [UN_POINT(win.getBounds().height)];
-    win.setShape(forme);
+    forme = f.length ? f : [UN_POINT(b.height)];
+    w.setShape(forme);
     return true;
   });
   ipcMain.handle('fenetre:bornes', e => { const w = fen(e); return w ? w.getBounds() : null; });
@@ -380,7 +458,10 @@ function demarrer() {
 
   /* ---------- Démarrage ---------- */
   // relancer l'application : Ramsès revient dans son coin (et les réglages ouverts passent devant)
-  app.on('second-instance', () => {
+  app.on('second-instance', (ev, argv) => {
+    // 2.7.2 : relancée avec un mode (raccourci « si fond noir ») alors qu'elle tournait déjà : on passe à ce mode
+    const m = modeDonne(argv);
+    if (m && m !== CHOIX) return changerAffichage(m);
     verifierChat();
     if (vivante()) win.webContents.send('chat:retour');
     if (regVivante()) { if (reg.isMinimized()) reg.restore(); reg.show(); reg.focus(); }
@@ -390,6 +471,9 @@ function demarrer() {
   app.on('will-quit', () => globalShortcut.unregisterAll());
 
   app.whenReady().then(() => {
+    // 2.7.2 : un mode donné au lancement est gardé (comme un choix du menu Affichage) : le raccourci « si fond noir »
+    // n'a besoin de servir qu'une fois
+    if (FORCE) { const c = lireConf(), a = lireAff(c); ecrireConf({ ...c, acceleration: undefined, affichage: FORCE === 'auto' ? { choix: 'auto' } : { ...a, choix: FORCE, mode: FORCE } }); }
     // 2.7 : pas de correcteur d'orthographe : sinon Chromium télécharge un dictionnaire sur Internet au lancement
     // (redirector.gvt1.com), et l'application ne doit jamais se connecter
     try { session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerLanguages([]); } catch (e) {}
@@ -418,6 +502,9 @@ function demarrer() {
     tray.on('click', () => tray.popUpContextMenu());
     win = creerChat();   // 2.0 : au lancement, Ramsès est toujours sur le bureau
     menuParDefaut();
-    screen.on('display-metrics-changed', () => { if (vivante()) win.webContents.send('ecran:change'); });
+    screen.on('display-metrics-changed', () => { if (vivante()) win.webContents.send('ecran:change'); repeindre(); });
+    // 2.7.2 : après une veille, un verrouillage ou un changement d'écran, Windows peut rendre une fenêtre transparente
+    // toute noire tant qu'elle n'est pas redessinée. On remet le fond (et la découpe) et on redessine la bande.
+    for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, repeindre);
   });
 }

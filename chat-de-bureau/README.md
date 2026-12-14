@@ -3,8 +3,55 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.1 du 14 décembre 2026 (2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.2 du 14 décembre 2026 (2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7.2 : le fond noir repris de A à Z
+
+Le 14 décembre 2026. Demande : sur le PC de Lilou, la 2.7.1 affiche « un grand fond noir opaque sur toute la zone de la fenêtre, ce qui cache Ramsès ». Il fallait analyser et corriger `page/index.html`, `windows/app/main.js` et `preload.js`, en traitant les causes déjà repérées et toute autre cause côté Electron.
+
+**Rien n'a été essayé sur un vrai PC Windows.** Les tests tournent sous Linux (Xvfb, avec et sans compositeur). La cause exacte sur le PC de Lilou n'est donc pas prouvée.
+
+### Les causes signalées, une par une
+
+| Cause signalée | Ce qu'on a trouvé dans la 2.7.1 | Ce que fait la 2.7.2 |
+|---|---|---|
+| Découpé : la page envoie une forme vide, `setShape([])` rend toute la fenêtre noire | **Pas la cause.** `main.js` changeait déjà une liste vide en un seul point, et posait ce point dès la création de la fenêtre. `setShape([])` n'était jamais appelé. | La page part de `formeTxt = null` et lance la découpe après le chat. `main.js` garde le point unique (une région vide n'est pas appliquée par Windows à une fenêtre qui n'a pas encore de région). Test 7. |
+| Thème sombre de Windows : `color-scheme` | **Possible, pas reproduit.** La page déclare `color-scheme: light dark`. Dans un Windows en thème sombre, Chromium peut peindre un fond sombre sous la page. Sous Linux, même forcée en sombre, la bande reste transparente (témoin du test 5). | Par précaution, `html.bureau{color-scheme:normal!important}`. Effet visible : dans un Windows en thème sombre, les bulles de la bande restent claires. Les réglages suivent toujours le thème. |
+| `masqueImage` garde `null` pour toujours | **Confirmé.** Le masque d'une image pas encore décodée restait vide pour toujours. En découpé, Ramsès était alors montré dans tout son rectangle, sur le gris foncé du découpé, tant que ce dessin servait. Pareil pour `alphaDe` (clics sur Ramsès). | Une image n'est mesurée qu'une fois chargée (`complete` et `naturalWidth > 0`). Un masque vide n'est jamais gardé. Test 7. |
+| Fonds « sans couleur » mal reconnus (`rgb(0 0 0 / 0)`) | **Confirmé, risque faible.** Un fond transparent écrit à la mode d'aujourd'hui comptait comme un fond coloré : tout le rectangle de l'élément aurait été montré, en gris foncé. Aucun élément de la page actuelle n'en a. | La règle reconnaît aussi `… / 0)` et `… / 0%)`. Test 0. |
+| `entrerBureau` exige une fenêtre transparente même en découpé ; `attente` peut rester | **À moitié.** `main.js` répondait « transparente » même en découpé : pas d'échec, mais une réponse fausse. En revanche, une erreur pendant la vérification de la place laissait la page cachée (`attente`). | `main.js` répond la vérité (`transparent: false`, `decoupe: true`) et la page l'accepte en découpé. `attente` est retirée quoi qu'il arrive (`finally`). |
+
+### Les autres causes trouvées côté Electron
+
+- **Le contrôle ne tranchait pas.** Sur un portable à deux cartes graphiques, l'image de l'écran peut sortir vide ou noire. Le contrôle disait alors « indécis », et Ramsès restait en mode normal, avec le fond noir. C'est la piste la plus probable pour le PC de Lilou (pas prouvée). Désormais, une question s'affiche, une seule fois : « Voyez-vous un fond noir autour de Ramsès ? ». « Oui » passe au mode suivant et relance. Test 8.
+- **Découpé encore noir : aucun message.** Désormais, un message propose « Copier le diagnostic », à envoyer à Alexis.
+- **Les clics étaient arrêtés au lancement.** La bande arrêtait les clics jusqu'à ce que la page soit prête, et pour toujours si elle ne l'était jamais. Désormais, ils passent au travers dès la création de la fenêtre. Test 5.
+- **Le mode donné au lancement était oublié.** `--affichage=decoupe` ne valait que pour une fois, et ne faisait rien si l'application tournait déjà. Il est maintenant gardé, et passé à l'application ouverte. Test 9.
+- **Nouveau raccourci dans le menu Démarrer : « Chat de bureau (si fond noir) ».** Il lance directement le mode découpé, et ce choix est gardé. Pour revenir : menu de l'icône › Affichage › Automatique.
+- **Après une veille, un verrouillage ou un changement d'écran**, la bande est redessinée (fond remis, découpe reposée). Une fenêtre transparente peut rester noire tant qu'elle ne l'est pas.
+- **Options de la fenêtre** : `thickFrame: false` (ni cadre de redimensionnement, ni ombre, ni animation de Windows), `hasShadow: false`, `frame: false` et `backgroundColor: '#00000000'` écrits noir sur blanc.
+- **Mise à l'échelle 125 % et 150 %.** La forme est envoyée en pixels de la page, qui sont les « pixels logiques » de Windows. Chromium les met lui-même à l'échelle de l'écran. Vérifié dans le code de Chromium, et par le test 6 (sous Linux, pas sous Windows).
+- **Clics en découpé.** `setIgnoreMouseEvents` n'y est pas utilisé, exprès. Sous Windows, il rend la fenêtre « superposée » (`WS_EX_LAYERED`), une cause connue de fenêtre noire quand elle est opaque. En découpé, les clics passent d'eux-mêmes hors de la forme de Ramsès.
+
+### Si le fond noir revient sur le PC de Lilou
+
+1. Répondre « Oui, il y a du noir » à la question, si elle s'affiche.
+2. Sinon, menu de l'icône près de l'horloge › Affichage › « Découpé autour de Ramsès ». Ou lancer « Chat de bureau (si fond noir) » depuis le menu Démarrer.
+3. Si le découpé montre encore du noir : « Copier le diagnostic » (menu Affichage) et l'envoyer à Alexis.
+
+### Tests
+
+`test-affichage.js` passe de 4 à 10 parties :
+
+- 0 : les règles de la page ;
+- 5 : thème sombre, clics ;
+- 6 : découpé à 125 % et 150 % ;
+- 7 : scène vide (Ramsès caché par Alt+Maj+C, donc hors de l'écran), forme pendant le plongeon, masque d'une image pas encore chargée ;
+- 8 : contrôle indécis, question ;
+- 9 : mode gardé, passé à l'application ouverte.
+
+`SECTIONS=5,7 node tests/test-affichage.js` ne lance que ces parties.
 
 ## Version 2.7.1 : dans l'arbre à chat, il saute d'un étage à l'autre
 

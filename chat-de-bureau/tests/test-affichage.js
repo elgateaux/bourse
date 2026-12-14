@@ -6,6 +6,10 @@
 //  - avec un compositeur (xcompmgr), la transparence marche : l'application doit rester en « normal », sans relance.
 // Il vérifie aussi le mode découpé (forme, processeur), « Il y a un fond noir autour de Ramsès », le diagnostic,
 // l'ancien réglage "acceleration": true, et qu'aucune connexion n'est tentée vers Internet (correcteur d'orthographe).
+// 2.7.2 : Windows en thème sombre, le découpé à 125 % et 150 %, la scène vide (Ramsès caché par Alt+Maj+C, donc hors
+// de l'écran), les clics qui passent au travers, le contrôle qui ne peut pas trancher (une question est posée), le
+// mode donné au lancement (gardé, et passé à une application déjà ouverte), et deux règles de la page (fonds
+// transparents écrits à la mode d'aujourd'hui, masque d'une image pas encore chargée).
 // Usage : node tests/test-affichage.js (pas besoin de xvfb-run ; il faut Xvfb, xcompmgr et ImageMagick)
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -16,10 +20,12 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'affichage-'));
 const W = 1600, H = 900, FOND_DECOUPE = [42, 37, 34];
 const pause = ms => new Promise(r => setTimeout(r, ms));
 let echecs = 0;
+// SECTIONS=5,7 node tests/test-affichage.js : seulement ces parties
+const veut = n => !process.env.SECTIONS || process.env.SECTIONS.split(',').includes(String(n));
 const ok = (c, m) => { console.log(c ? 'OK   ' : 'ÉCHEC', m); if (!c) echecs++; };
 
-// un écran virtuel ; renvoie { env, fin }
-async function ecran(compositeur) {
+// un écran virtuel ; renvoie { env, fin }. fond : 'bariole' (par défaut sans compositeur), 'noir', ou rien
+async function ecran(compositeur, fond = compositeur ? '' : 'bariole') {
   // un numéro d'écran libre (pas de verrou), puis on attend que l'écran réponde
   let x = null, num = 0;
   for (num = 140; num < 200 && !x; num++) {
@@ -36,11 +42,11 @@ async function ecran(compositeur) {
   const env = { ...process.env, DISPLAY: ':' + num };
   const autres = [];
   if (compositeur) { autres.push(spawn('xcompmgr', [], { env, stdio: 'ignore' })); await pause(800); }
-  else {
+  if (fond) {
     // un fond d'écran bariolé, pour qu'un fond noir se voie. Une vraie fenêtre qui reste ouverte, sous celle de Ramsès :
     // posé sur la racine (display -window root), il disparaît à la première fenêtre fermée, et le bureau redevient noir
-    const img = path.join(TMP, 'fond.png');
-    if (!fs.existsSync(img)) execFileSync('convert', ['-size', `${W}x${H}`, 'plasma:fractal', '-blur', '0x2', img]);
+    const img = path.join(TMP, fond === 'noir' ? 'noir.png' : 'fond.png');
+    if (!fs.existsSync(img)) execFileSync('convert', ['-size', `${W}x${H}`, ...(fond === 'noir' ? ['xc:black'] : ['plasma:fractal', '-blur', '0x2']), img]);
     autres.push(spawn('display', ['-geometry', `${W}x${H}+0+0`, '-borderwidth', '0', '-immutable', img], { env, stdio: 'ignore' }));
     await pause(2000);
   }
@@ -52,15 +58,41 @@ function pixels(f) { const b = execFileSync('convert', [f, '-depth', '8', 'rgb:-
 // la bande du bas (275 px) : part de noir pur, part de fond d'écran intact, part du gris du mode découpé
 function bande(fichier) {
   const p = pixels(fichier), f = pixels(path.join(TMP, 'fond.png'));
-  let n = 0, noir = 0, fond = 0, gris = 0;
+  let n = 0, noir = 0, fond = 0, gris = 0, sombre = 0;
   for (let y = H - 275; y < H; y += 2) for (let x = 0; x < W; x += 2) {
     const i = (y * W + x) * 3; n++;
     if (p[i] < 10 && p[i + 1] < 10 && p[i + 2] < 10 && !(f[i] < 10 && f[i + 1] < 10 && f[i + 2] < 10)) noir++;
+    // 2.7.2 : « sombre » : le fond #121212 que Chromium peint sous une page en thème sombre n'est pas du noir pur
+    if (Math.max(p[i], p[i + 1], p[i + 2]) < 40 && Math.max(f[i], f[i + 1], f[i + 2]) >= 40) sombre++;
     if (Math.abs(p[i] - f[i]) + Math.abs(p[i + 1] - f[i + 1]) + Math.abs(p[i + 2] - f[i + 2]) < 20) fond++;
     if (p[i] === FOND_DECOUPE[0] && p[i + 1] === FOND_DECOUPE[1] && p[i + 2] === FOND_DECOUPE[2]) gris++;
   }
-  return { noir: noir / n, fond: fond / n, gris: gris * 4 };
+  return { noir: noir / n, fond: fond / n, gris: gris * 4, sombre: sombre / n };
 }
+const pc = v => (v * 100).toFixed(1) + ' %';
+// 2.7.2 : la part de la bande couverte par une forme (réunion des rectangles, sur une grille de 4 px)
+function couverture(forme, b) {
+  const g = 4, cw = Math.ceil(b.width / g), ch = Math.ceil(b.height / g), vu = new Uint8Array(cw * ch);
+  for (const r of forme) for (let y = Math.floor(r.y / g); y < Math.min(ch, Math.ceil((r.y + r.height) / g)); y++)
+    for (let x = Math.floor(r.x / g); x < Math.min(cw, Math.ceil((r.x + r.width) / g)); x++) vu[y * cw + x] = 1;
+  return { union: vu.reduce((t, v) => t + v, 0) / vu.length, plusGrand: Math.max(0, ...forme.map(r => r.width * r.height)) / (b.width * b.height) };
+}
+// 2.7.2 : la couche de Ramsès qui se voit, sa place (px CSS) et sa surface dessinée (pixels assez opaques, en px CSS²)
+const mesureChat = pg => pg.evaluate(() => {
+  const e = [...document.querySelectorAll('#l1,#l2')].filter(i => i.naturalWidth).sort((a, b) => +getComputedStyle(b).opacity - +getComputedStyle(a).opacity)[0];
+  if (!e) return null;
+  const r = e.getBoundingClientRect(), c = document.createElement('canvas'); c.width = e.naturalWidth; c.height = e.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(e, 0, 0); const a = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 128) n++;
+  return { src: e.src.split('/').pop(), r: [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10), surface: n * r.width * r.height / (c.width * c.height) };
+});
+// 2.7.2 : relève les appels à setIgnoreMouseEvents de la fenêtre du chat ([ignorer, forward])
+const espionClics = app => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows()[0], o = w.setIgnoreMouseEvents.bind(w);
+  global.__clics = []; w.setIgnoreMouseEvents = (a, b) => { global.__clics.push([!!a, !!(b && b.forward)]); return o(a, b); };
+});
+const clics = app => app.evaluate(() => global.__clics.splice(0));
+const raccourci = app => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('raccourci', 'Alt+Shift+C'));
 const conf = ud => { try { return JSON.parse(fs.readFileSync(path.join(ud, 'fenetre.json'), 'utf8')); } catch (e) { return {}; } };
 // les instances relancées par l'application elle-même (app.relaunch) ne sont pas suivies par Playwright
 const tuer = ud => { try { execFileSync('pkill', ['-f', '--', `user-data-dir=${ud}`]); } catch (e) {} };
@@ -73,8 +105,19 @@ async function bureau(app) {
 }
 
 (async () => {
+  // 0. 2.7.2 : règles de la page, lues dans son code. Un fond « sans couleur » écrit à la mode d'aujourd'hui
+  // (rgb(0 0 0 / 0)) ne doit pas compter comme un rectangle à montrer en découpé
+  if (veut(0)) {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'page', 'index.html'), 'utf8');
+    const m = src.match(/const SANS_FOND = (\/.+\/);\n/), re = m && eval(m[1]);
+    const sans = ['transparent', 'rgba(0, 0, 0, 0)', 'rgba(255, 255, 255, 0.00)', 'rgb(0 0 0 / 0)', 'rgb(12 34 56 / 0%)', 'color(srgb 1 1 1 / 0)', 'oklch(0.5 0.1 30 / 0)'];
+    const avec = ['rgb(0, 0, 0)', 'rgba(0, 0, 0, 0.5)', 'rgba(0, 0, 0, 0.05)', 'rgb(0 0 0 / 0.4)', 'rgb(0 0 0 / 40%)', '#000', 'oklch(0.5 0.1 30)'];
+    ok(re && sans.every(c => re.test(c)) && avec.every(c => !re.test(c)), `0. fonds sans couleur reconnus (${sans.filter(c => re && re.test(c)).length}/${sans.length}), fonds colorés gardés (${avec.filter(c => re && !re.test(c)).length}/${avec.length})`);
+    ok(/html\.bureau\{color-scheme:normal!important\}/.test(src), '0. la bande ignore le thème sombre de Windows (color-scheme: normal)');
+    ok(!/setShape\(\[\]\)/.test(src) && /formeTxt = null/.test(src), '0. la page n\'envoie jamais une forme vide d\'office (formeTxt = null au départ)');
+  }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
-  {
+  if (veut(1)) {
     const E = await ecran(false), ud = path.join(TMP, 'ud1');
     // lancée comme par un double-clic, sans Playwright : une instance relancée par Playwright attendrait qu'il s'y
     // reconnecte, et l'enchaînement s'arrêterait là
@@ -96,7 +139,7 @@ async function bureau(app) {
     E.fin();
   }
   // 2. Avec compositeur (transparence qui marche) : on reste en normal
-  {
+  if (veut(2)) {
     const E = await ecran(true), ud = path.join(TMP, 'ud2');
     const app = await lancer(E.env, ud);
     await bureau(app); await pause(6000);
@@ -112,7 +155,7 @@ async function bureau(app) {
     E.fin();
   }
   // 3. Mode découpé donné au lancement : forme, ramassage des clics, processeur ; puis « Il y a un fond noir »
-  {
+  if (veut(3)) {
     const E = await ecran(false), ud = path.join(TMP, 'ud3');
     const app = await lancer(E.env, ud, ['--affichage=decoupe']);
     const err = []; const pg = await bureau(app); pg.on('pageerror', e => err.push(e.message));
@@ -143,7 +186,7 @@ async function bureau(app) {
     E.fin();
   }
   // 4. Ancien réglage "acceleration": true : il vaut le choix « carte », sans contrôle qui relance
-  {
+  if (veut(4)) {
     const E = await ecran(false), ud = path.join(TMP, 'ud4');
     fs.mkdirSync(ud, { recursive: true }); fs.writeFileSync(path.join(ud, 'fenetre.json'), JSON.stringify({ acceleration: true }));
     const app = await lancer(E.env, ud, ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
@@ -151,6 +194,172 @@ async function bureau(app) {
     const r = await app.evaluate(({ app }) => ({ choix: app.chatDeBureau.choix, mode: app.chatDeBureau.mode }));
     ok(r.choix === 'carte' && r.mode === 'carte' && app.process().exitCode === null, `4. "acceleration": true → choix ${r.choix}, mode ${r.mode}, pas de relance`);
     await app.close(); tuer(ud);
+    E.fin();
+  }
+  // 5. 2.7.2 : Windows en thème sombre, mode normal (la transparence marche) : la bande reste transparente ; les clics
+  // passent au travers partout, sauf sur Ramsès ; caché par Alt+Maj+C, plus rien ne les arrête
+  if (veut(5)) {
+    const E = await ecran(true, 'bariole'), ud = path.join(TMP, 'ud5');
+    const app = await lancer(E.env, ud, ['--affichage=normal']);
+    const pg = await bureau(app); await pause(4000);
+    await pg.emulateMedia({ colorScheme: 'dark' });
+    await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await pause(1500);
+    const cs = await pg.evaluate(() => ({ sombre: matchMedia('(prefers-color-scheme: dark)').matches, cs: getComputedStyle(document.documentElement).colorScheme }));
+    ok(cs.sombre && cs.cs === 'normal', `5. thème sombre demandé (${cs.sombre}), la bande reste en color-scheme « ${cs.cs} »`);
+    const b = bande(photo(E.env, 'sombre.png'));
+    ok(b.fond > .85 && b.sombre < .02 && b.noir < .02, `5. thème sombre : ${pc(b.fond)} de fond d'écran, ${pc(b.sombre)} de sombre, ${pc(b.noir)} de noir`);
+    // témoin : la même page forcée en sombre (ce que faisait la 2.7.1 dans un Windows en thème sombre)
+    await pg.evaluate(() => document.documentElement.style.setProperty('color-scheme', 'dark', 'important'));
+    await pause(1500);
+    const t = bande(photo(E.env, 'temoin.png'));
+    console.log(`     témoin, page forcée en sombre : ${pc(t.fond)} de fond d'écran, ${pc(t.sombre)} de sombre ${t.fond < .5 ? '(un fond sombre cache le bureau : cause reproduite ici)' : '(pas de fond sombre ici : cause non reproduite sous Linux)'}`);
+    await pg.evaluate(() => document.documentElement.style.removeProperty('color-scheme'));
+    // les clics : une fenêtre transparente les laisse passer (forward : la page suit encore le pointeur)
+    await espionClics(app);
+    const c = await mesureChat(pg);
+    await pg.mouse.move(c.r[0] + c.r[2] / 2, c.r[1] + c.r[3] * .6); await pause(300);
+    await pg.mouse.move(c.r[0] > 400 ? 100 : 1200, 120); await pause(300);
+    const sur = await clics(app);
+    ok(JSON.stringify(sur) === '[[false,false],[true,true]]', `5. clics : arrêtés sur Ramsès, passés au travers à côté (${JSON.stringify(sur)})`);
+    await raccourci(app); await pause(3500);
+    await pg.mouse.move(c.r[0] + c.r[2] / 2, c.r[1] + c.r[3] * .6); await pause(300);
+    const cache = await clics(app);
+    ok(cache.length >= 1 && cache.every(([a, f]) => a && !f), `5. Ramsès caché (Alt+Maj+C) : tous les clics passent (${JSON.stringify(cache)})`);
+    await raccourci(app); await pause(3500);
+    const revu = await clics(app);
+    ok(revu.length && revu[revu.length - 1].join() === 'true,true', `5. Ramsès revenu : clics au travers, pointeur suivi (${JSON.stringify(revu)})`);
+    await app.close(); tuer(ud);
+    E.fin();
+  }
+  // 6. 2.7.2 : découpé à 125 % et 150 % (mise à l'échelle de Windows) : Ramsès est montré en entier, rien d'autre
+  for (const dsf of [1.25, 1.5]) {
+    if (!veut(6)) break;
+    const E = await ecran(false), ud = path.join(TMP, 'ud6-' + dsf);
+    const app = await lancer(E.env, ud, ['--affichage=decoupe', `--force-device-scale-factor=${dsf}`]);
+    const err = []; const pg = await bureau(app); pg.on('pageerror', e => err.push(e.message));
+    await pause(5000);
+    // une image prise pendant que Ramsès ne bouge pas (même dessin, même place avant et après)
+    let m = null, f = null, forme = null;
+    for (let essai = 0; essai < 6 && !m; essai++) {
+      const a1 = await mesureChat(pg), f1 = await app.evaluate(({ app }) => app.chatDeBureau.forme());
+      await pause(400); f = photo(E.env, `dpi-${dsf}.png`); await pause(100);
+      const a2 = await mesureChat(pg), f2 = await app.evaluate(({ app }) => app.chatDeBureau.forme());
+      // (il respire : sa place bouge d'un pixel ou deux ; la forme montrée pendant l'image est l'une des deux)
+      if (a1 && a2 && a1.src === a2.src && a1.r.every((v, i) => Math.abs(v - a2.r[i]) <= 2)) { m = a1; forme = f1.concat(f2); }
+      else { if (process.env.DEBUG) console.log('     ', JSON.stringify(a1), JSON.stringify(a2), f1.length, f2.length); await pause(1500); }
+    }
+    const info = await app.evaluate(({ BrowserWindow, screen }) => ({ b: BrowserWindow.getAllWindows()[0].getBounds(), s: screen.getPrimaryDisplay().scaleFactor }));
+    ok(m && Math.abs(info.s - dsf) < .01, `6. ${dsf * 100} % : échelle de l'écran ${info.s}, Ramsès immobile le temps de l'image (${m ? m.src : 'jamais'})`);
+    if (m) {
+      const p = pixels(f), fd = pixels(path.join(TMP, 'fond.png'));
+      const ecartFond = i => Math.abs(p[i] - fd[i]) + Math.abs(p[i + 1] - fd[i + 1]) + Math.abs(p[i + 2] - fd[i + 2]);
+      // dans la place de Ramsès (px de l'écran) : ce qui n'est plus le fond d'écran, rapporté à sa surface dessinée
+      const X = v => Math.round((info.b.x + v) * dsf), Y = v => Math.round((info.b.y + v) * dsf);
+      let vu = 0;
+      for (let y = Y(m.r[1]); y < Y(m.r[1] + m.r[3]) && y < H; y++) for (let x = X(m.r[0]); x < X(m.r[0] + m.r[2]) && x < W; x++) if (x >= 0 && ecartFond((y * W + x) * 3) > 40) vu++;
+      const part = vu / (m.surface * dsf * dsf);
+      ok(part > .8 && part < 1.6, `6. ${dsf * 100} % : Ramsès montré en entier (${Math.round(vu)} px vus pour ${Math.round(m.surface * dsf * dsf)} px dessinés, ${pc(part)})`);
+      // hors de la forme (agrandie de 2 px) : le fond d'écran, sans noir ni gris du découpé
+      const dedans = (x, y) => forme.some(r => x >= X(r.x) - 2 && x < X(r.x + r.width) + 2 && y >= Y(r.y) - 2 && y < Y(r.y + r.height) + 2);
+      let n = 0, fond = 0, gris = 0;
+      for (let y = Y(0); y < Math.min(H, Y(info.b.height)); y += 2) for (let x = X(0); x < Math.min(W, X(info.b.width)); x += 2) {
+        if (dedans(x, y)) continue;
+        const i = (y * W + x) * 3; n++;
+        if (ecartFond(i) < 20) { fond++; continue; }   // (le fond d'écran bariolé a lui-même quelques points de ce gris)
+        if (Math.abs(p[i] - FOND_DECOUPE[0]) + Math.abs(p[i + 1] - FOND_DECOUPE[1]) + Math.abs(p[i + 2] - FOND_DECOUPE[2]) < 6) gris++;
+      }
+      ok(fond / n > .99 && gris < 20, `6. ${dsf * 100} % : hors de Ramsès, ${pc(fond / n)} de fond d'écran, ${gris} points du gris du découpé`);
+    }
+    ok(err.length === 0, `6. ${dsf * 100} % : aucune erreur de page ${JSON.stringify(err)}`);
+    await app.close(); tuer(ud);
+    E.fin();
+  }
+  // 7. 2.7.2 : découpé, scène vide : Ramsès plonge derrière la barre des tâches (Alt+Maj+C), donc hors de l'écran.
+  // La forme ne devient jamais un grand rectangle, puis se réduit à un point : la bande montre le bureau, sans noir
+  if (veut(7)) {
+    const E = await ecran(false), ud = path.join(TMP, 'ud7');
+    const app = await lancer(E.env, ud, ['--affichage=decoupe']);
+    const err = []; const pg = await bureau(app); pg.on('pageerror', e => err.push(e.message));
+    await pause(4000);
+    // le masque d'une image pas encore chargée n'est pas retenu vide : une fois chargée, elle a le sien
+    const mq = await pg.evaluate(async () => {
+      const im = new Image(); im.src = document.querySelector('#l1').src.replace(/(\?.*)?$/, '?essai=' + Date.now());
+      const avant = masqueImage(im);
+      await im.decode().catch(() => {});
+      const apres = masqueImage(im);
+      return { avant: String(avant), apres: !!apres };
+    });
+    ok(mq.avant === 'undefined' && mq.apres, `7. masque d'une image pas encore chargée : ${mq.avant}, puis ${mq.apres ? 'calculé' : 'toujours vide'} une fois chargée`);
+    const b0 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    await raccourci(app);
+    let pire = { union: 0, plusGrand: 0 };
+    for (const t0 = Date.now(); Date.now() - t0 < 6000;) {
+      const c = couverture(await app.evaluate(({ app }) => app.chatDeBureau.forme()), b0);
+      pire = { union: Math.max(pire.union, c.union), plusGrand: Math.max(pire.plusGrand, c.plusGrand) };
+      await pause(60);
+    }
+    ok(pire.plusGrand < .1 && pire.union < .3, `7. pendant le plongeon : plus grand morceau ${pc(pire.plusGrand)} de la bande, forme ${pc(pire.union)} au plus`);
+    const f = await app.evaluate(({ app }) => app.chatDeBureau.forme());
+    ok(f.length === 1 && f[0].width === 1 && f[0].height === 1, `7. Ramsès caché : la forme est un seul point (${JSON.stringify(f)})`);
+    await pause(500);
+    const b = bande(photo(E.env, 'vide.png'));
+    ok(b.noir < .002 && b.fond > .99 && b.gris < 50, `7. scène vide : ${pc(b.fond)} de fond d'écran, ${pc(b.noir)} de noir, ${b.gris} px de gris`);
+    // relancer la découpe à vide ne change rien (la page ne renvoie pas une forme vide)
+    await raccourci(app); await pause(4000);
+    const f2 = await app.evaluate(({ app }) => app.chatDeBureau.forme());
+    const b2 = bande(photo(E.env, 'revenu.png'));
+    ok(f2.length > 10 && b2.fond < .995 && b2.noir < .02, `7. Ramsès revenu : forme en ${f2.length} rectangles, ${pc(1 - b2.fond)} de la bande dessinée`);
+    ok(err.length === 0, '7. aucune erreur de page ' + JSON.stringify(err));
+    await app.close(); tuer(ud);
+    E.fin();
+  }
+  // 8. 2.7.2 : le contrôle ne peut pas trancher (bureau tout noir derrière la bande, comme une image de l'écran ratée
+  // sur un PC à deux cartes graphiques) : une question, une seule fois ; « Oui » passe au mode suivant
+  for (const rep of [1, 0]) {
+    if (!veut(8)) break;
+    const E = await ecran(true, 'noir'), ud = path.join(TMP, 'ud8-' + rep);
+    const app = await lancer(E.env, ud, rep === 0 ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []);
+    const pr = app.process(), fini = new Promise(r => pr.once('exit', () => r(true)));
+    await app.evaluate(({ dialog }, rep) => { global.__q = []; dialog.showMessageBox = async o => { global.__q.push(o.message); return { response: rep }; }; }, rep);
+    if (rep === 1) {
+      await bureau(app); await pause(6000);
+      const q = await app.evaluate(() => global.__q), a = conf(ud).affichage || {};
+      ok(q.length === 1 && /fond noir autour de Ramsès/.test(q[0]) && a.essais && a.essais.normal === "ok (vu à l'écran)" && a.mode === 'normal',
+        `8. contrôle indécis : question posée (${q.length}), « Non » → mode ${a.mode}, essais ${JSON.stringify(a.essais)}, raison « ${a.controle && a.controle.raison} »`);
+      await app.evaluate(({ app }) => app.chatDeBureau.recontroler());
+      const q2 = await app.evaluate(() => global.__q);
+      ok(q2.length === 1, `8. contrôle refait : pas de deuxième question (${q2.length})`);
+      await app.close();
+    } else {
+      const sorti = await Promise.race([fini, pause(30000).then(() => false)]);
+      const a = conf(ud).affichage || {};
+      ok(sorti && a.choix === 'auto' && a.mode === 'carte' && a.essais && a.essais.normal === "noir (vu à l'écran)", `8. « Oui, il y a du noir » → relance en mode ${a.mode} (choix ${a.choix}, essais ${JSON.stringify(a.essais)})`);
+    }
+    await pause(1500); tuer(ud);
+    E.fin();
+  }
+  // 9. 2.7.2 : un mode donné au lancement (raccourci « si fond noir ») est gardé ; donné à une application déjà
+  // ouverte, elle y passe
+  if (veut(9)) {
+    const E = await ecran(true, 'bariole'), ud = path.join(TMP, 'ud9');
+    let app = await lancer(E.env, ud, ['--affichage=decoupe']);
+    await bureau(app); await pause(2000);
+    const a1 = conf(ud).affichage || {};
+    ok(a1.choix === 'decoupe' && a1.mode === 'decoupe', `9. --affichage=decoupe retenu : choix ${a1.choix}, mode ${a1.mode}`);
+    await app.close(); tuer(ud); await pause(1000);
+    app = await lancer(E.env, ud);
+    await bureau(app); await pause(2000);
+    const r = await app.evaluate(({ app }) => ({ mode: app.chatDeBureau.mode, choix: app.chatDeBureau.choix }));
+    ok(r.mode === 'decoupe' && r.choix === 'decoupe', `9. relancée sans rien : toujours en découpé (${r.mode})`);
+    const pr = app.process(), fini = new Promise(res => pr.once('exit', () => res(true)));
+    spawn(EXE, [APP, `--user-data-dir=${ud}`, '--no-sandbox', '--affichage=auto'], { env: E.env, stdio: 'ignore' });
+    const sorti = await Promise.race([fini, pause(20000).then(() => false)]);
+    const a2 = conf(ud).affichage || {};
+    ok(sorti && a2.choix === 'auto', `9. --affichage=auto donné à l'application ouverte : elle se relance, choix ${a2.choix}`);
+    const a3 = await attendre(() => { const a = conf(ud).affichage || {}; return a.controle ? a : null; }, 30000);
+    ok(a3 && a3.mode === 'normal' && a3.controle.verdict === 'ok', `9. puis Automatique : mode ${a3 && a3.mode}, contrôle ${a3 && a3.controle.verdict}`);
+    await pause(1000); tuer(ud);
     E.fin();
   }
   fs.rmSync(TMP, { recursive: true, force: true });

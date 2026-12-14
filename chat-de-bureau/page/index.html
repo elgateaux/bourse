@@ -127,6 +127,9 @@ span.neuf{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999
 .note{margin:16px 0 0;max-width:80ch;color:var(--encre2);font-size:15px}
 kbd{padding:1px 6px;border:1px solid var(--trait);border-bottom-width:2px;border-radius:5px;font:700 14px Nunito,sans-serif;white-space:nowrap}
 html.bureau,html.bureau body{background:transparent!important;overflow:hidden}
+/* 2.7.2 : sur le bureau, pas de thème sombre pour la page : un fond de page « sombre » ne doit jamais pouvoir être peint
+   sous Ramsès (thème sombre de Windows). Les bulles gardent leurs couleurs claires. */
+html.bureau{color-scheme:normal!important}
 html.bureau .vitrine{display:none!important}
 html.bureau .band{padding:0;background:none}
 html.bureau #apercu{position:fixed;inset:0;height:auto;border-radius:0;background:none}
@@ -4484,11 +4487,15 @@ if (document.fonts) document.fonts.ready.then(() => { coeurSrc = ''; majAlbum();
 /* ---------- Pointeur ---------- */
 const PRENANT = new Set(['papier', 'sourisJouet', 'plume', 'carton', 'oiseau', 'souris', 'coeur', 'pause', 'pauseFin', 'jouet', 'papillon', 'laser', 'folie', 'fixer', 'chasse', 'patte', 'cadeau', 'lettre', 'trouvaille', 'stylo', 'soleil', 'poisson', 'de', 'arbre', 'haltere', 'fusee', 'phrase', 'apporter', 'lancer']);   // le pointeur ne les interrompt pas
 const ALPHA = new Map();
+// 2.7.2 : lue seulement sur une image entièrement chargée, et gardée seulement si la lecture a réussi (avant, une image
+// lue en cours de chargement ou une lecture refusée restaient en mémoire pour toujours, fausses)
+const imagePrete = im => !!(im && im.complete && im.naturalWidth > 0 && im.naturalHeight > 0);
 function alphaDe(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
+  if (!imagePrete(im)) return null;
   let a = null;
   try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); a = g.getImageData(0, 0, c.width, c.height).data; } catch (e) { a = null; }
-  ALPHA.set(im.src, a);
+  if (a) ALPHA.set(im.src, a);
   return a;
 }
 function touche(cx, cy) {
@@ -4522,6 +4529,7 @@ const DECOUPE = /[?&]decoupe=1/.test(location.search);
 const MASQUES = new Map();
 function lireAlpha(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
+  if (!imagePrete(im)) return null;
   try {
     const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -4549,10 +4557,15 @@ function masqueDe(a, nw, nh) {
   }
   return m;
 }
+// 2.7.2 : undefined tant que l'image se charge (rien n'est peint, rien n'est découpé) ; null si elle est illisible
+// (son rectangle sert alors, et on réessaiera) ; le masque n'est gardé que s'il a pu être lu
 function masqueImage(im) {
   const k = im.currentSrc || im.src;
-  if (!MASQUES.has(k)) MASQUES.set(k, masqueDe(lireAlpha(im), im.naturalWidth, im.naturalHeight));
-  return MASQUES.get(k);
+  if (MASQUES.has(k)) return MASQUES.get(k);
+  if (!imagePrete(im)) return undefined;
+  const m = masqueDe(lireAlpha(im), im.naturalWidth, im.naturalHeight);
+  if (m) MASQUES.set(k, m);
+  return m;
 }
 // un dessin qui change (le cœur du triple-clic) : son masque est relu toutes les 250 ms
 const MASQUES_CANVAS = new WeakMap();
@@ -4584,9 +4597,13 @@ function lineaire(el) {
   }
   return L;
 }
-const SANS_FOND = /^(transparent|rgba\(\d+, \d+, \d+, 0\))$/;
+// 2.7.2 : une couleur entièrement transparente, quelle que soit son écriture : transparent, rgba(0, 0, 0, 0),
+// rgb(0 0 0 / 0), color(srgb 0 0 0 / 0), oklab(0 0 0 / 0)… (avant, seules les deux premières étaient reconnues ; une
+// autre écriture faisait entrer tout le rectangle de l'élément dans la forme, peint du fond sombre de la fenêtre)
+const SANS_FOND = /^transparent$|^rgba\([^)]*,\s*0(\.0+)?\)$|\/\s*0(\.0+)?%?\s*\)$/;
+const sansFond = c => !c || SANS_FOND.test(String(c).trim());
 function peint(n, cs) {
-  if (cs.backgroundImage !== 'none' || !SANS_FOND.test(cs.backgroundColor) || cs.boxShadow !== 'none') return true;
+  if (cs.backgroundImage !== 'none' || !sansFond(cs.backgroundColor) || cs.boxShadow !== 'none') return true;
   if (cs.borderStyle !== 'none' && (parseFloat(cs.borderTopWidth) || parseFloat(cs.borderLeftWidth))) return true;
   for (const t of n.childNodes) if (t.nodeType === 3 && t.data.trim()) return true;
   return false;
@@ -4617,7 +4634,7 @@ function formes() {
   };
   const visiter = (n, mv) => {
     if (n.hidden || !n.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
-    if (n.tagName === 'IMG') { if (n.getAttribute('src') && n.naturalWidth) dessin(n, masqueImage(n), n.naturalWidth, n.naturalHeight, mv); return; }
+    if (n.tagName === 'IMG') { if (n.getAttribute('src') && imagePrete(n)) { const m = masqueImage(n); if (m !== undefined) dessin(n, m, n.naturalWidth, n.naturalHeight, mv); } return; }
     if (n.tagName === 'CANVAS') { if (n.width && n.height) dessin(n, masqueCanvas(n), n.width, n.height, mv); return; }
     const cs = getComputedStyle(n), pseudo = aPseudo(n);
     if (peint(n, cs) || pseudo) { const r = n.getBoundingClientRect(); boite(r.left, r.top, r.right, r.bottom, mv, pseudo ? 12 : cs.boxShadow !== 'none' ? 8 : 2); }
@@ -4633,7 +4650,8 @@ function formes() {
   return out;
 }
 const DEPL = new WeakMap();
-let formeAvant = [], formeTxt = '', formeT = 0;
+// 2.7.2 : formeTxt part de null : la toute première forme est envoyée, même vide (main.js en fait alors un seul point)
+let formeAvant = [], formeTxt = null, formeT = 0;
 function boucleDecoupe(t) {
   requestAnimationFrame(boucleDecoupe);
   if (t - formeT < 50) return;
@@ -4644,7 +4662,9 @@ function boucleDecoupe(t) {
   formeAvant = f;
   if (txt === formeTxt) return;
   formeTxt = txt;
-  D.window.setShape(env).catch(() => {});
+  // vide (Ramsès caché, hors de l'écran, entre deux tenues) : main.js ne passe jamais une liste vide à Electron, qui
+  // rendrait toute la fenêtre ; il garde un seul point
+  D.window.setShape(env).catch(() => { formeTxt = null; });
 }
 function demarrerDecoupe() {
   if (!DECOUPE || !D || !D.window.setShape) return;
@@ -5182,9 +5202,11 @@ function majTray() {
   if (!bureau || !trayOk) return;
   D.tray.set({ icon: iconeTray, iconIsTemplate: false, title: 'Chat de bureau', toolTip: cache ? 'Caché derrière la barre des tâches' : infobulle(), menu: modele(true) }).catch(() => { trayOk = false; });
 }
+// 2.7.2 : en mode découpé, la fenêtre n'est pas transparente (elle est opaque et découpée) : c'est normal
+const transparenteOk = a => !!(a && (a.transparent === true || (DECOUPE && a.decoupe === true)));
 async function entrerBureau(ps) {
   const o = await D.window.getOptions().catch(() => null);
-  const pret = o && o.applied && o.applied.frame === false && o.applied.transparent === true && o.applied.alwaysOnTop === true;
+  const pret = o && o.applied && o.applied.frame === false && transparenteOk(o.applied) && o.applied.alwaysOnTop === true;
   if (!pret) {
     const res = await D.window.setOptions(OPTS).catch(() => null);
     if (!res) return modeFenetre(ps, "Windows a refusé la fenêtre transparente. Réessayez, ou rouvrez l'application.");
@@ -5192,16 +5214,19 @@ async function entrerBureau(ps) {
     if (res.applied === 'next_open') return modeFenetre(ps, "Presque prêt : fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
     // 2.2.1 : « appliquées », dit la réponse : on vérifie que la fenêtre les a vraiment (getOptions().applied)
     const o2 = await D.window.getOptions().catch(() => null);
-    if (!(o2 && o2.applied && o2.applied.frame === false && o2.applied.transparent === true)) return modeFenetre(ps, "La fenêtre transparente n'a pas pu être mise en place. Fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
+    if (!(o2 && o2.applied && o2.applied.frame === false && transparenteOk(o2.applied))) return modeFenetre(ps, "La fenêtre transparente n'a pas pu être mise en place. Fermez l'application (icône près de l'horloge, « Exit ») puis rouvrez-la.");
   }
   bureau = true;
   // 2.2.1 : la page reste cachée (attente) tant que la fenêtre n'est pas à sa place : jamais de carré noir avec Ramsès dedans
   html.classList.add('bureau', 'attente'); revoile();
-  if (!await verifierPlace()) return echecPlace(ps);
-  html.classList.remove('attente'); revoile();
+  // 2.7.2 : quoi qu'il arrive (erreur comprise), la page ne reste jamais cachée : sinon Ramsès ne revenait plus
+  let place = false;
+  try { place = await verifierPlace(); }
+  catch (e) { erreurPlace = erreurPlace || String(e && e.message || e).slice(0, 80); }
+  finally { html.classList.remove('attente'); revoile(); }
+  if (!place) return echecPlace(ps);
   if (demarre) { geo(); x = clampX(homeX()); placer(); }
   setIgnore('forward');
-  demarrerDecoupe();
   document.addEventListener('mousemove', e => curseur(e.clientX, e.clientY));
   html.addEventListener('mouseleave', () => { if (!drag && !jeuSouris.tenue && menuEl.hidden) setIgnore('forward'); });
   const sonder = async () => {
@@ -5213,10 +5238,13 @@ async function entrerBureau(ps) {
   trayOk = ps['menu-bar'] === 'granted';
   if (ps.shortcuts === 'granted') D.globalShortcut.register('Alt+Shift+C', basculer).catch(() => {});
   demarrerChat();
+  demarrerDecoupe();   // 2.7.2 : après le chat, pour que la première forme envoyée le contienne déjà
   majTray();
 }
 function modeFenetre(ps, msg) {
   html.classList.remove('attente', 'bureau'); revoile();
+  // 2.7.2 : main.js laisse passer les clics dès sa création ; ici la fenêtre montre un message et son bouton
+  if (D && D.window && !APERCU) { ign = 'non'; D.window.setIgnoreMouseEvents(false).catch(() => {}); }
   const cfg = $('#config'), txt = $('#configTxt'), bt = $('#activer');
   cfg.hidden = false;
   $('#installer').innerHTML = '<p>Vous êtes dans l\'application installée.</p>';
