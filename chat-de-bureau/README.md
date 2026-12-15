@@ -3,8 +3,56 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.2 du 14 décembre 2026 (2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.3 du 15 décembre 2026 (2.7.2, 2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7.3 : plus de résidu gris ou noir en mode découpé
+
+Le 15 décembre 2026. Demande : après la 2.7.2, corriger les derniers points de `page/index.html` et de `windows/app/main.js`, pour éviter tout résidu de fond noir sur le PC de Lilou. Puis tester les changements de hauteur, les déplacements rapides et le masquage (Alt+Maj+C) en mode découpé, à 125 % et 150 %, et reconstruire l'installeur.
+
+**Rien n'a été essayé sur un vrai PC Windows.** Les tests tournent sous Linux (Xvfb), avec la mise à l'échelle forcée à 125 % et 150 %.
+
+### Les points demandés
+
+| Point | Ce qu'on a trouvé dans la 2.7.2 | Ce que fait la 2.7.3 |
+|---|---|---|
+| Flash à l'agrandissement (arbre à chat, Ramsès porté, rappel de pause) | **Confirmé.** La forme d'avant partait avec la nouvelle, dans l'ancien repère. Quand la bande grandit vers le haut, tout descend : l'ancienne forme montrait du gris foncé là où Ramsès n'était plus. | La page note sa taille (`derniereTaille`). Au premier cycle à une nouvelle taille : forme d'avant oubliée, pas d'élargissement, envoi tout de suite. `main.js` réduit la forme à un point juste avant de changer la taille, et laisse de côté une forme calculée pour l'ancienne taille (la page envoie sa taille avec la forme). Si rien n'arrive en 400 ms, l'ancienne forme revient, descendue d'autant. |
+| Bordures sombres autour des bulles et des lettres | **Confirmé.** Leurs ombres (`box-shadow`) étaient peintes sur le gris opaque de la fenêtre. | En découpé, plus d'ombre externe sur les bulles, lettres, annonces, menu, laser et flocons. Les stickers par terre gardent leur liseré blanc, sans ombre. La bordure nette reste. |
+| Marge `p` de 2 à 12 px | **Confirmé.** Toute la boîte était élargie de 2, 8 ou 12 px, pointe des bulles comprise. | Plus de marge fixe. Chaque élément est découpé au plus près : coins arrondis ligne par ligne, anneaux creux, ombres et filtres au pixel près, pointe des bulles (`::after`) par son vrai contour, texte sans fond par la forme de ses lettres. |
+| Élargissement `mv` jusqu'à 60 px | **Confirmé.** | Plafonné à 16 px (`MV_MAX`). Au-delà, le bout du nez est rogné un instant plutôt qu'une traînée grise ne le précède. |
+| Mise à l'échelle 125 % et 150 % | **Pas de double mise à l'échelle.** La page n'utilise jamais `devicePixelRatio` pour la forme. Chromium multiplie les rectangles une seule fois. | Contrôlé à chaque version par le test (section 10) : `innerWidth` et `innerHeight` (× zoom) valent la taille de la fenêtre en pixels logiques. |
+| Scène vide | Un seul point, d'un pixel. | En plus, la fenêtre devient invisible (`setOpacity(0)`). Dès qu'une vraie forme arrive, elle est posée, puis la fenêtre redevient visible (`setOpacity(1)`). |
+| Menu de repli près de l'horloge | Les modes s'appelaient « Normal », « Avec la carte graphique », « Découpé autour de Ramsès ». | Menu de l'icône › Affichage : « Affichage transparent, avec accélération GPU », « Affichage découpé autour de Ramsès (sans transparence) », « Sans accélération GPU (transparent, le réglage de départ) ». Le choix est gardé dans `fenetre.json`, puis l'application se relance proprement. |
+
+### Trouvé en testant
+
+- **Une bulle restait grise un instant après sa disparition.** La forme d'avant gardait son rectangle un cycle de plus. Désormais, la forme d'avant n'est gardée que pour les morceaux encore là. Quand un morceau entre dans la scène ou en sort, la forme part sans attendre.
+- **Un liseré gris entourait l'arbre à chat.** Deux causes : des bandes de 4 px de haut (1/80 de l'image), et un arrondi toujours vers l'extérieur, au pixel entier. Désormais, les dessins sont lus par bandes d'environ 1 px affiché. Un pixel du bord n'entre dans la forme que si le dessin le couvre à plus de 30 %.
+- **Ramsès porté (penché)** : ses rectangles, tournés, devenaient des rectangles plus grands, aux coins gris. Le dessin tourné est maintenant relu tel qu'il est affiché.
+- **Ce qui s'efface** (poussière, « z ») sort de la forme sous 40 % d'opacité : à moitié transparent, il ferait une tache sombre sur le gris.
+- **Trop de rectangles.** Avec des bandes de 1 px, l'arbre à chat et Ramsès donnaient jusqu'à 916 rectangles à 150 % (786 désormais). `main.js` n'en prenait que 1 500, et la forme d'avant les doublait. La forme d'avant n'est plus ajoutée pour un morceau immobile, et la limite passe à 4 000 (`main.js`, `preload.js`).
+
+### Mesures (Linux, Xvfb)
+
+(Suite complète en cours ; les mesures arrivent avec le commit de l'installeur.)
+
+### Ce qui n'a pas été vérifié
+
+- Tout, sur un vrai PC Windows.
+- **`setOpacity` sous Windows.** Electron rend alors la fenêtre « superposée » (`WS_EX_LAYERED`), pour toujours. C'est le style de fenêtre que la 2.7.2 évitait pour les clics. Différence, d'après le code d'Electron qui a ajouté `setOpacity` (2017, demande n° 10667 ; pas relu pour Electron 45) : `setOpacity` règle aussi l'opacité de la fenêtre (`SetLayeredWindowAttributes`), ce que `setIgnoreMouseEvents` ne fait pas. Si le découpé montre du noir seulement après que Ramsès a été caché une fois (Alt+Maj+C), c'est la piste à suivre.
+- Le liseré restant : la forme est faite de pixels entiers de la page, que Windows agrandit de 25 ou 50 %. Il reste moins d'un pixel d'écran de gris en moyenne au bord des dessins, et jusqu'à 16 px devant Ramsès quand il court.
+
+### Tests
+
+`test-affichage.js` gagne la section 10, lancée à 100 %, 125 % et 150 % (`DSF=1.25,1.5` pour en choisir) :
+
+- a : la page et la fenêtre ont la même taille en pixels logiques ;
+- b : Alt+Maj+C : opacité 0, un seul point ; au retour, la forme d'abord, puis l'opacité 1 ;
+- c : arbre à chat, fin de l'arbre, Ramsès porté puis lâché, rappel de pause, « Pas maintenant » : un point avant le changement de taille, la première forme en moins de 300 ms, aucune forme de l'ancien repère, et au plus 8 % de gris pour ce qui est dessiné ;
+- d : Ramsès porté vite d'un bout à l'autre de l'écran : élargissement plafonné à 16 px ;
+- e : une bulle : dans la forme, pointe comprise, ni coins ni marge autour.
+
+`GARDER=<dossier>` y copie les photos de l'écran, avec trois photos de plus après chaque changement de taille. La section 2 vérifie aussi les nouveaux libellés du menu, et que « Affichage découpé… » est gardé et relance l'application.
 
 ## Version 2.7.2 : le fond noir repris de A à Z
 
@@ -37,7 +85,7 @@ Le 14 décembre 2026. Demande : sur le PC de Lilou, la 2.7.1 affiche « un grand
 ### Si le fond noir revient sur le PC de Lilou
 
 1. Répondre « Oui, il y a du noir » à la question, si elle s'affiche.
-2. Sinon, menu de l'icône près de l'horloge › Affichage › « Découpé autour de Ramsès ». Ou lancer « Chat de bureau (si fond noir) » depuis le menu Démarrer.
+2. Sinon, menu de l'icône près de l'horloge › Affichage › « Affichage découpé autour de Ramsès (sans transparence) » (« Découpé autour de Ramsès » jusqu'à la 2.7.2). Ou lancer « Chat de bureau (si fond noir) » depuis le menu Démarrer.
 3. Si le découpé montre encore du noir : « Copier le diagnostic » (menu Affichage) et l'envoyer à Alexis.
 
 ### Tests
@@ -76,7 +124,7 @@ Le 14 décembre 2026. Sur le PC de Lilou (portable Intel + NVIDIA), l'installeur
 **Trois façons d'afficher Ramsès.**
 - **Normal** (le défaut) : fenêtre transparente, dessinée sans la carte graphique, comme depuis la 1.9.1.
 - **Avec la carte graphique** : la même fenêtre, dessinée par la carte graphique.
-- **Découpé autour de Ramsès** : une fenêtre opaque, que Windows découpe à la forme de ce qui se voit. Ramsès et ses objets sont découpés au pixel près ; les bulles et le reste suivent leur rectangle. Elle n'utilise pas du tout la transparence : **aucun fond noir n'est possible**. Il reste un liseré gris foncé d'un ou deux pixels autour de Ramsès, un peu plus large quand il court. La guirlande de décembre n'y est pas.
+- **Découpé autour de Ramsès** : une fenêtre opaque, que Windows découpe à la forme de ce qui se voit. Ramsès et ses objets sont découpés au pixel près ; les bulles et le reste suivent leur rectangle (2.7.3 : leur contour, coins arrondis et pointe compris). Elle n'utilise pas du tout la transparence : **aucun fond noir n'est possible**. Il reste un liseré gris foncé d'un ou deux pixels autour de Ramsès, un peu plus large quand il court (2.7.3 : moins d'un pixel en moyenne, au plus 16 px devant lui quand il court). La guirlande de décembre n'y est pas.
 
 **Ramsès vérifie lui-même, au lancement.**
 - Il prend une image de l'écran juste avant d'apparaître, et une autre juste après. Il compare les deux aux endroits où sa page ne dessine rien : là, on doit voir le bureau.
@@ -87,7 +135,7 @@ Le 14 décembre 2026. Sur le PC de Lilou (portable Intel + NVIDIA), l'installeur
 
 **Le menu « Affichage », près de l'horloge.**
 - **Automatique** (conseillé) : Ramsès choisit, comme ci-dessus. Le choisir de nouveau efface ses essais : il les refait.
-- **Normal**, **Avec la carte graphique**, **Découpé autour de Ramsès** : un mode fixé à la main.
+- **Normal**, **Avec la carte graphique**, **Découpé autour de Ramsès** : un mode fixé à la main. Depuis la 2.7.3 : « Sans accélération GPU (transparent, le réglage de départ) », « Affichage transparent, avec accélération GPU » et « Affichage découpé autour de Ramsès (sans transparence) ».
 - **« Il y a un fond noir autour de Ramsès »** : si le contrôle automatique s'est trompé, ce bouton passe au mode suivant et relance l'application.
 - **« Copier le diagnostic d'affichage »** : un texte à coller dans un message, pour comprendre ce qui se passe sur un PC. Il donne les versions, le mode, le résultat du dernier contrôle, les cartes graphiques et les écrans. Il ne contient ni nom d'utilisateur, ni nom d'ordinateur, ni dossier.
 - La dernière ligne dit le mode en cours.
@@ -976,6 +1024,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - avec `xcompmgr`, qu'elle reste en « normal », sans relance, accélération coupée ;
   - le diagnostic (sans nom d'utilisateur, d'ordinateur ni de dossier) et le menu « Affichage » ;
   - en découpé forcé : la forme, le fond gris, le processeur, la bulle dans la forme, aucune erreur de page, et « Il y a un fond noir » qui passe au mode suivant ;
+  - (2.7.3, section 10) en découpé à 100 %, 125 % et 150 % : la taille en pixels logiques, Alt+Maj+C (opacité 0 puis 1), les changements de hauteur (arbre à chat, Ramsès porté et lâché, rappel de pause), Ramsès porté vite, la bulle au plus près. Compter environ 15 minutes de plus ;
   - l'ancien réglage `"acceleration": true`, repris en « carte ».
 - **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
   - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;

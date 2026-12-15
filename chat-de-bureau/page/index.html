@@ -249,6 +249,15 @@ code{padding:1px 5px;border-radius:5px;background:var(--trait);font:600 14px ui-
 @media (prefers-reduced-motion:reduce){.guirlande,.guirlande::after{animation:none}}
 /* 2.7 : fenêtre découpée (fond noir évité) : la guirlande, trop fine pour une découpe, n'y est pas */
 html.decoupe .guirlande{display:none}
+/* 2.7.3 : en découpé, plus d'ombre floue ni décalée autour des bulles, des lettres, des annonces et du menu : sur le
+   gris opaque de la fenêtre, elle se voyait comme une bordure sombre. Leur bordure nette reste. Le laser et la neige
+   perdent leur halo ; un sticker posé par terre garde son liseré blanc mais plus son ombre, et le nouveau brille
+   sans déborder de son dessin. */
+html.decoupe .bulle,html.decoupe .lettre,html.decoupe .annonce,html.decoupe #menu,html.decoupe .laser,html.decoupe .flocon{box-shadow:none}
+html.decoupe .objet.parterre{filter:none}
+html.decoupe .objet.parterre.neuf{animation:lueur-nette 2.6s ease-in-out infinite}
+@keyframes lueur-nette{50%{filter:brightness(1.18) saturate(1.25)}}
+html.decoupe .stk{filter:drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(-1px -1px 0 #fff)}
 .case .sauve{margin-top:2px;font-size:12.5px}
 /* 2.6 : un sticker trouvé se voit en grand (loupe), et l'album passe d'une installation à l'autre (code à copier) */
 .case .vis.voir{cursor:zoom-in;border-radius:10px}
@@ -4526,6 +4535,10 @@ function setIgnore(m) {
    La forme est recalculée 20 fois par seconde au plus, et n'est envoyée que si elle a changé ; elle réunit la forme
    d'avant et la nouvelle, et s'élargit de ce qu'un objet vient de parcourir, pour qu'un chat qui court ne soit pas rogné. */
 const DECOUPE = /[?&]decoupe=1/.test(location.search);
+// 2.7.3 : la forme au pixel près : rectangles calés sur 1 px (2 avant) et dessins lus par bandes d'environ 1 px
+// affiché (1/80 de leur hauteur avant, soit 4 px pour l'arbre à chat) : plus de liseré gris foncé autour de Ramsès et
+// de ses objets. Les bandes identiques qui se suivent sont fusionnées (un poteau droit reste un seul rectangle).
+const GRILLE = 1, BANDES = 120, BANDES_MAX = 480;
 const MASQUES = new Map();
 function lireAlpha(im) {
   if (ALPHA.has(im.src)) return ALPHA.get(im.src);
@@ -4537,9 +4550,9 @@ function lireAlpha(im) {
   } catch (e) { return null; }
 }
 // le dessin d'une image en rectangles, en pixels de l'image : [x0, y0, x1, y1, …] ; null si illisible
-function masqueDe(a, nw, nh) {
+function masqueDe(a, nw, nh, bandes = BANDES) {
   if (!a) return null;
-  const P = Math.max(2, Math.round(nh / 80)), m = [];
+  const P = Math.max(1, Math.round(nh / bandes)), m = [];
   let avant = '', ouverts = [];
   for (let y = 0; y < nh; y += P) {
     const y1 = Math.min(nh, y + P), runs = [];
@@ -4559,11 +4572,14 @@ function masqueDe(a, nw, nh) {
 }
 // 2.7.2 : undefined tant que l'image se charge (rien n'est peint, rien n'est découpé) ; null si elle est illisible
 // (son rectangle sert alors, et on réessaiera) ; le masque n'est gardé que s'il a pu être lu
-function masqueImage(im) {
-  const k = im.currentSrc || im.src;
+// 2.7.3 : bandes : combien de bandes lire sur la hauteur de l'image (environ une par pixel affiché, arrondi à 16 près
+// pour ne pas relire le masque à chaque image d'une animation, 480 au plus) : un jouet de 20 px de haut garde ses
+// 32 bandes, l'arbre à chat de 350 px en a 352
+function masqueImage(im, bandes = BANDES) {
+  const k = (im.currentSrc || im.src) + '|' + bandes;
   if (MASQUES.has(k)) return MASQUES.get(k);
   if (!imagePrete(im)) return undefined;
-  const m = masqueDe(lireAlpha(im), im.naturalWidth, im.naturalHeight);
+  const m = masqueDe(lireAlpha(im), im.naturalWidth, im.naturalHeight, bandes);
   if (m) MASQUES.set(k, m);
   return m;
 }
@@ -4602,73 +4618,349 @@ function lineaire(el) {
 // autre écriture faisait entrer tout le rectangle de l'élément dans la forme, peint du fond sombre de la fenêtre)
 const SANS_FOND = /^transparent$|^rgba\([^)]*,\s*0(\.0+)?\)$|\/\s*0(\.0+)?%?\s*\)$/;
 const sansFond = c => !c || SANS_FOND.test(String(c).trim());
-function peint(n, cs) {
-  if (cs.backgroundImage !== 'none' || !sansFond(cs.backgroundColor) || cs.boxShadow !== 'none') return true;
-  if (cs.borderStyle !== 'none' && (parseFloat(cs.borderTopWidth) || parseFloat(cs.borderLeftWidth))) return true;
-  for (const t of n.childNodes) if (t.nodeType === 3 && t.data.trim()) return true;
-  return false;
+// 2.7.3 : ce qu'une ombre (box-shadow) ou un filtre drop-shadow fait dépasser de chaque côté, en pixels CSS. Les ombres
+// intérieures (inset) restent dans la boîte. Avant, une marge fixe tout autour (2 px, 8 avec une ombre, 12 avec une
+// pointe) : autant de gris foncé autour des bulles et des lettres, en découpé.
+const DEPASSE_NUL = Object.freeze({ g: 0, h: 0, d: 0, b: 0 });
+const nombresPx = s => (s.replace(/[a-z-]+\([^()]*\)/gi, ' ').match(/-?[\d.]+(?=px)/g) || []).map(parseFloat);
+function depasse(cs, filtre = true) {
+  const o = { g: 0, h: 0, d: 0, b: 0 };
+  const ajoute = (x, y, flou, ext) => {
+    const e = Math.max(0, flou + ext);
+    o.g = Math.max(o.g, e - x); o.d = Math.max(o.d, e + x); o.h = Math.max(o.h, e - y); o.b = Math.max(o.b, e + y);
+  };
+  if (cs.boxShadow && cs.boxShadow !== 'none')
+    for (const s of cs.boxShadow.split(/,(?![^(]*\))/)) if (!/\binset\b/.test(s)) { const [x = 0, y = 0, f = 0, e = 0] = nombresPx(s); ajoute(x, y, f, e); }
+  if (filtre && cs.filter && cs.filter !== 'none')
+    for (const m of cs.filter.matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)) { const [x = 0, y = 0, f = 0] = nombresPx(m[1]); ajoute(x, y, f, 0); }
+  return o.g || o.h || o.d || o.b ? o : DEPASSE_NUL;
 }
-const aPseudo = n => ['::before', '::after'].some(p => { const c = getComputedStyle(n, p).content; return c && c !== 'none' && c !== 'normal'; });
-function formes() {
+const plus = (a, b) => b === DEPASSE_NUL ? a : a === DEPASSE_NUL ? b : { g: a.g + b.g, h: a.h + b.h, d: a.d + b.d, b: a.b + b.b };
+const fois = (a, k) => a === DEPASSE_NUL || k === 1 ? a : { g: a.g * k, h: a.h * k, d: a.d * k, b: a.b * k };
+// l'épaisseur peinte vers l'intérieur par les ombres inset (l'anneau du petit rond sur la vitre)
+function dedans(cs) {
+  let e = 0;
+  if (cs.boxShadow && cs.boxShadow !== 'none')
+    for (const s of cs.boxShadow.split(/,(?![^(]*\))/)) if (/\binset\b/.test(s)) { const [x = 0, y = 0, f = 0, sp = 0] = nombresPx(s); e = Math.max(e, sp + f + Math.max(Math.abs(x), Math.abs(y))); }
+  return e;
+}
+// les rayons des quatre coins (haut gauche, haut droit, bas droit, bas gauche), en pixels de l'élément, réduits comme
+// le fait le navigateur quand ils se chevauchent
+function rayons(cs, w, h) {
+  const px = (t, ref) => t.endsWith('%') ? parseFloat(t) / 100 * ref : parseFloat(t) || 0;
+  const R = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+    .map(v => { const [a, b = a] = String(v || '0px').trim().split(/\s+/); return [px(a, w), px(b, h)]; });
+  const f = Math.min(1, w / (R[0][0] + R[1][0] || 1), w / (R[3][0] + R[2][0] || 1), h / (R[0][1] + R[3][1] || 1), h / (R[1][1] + R[2][1] || 1));
+  return R.map(([x, y]) => [Math.max(0, x * f), Math.max(0, y * f)]);
+}
+// de combien un coin arrondi (rx, ry) rentre, à la distance d du bord haut (ou bas)
+const retrait = (rx, ry, d) => rx < 0.5 || ry < 0.5 || d >= ry ? 0 : d <= 0 ? rx : rx - rx * Math.sqrt(1 - ((ry - d) / ry) ** 2);
+// 2.7.3 : un polygone (pointe de bulle tournée de 45°, cœur, étoile) en bandes horizontales : chaque bande va du point
+// le plus à gauche au plus à droit du polygone dans cette bande
+function polygone(P, boite, mv, pas) {
+  const ys = P.map(p => p[1]), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  for (let ya = y0; ya < y1; ya += pas) {
+    const yb = Math.min(ya + pas, y1);
+    let xa = Infinity, xb = -Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const [x1, y1_] = P[i], [x2, y2] = P[(i + 1) % P.length];
+      if (y1_ >= ya && y1_ <= yb) { xa = Math.min(xa, x1); xb = Math.max(xb, x1); }
+      for (const yy of [ya, yb]) if ((y1_ - yy) * (y2 - yy) < 0) { const x = x1 + (x2 - x1) * (yy - y1_) / (y2 - y1_); xa = Math.min(xa, x); xb = Math.max(xb, x); }
+    }
+    if (xb > xa) boite(xa, ya, xb, yb, mv, DEPASSE_NUL, 1);
+  }
+}
+// 2.7.3 : le vrai contour d'un ::before / ::after placé en absolu (la pointe des bulles : un carré tourné de 45°, dont
+// seule la moitié basse dépasse), en coordonnées de l'élément. [] : il reste dans la boîte de l'élément (rien à
+// ajouter) ; undefined : illisible (on garde alors toute la boîte, comme avant) ; null : pas de pseudo-élément
+function pseudoCoins(n, cs, cote, ow, oh) {
+  const s = getComputedStyle(n, cote);
+  if (!s.content || s.content === 'none' || s.content === 'normal' || s.display === 'none') return null;
+  if (s.position !== 'absolute') return [];
+  if (cs.position === 'static') return undefined;
+  const px = v => parseFloat(v), bl = px(cs.borderLeftWidth) || 0, bt = px(cs.borderTopWidth) || 0;
+  const bord = k => (px(s['border' + k + 'Width']) || 0) + (px(s['padding' + k]) || 0);
+  let W = px(s.width), H = px(s.height);
+  if (s.boxSizing !== 'border-box') { W += bord('Left') + bord('Right'); H += bord('Top') + bord('Bottom'); }
+  const L = px(s.left), T = px(s.top);
+  if (![W, H, L, T].every(Number.isFinite)) return undefined;
+  const lng = (v, ref) => String(v).endsWith('%') ? parseFloat(v) / 100 * ref : parseFloat(v) || 0;
+  const [ox = W / 2, oy = H / 2] = String(s.transformOrigin || '').split(' ').map(px).filter(Number.isFinite);
+  const M = new DOMMatrix().translateSelf(ox, oy);
+  if (s.translate && s.translate !== 'none') { const [a, b = '0px'] = s.translate.split(' '); M.translateSelf(lng(a, W), lng(b, H)); }
+  if (s.rotate && s.rotate !== 'none') { const m = /(-?[\d.]+)(deg|rad|turn|grad)\s*$/.exec(s.rotate); if (m) M.rotateSelf(parseFloat(m[1]) * ANGLE[m[2]] * 180 / Math.PI); }
+  if (s.scale && s.scale !== 'none') { const [a, b = a] = s.scale.split(' ').map(parseFloat); M.scaleSelf(a, b); }
+  if (s.transform && s.transform !== 'none') M.multiplySelf(new DOMMatrix(s.transform));
+  M.translateSelf(-ox, -oy);
+  const o = depasse(s);
+  const pts = [[-o.g, -o.h], [W + o.d, -o.h], [W + o.d, H + o.b], [-o.g, H + o.b]].map(([x, y]) => { const p = M.transformPoint({ x, y }); return [bl + L + p.x, bt + T + p.y]; });
+  if (pts.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return undefined;
+  return pts.every(([x, y]) => x >= -0.5 && y >= -0.5 && x <= ow + 0.5 && y <= oh + 0.5) ? [] : pts;
+}
+// 2.7.3 : clip-path: polygon(…) (le cœur, les étincelles) : ses sommets, en coordonnées de l'élément
+function clipPolygone(cs, ow, oh) {
+  const m = /^polygon\((.*)\)$/.exec(String(cs.clipPath || '').trim());
+  if (!m) return null;
+  const lng = (v, ref) => v.endsWith('%') ? parseFloat(v) / 100 * ref : parseFloat(v) || 0;
+  const P = m[1].replace(/^(nonzero|evenodd)\s*,/, '').split(',').map(c => { const [a, b] = c.trim().split(/\s+/); return [lng(a, ow), lng(b || '0', oh)]; });
+  return P.length >= 3 && P.every(p => p.every(Number.isFinite)) ? P : null;
+}
+// 2.7.3 : un texte sans fond (les « z » du sommeil, les traits de la queue) : le dessin de ses lettres, et non plus son
+// rectangle (gris foncé en découpé). Une seule ligne de texte ; gardé par texte, police et taille.
+const MASQUES_TEXTE = new Map();
+function masqueTexte(n, cs, ow, oh) {
+  const police = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const txt = n.textContent.trim(), k = [txt, police, cs.webkitTextStrokeWidth, ow, oh, cs.padding, cs.lineHeight, cs.textAlign, cs.letterSpacing].join('|');
+  if (MASQUES_TEXTE.has(k)) return MASQUES_TEXTE.get(k);
+  let m = null;
+  try {
+    const w = Math.ceil(ow), h = Math.ceil(oh), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.font = police; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    if (cs.letterSpacing && cs.letterSpacing !== 'normal') g.letterSpacing = cs.letterSpacing;
+    const me = g.measureText(txt), asc = me.fontBoundingBoxAscent, desc = me.fontBoundingBoxDescent;
+    const lh = cs.lineHeight === 'normal' ? asc + desc : parseFloat(cs.lineHeight);
+    const pl = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0), pr = (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    const pt = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
+    if (!(lh > 0) || oh - pt > lh * 1.6) throw new Error('plusieurs lignes');   // on ne sait pas les placer : son rectangle
+    const libre = w - pl - pr - me.width, al = cs.textAlign;
+    const x = pl + (al === 'center' ? libre / 2 : al === 'right' || al === 'end' ? libre : 0), y = pt + (lh - asc - desc) / 2 + asc;
+    g.fillText(txt, x, y);
+    const st = parseFloat(cs.webkitTextStrokeWidth) || 0;
+    // le contour un peu plus épais que celui de la page : une lettre décalée d'un pixel n'est pas rognée
+    g.lineWidth = st + 2; g.strokeText(txt, x, y);
+    m = masqueDe(g.getImageData(0, 0, w, h).data, w, h);
+  } catch (e) { m = null; }
+  // police pas encore chargée : rien n'est gardé, on réessaiera
+  if (document.fonts && document.fonts.check && !document.fonts.check(police, txt)) return m;
+  if (MASQUES_TEXTE.size > 300) MASQUES_TEXTE.clear();
+  MASQUES_TEXTE.set(k, m);
+  return m;
+}
+// 2.7.3 : une image tournée (Ramsès porté se balance, une étincelle qui tourne) : ses rectangles, une fois tournés,
+// devenaient des rectangles plus grands, aux coins gris. On redessine l'image telle qu'elle est tournée dans un petit
+// canevas aligné sur l'écran, et on relit son masque. Gardé par image et par angle.
+const MASQUES_TOURNES = new Map();
+function masqueTourne(el, R, w, h) {
+  const k = [el.currentSrc || el.src, R.a.toFixed(3), R.b.toFixed(3), R.c.toFixed(3), R.d.toFixed(3), R.ow, R.oh, w, h].join('|');
+  if (MASQUES_TOURNES.has(k)) return MASQUES_TOURNES.get(k);
+  let m = null;
+  try {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.setTransform(R.a, R.b, R.c, R.d, w / 2, h / 2);
+    g.drawImage(el, -R.ow / 2, -R.oh / 2, R.ow, R.oh);
+    m = masqueDe(g.getImageData(0, 0, w, h).data, w, h);
+  } catch (e) { m = null; }
+  if (MASQUES_TOURNES.size > 120) MASQUES_TOURNES.clear();
+  MASQUES_TOURNES.set(k, m);
+  return m;
+}
+const texteDirect = n => { for (const t of n.childNodes) if (t.nodeType === 3 && t.data.trim()) return true; return false; };
+// 2.7.3 : en dessous de 40 % d'opacité, un morceau qui s'efface (poussière, « z », rond sur la vitre) sort de la forme :
+// en découpé, à moitié transparent, il se mélangerait au fond gris de la fenêtre et ferait une tache sombre
+const OPACITE_MIN = 0.4;
+// 2.7.3 : l'élargissement vers l'avant (ce qu'un morceau a parcouru depuis la forme d'avant) est plafonné à 16 px (60
+// avant) : au-delà, le bout du nez est rogné un instant plutôt qu'une traînée grise ne le précède
+const MV_MAX = 16;
+// 2.7.3 : un pixel au bord d'un dessin n'entre dans la forme que si le dessin le couvre à plus de 30 % : arrondir
+// toujours vers l'extérieur laissait un liseré gris d'un pixel entier (1,5 px de l'écran à 150 %) autour de l'arbre à
+// chat et de Ramsès ; au pire, un tiers de pixel du bord adouci est rogné
+const TOL_DESSIN = 0.3;
+const ETAT_DECOUPE = { envois: 0, tailles: 0, mvMax: 0, brutMax: 0, morceaux: 0 };
+let mvCycle = 0;
+function formes(sansMv = false, parts = null) {
   const out = [], vw = innerWidth, vh = innerHeight;
   // mv : ce que le morceau vient de parcourir ; la forme s'élargit de ce côté-là seulement (de l'autre, la forme
-  // d'avant, envoyée avec la nouvelle, couvre ce que l'écran montre encore)
-  const boite = (l, t, r, b, mv, p = 0) => {
-    const x0 = Math.max(0, Math.floor((l - p - Math.max(0, -mv.x)) / 2) * 2), y0 = Math.max(0, Math.floor((t - p - Math.max(0, -mv.y)) / 2) * 2);
-    const x1 = Math.min(vw, Math.ceil((r + p + Math.max(0, mv.x)) / 2) * 2), y1 = Math.min(vh, Math.ceil((b + p + Math.max(0, mv.y)) / 2) * 2);
+  // d'avant, envoyée avec la nouvelle, couvre ce que l'écran montre encore). e : ce qui dépasse de chaque côté.
+  // Les rectangles sont calés au pixel (GRILLE). tol : pour un dessin (bord adouci, posé à une fraction de pixel), un
+  // pixel du bord n'entre dans la forme que si le dessin en couvre plus de tol ; 0 pour une boîte (bord net).
+  const boite = (l, t, r, b, mv, e = DEPASSE_NUL, q = GRILLE, tol = 0) => {
+    const L = l - e.g - Math.max(0, -mv.x), T = t - e.h - Math.max(0, -mv.y), Rr = r + e.d + Math.max(0, mv.x), B = b + e.b + Math.max(0, mv.y);
+    let x0 = Math.floor((L + tol) / q) * q, y0 = Math.floor((T + tol) / q) * q, x1 = Math.ceil((Rr - tol) / q) * q, y1 = Math.ceil((B - tol) / q) * q;
+    if (x1 <= x0) { x0 = Math.floor(L / q) * q; x1 = Math.ceil(Rr / q) * q; }   // un trait plus fin qu'un pixel reste
+    if (y1 <= y0) { y0 = Math.floor(T / q) * q; y1 = Math.ceil(B / q) * q; }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(vw, x1); y1 = Math.min(vh, y1);
     if (x1 > x0 && y1 > y0) out.push(x0, y0, x1 - x0, y1 - y0);
   };
+  // le repère d'un élément : (lx, ly), en pixels de l'élément depuis son coin haut gauche, va à l'écran en (X, Y)
+  const repere = (el, r) => {
+    const ow = el.offsetWidth || r.width, oh = el.offsetHeight || r.height, [a, b, c, d] = lineaire(el);
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    return { ow, oh, a, b, c, d, k: Math.max(Math.hypot(a, b), Math.hypot(c, d)) || 1, droit: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3,
+      P: (lx, ly) => [cx + a * (lx - ow / 2) + c * (ly - oh / 2), cy + b * (lx - ow / 2) + d * (ly - oh / 2)] };
+  };
   // une image : ses rectangles, placés comme elle (le centre de l'élément tombe au centre de son rectangle à l'écran)
-  const dessin = (el, m, nw, nh, mv) => {
+  const dessin = (el, m, nw, nh, mv, e = DEPASSE_NUL) => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
-    if (!m) return boite(r.left, r.top, r.right, r.bottom, mv, 2);
-    const ow = el.offsetWidth || r.width, oh = el.offsetHeight || r.height, [a, b, c, d] = lineaire(el);
-    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, kx = ow / nw, ky = oh / nh;
-    const X = (nx, ny) => cx + a * (nx * kx - ow / 2) + c * (ny * ky - oh / 2), Y = (nx, ny) => cy + b * (nx * kx - ow / 2) + d * (ny * ky - oh / 2);
+    const R = repere(el, r), ee = fois(e, R.k);
+    if (!m) return boite(r.left, r.top, r.right, r.bottom, mv, ee);
+    if (!R.droit && el.tagName === 'IMG') {
+      const w = Math.ceil(r.width) + 2, h = Math.ceil(r.height) + 2, mt = masqueTourne(el, R, w, h);
+      if (mt) {
+        const x0 = (r.left + r.right - w) / 2, y0 = (r.top + r.bottom - h) / 2;
+        for (let i = 0; i < mt.length; i += 4) boite(x0 + mt[i], y0 + mt[i + 1], x0 + mt[i + 2], y0 + mt[i + 3], mv, ee, GRILLE, TOL_DESSIN);
+        return;
+      }
+    }
+    const kx = R.ow / nw, ky = R.oh / nh;
     for (let i = 0; i < m.length; i += 4) {
-      const xs = [X(m[i], m[i + 1]), X(m[i + 2], m[i + 1]), X(m[i], m[i + 3]), X(m[i + 2], m[i + 3])];
-      const ys = [Y(m[i], m[i + 1]), Y(m[i + 2], m[i + 1]), Y(m[i], m[i + 3]), Y(m[i + 2], m[i + 3])];
-      boite(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), mv);
+      const p = [R.P(m[i] * kx, m[i + 1] * ky), R.P(m[i + 2] * kx, m[i + 1] * ky), R.P(m[i] * kx, m[i + 3] * ky), R.P(m[i + 2] * kx, m[i + 3] * ky)];
+      boite(Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1])), mv, ee, GRILLE, TOL_DESSIN);
     }
   };
-  const visiter = (n, mv) => {
+  // 2.7.3 : la boîte peinte d'un élément, au plus près : coins arrondis découpés ligne à ligne, intérieur laissé vide
+  // pour un anneau (bord seul, sans fond ni texte), ombres au pixel près
+  const boiteElement = (n, cs, r, mv, e) => {
+    const R = repere(n, r), uni = e.g === e.h && e.h === e.d && e.d === e.b;
+    if (!R.droit || !uni) return boite(r.left, r.top, r.right, r.bottom, mv, fois(e, R.k));
+    const s = e.g, ow = R.ow, oh = R.oh, W = ow + 2 * s, H = oh + 2 * s;
+    const Ro = rayons(cs, ow, oh).map(([x, y]) => x >= 0.5 && y >= 0.5 ? [x + s, y + s] : [0, 0]);
+    const P = (lx, ly) => R.P(lx - s, ly - s);
+    // l'intérieur vide d'un anneau, en coordonnées agrandies (l'ombre s ajoutée tout autour)
+    let creux = null;
+    if (sansFond(cs.backgroundColor) && cs.backgroundImage === 'none' && !texteDirect(n) && !n.children.length) {
+      const bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0, ins = dedans(cs);
+      const ix = s + bl + ins, iy = s + bt + ins, iw = ow - bl - br - 2 * ins, ih = oh - bt - bb - 2 * ins;
+      if (iw > 4 && ih > 4) creux = { x: ix, y: iy, w: iw, h: ih, R: Ro.map(([x, y], i) => [Math.max(0, x - s - ([bl, br, br, bl][i]) - ins), Math.max(0, y - s - ([bt, bt, bb, bb][i]) - ins)]) };
+    }
+    const haut = Math.max(Ro[0][1], Ro[1][1]), bas = Math.max(Ro[3][1], Ro[2][1]);
+    if (haut < 1 && bas < 1 && !creux) {
+      const p = [P(0, 0), P(W, H)];
+      return boite(Math.min(p[0][0], p[1][0]), Math.min(p[0][1], p[1][1]), Math.max(p[0][0], p[1][0]), Math.max(p[0][1], p[1][1]), mv);
+    }
+    // une ligne d'écran (1 px, 2 px pour un grand élément), en pixels de l'élément
+    const pas = (oh > 60 ? 2 : 1) / Math.max(Math.abs(R.d), 0.05);
+    // ce qui rentre à gauche (rg) et à droite (rd) d'un contour arrondi (rayons Q, hauteur hh), à la hauteur y
+    const rg = (Q, hh, y) => Math.max(retrait(Q[0][0], Q[0][1], y), retrait(Q[3][0], Q[3][1], hh - y));
+    const rd = (Q, hh, y) => Math.max(retrait(Q[1][0], Q[1][1], y), retrait(Q[2][0], Q[2][1], hh - y));
+    const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+    // sur une bande [ya, yb] : le moins qui rentre (le contour extérieur le plus large) ...
+    const moins = (f, Q, hh, ya, yb) => Math.min(...[ya, yb, Q[0][1], Q[1][1], hh - Q[3][1], hh - Q[2][1]].map(v => f(Q, hh, borne(v, ya, yb))));
+    // ... et le plus (le bord intérieur d'un anneau, au plus loin dans la bande)
+    const plus_ = (f, Q, hh, ya, yb) => Math.max(f(Q, hh, ya), f(Q, hh, yb));
+    const ecran = (xa, ya, xb, yb) => {
+      const p = [P(xa, ya), P(xb, yb)];
+      boite(Math.min(p[0][0], p[1][0]), Math.min(p[0][1], p[1][1]), Math.max(p[0][0], p[1][0]), Math.max(p[0][1], p[1][1]), mv, DEPASSE_NUL, 1);
+    };
+    const lignes = [];
+    if (creux) for (let y = 0; y < H; y += pas) lignes.push([y, Math.min(y + pas, H)]);
+    else {
+      for (let y = 0; y < haut; y += pas) lignes.push([y, Math.min(y + pas, haut)]);
+      if (H - bas > haut) lignes.push([haut, H - bas]);
+      for (let y = Math.max(haut, H - bas); y < H; y += pas) lignes.push([y, Math.min(y + pas, H)]);
+    }
+    for (const [ya, yb] of lignes) {
+      const xa = moins(rg, Ro, H, ya, yb), xb = W - moins(rd, Ro, H, ya, yb);
+      if (xb <= xa) continue;
+      if (creux && ya >= creux.y && yb <= creux.y + creux.h) {
+        const ca = creux.x + plus_(rg, creux.R, creux.h, ya - creux.y, yb - creux.y), cb = creux.x + creux.w - plus_(rd, creux.R, creux.h, ya - creux.y, yb - creux.y);
+        if (cb - ca > 2) { if (ca > xa) ecran(xa, ya, ca, yb); if (xb > cb) ecran(cb, ya, xb, yb); continue; }
+      }
+      ecran(xa, ya, xb, yb);
+    }
+  };
+  // fx : ce que les filtres des parents (drop-shadow) font dépasser ; op : l'opacité cumulée depuis la scène
+  const visiter = (n, mv, fx, op) => {
     if (n.hidden || !n.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
-    if (n.tagName === 'IMG') { if (n.getAttribute('src') && imagePrete(n)) { const m = masqueImage(n); if (m !== undefined) dessin(n, m, n.naturalWidth, n.naturalHeight, mv); } return; }
-    if (n.tagName === 'CANVAS') { if (n.width && n.height) dessin(n, masqueCanvas(n), n.width, n.height, mv); return; }
-    const cs = getComputedStyle(n), pseudo = aPseudo(n);
-    if (peint(n, cs) || pseudo) { const r = n.getBoundingClientRect(); boite(r.left, r.top, r.right, r.bottom, mv, pseudo ? 12 : cs.boxShadow !== 'none' ? 8 : 2); }
-    for (const c of n.children) visiter(c, mv);
+    const cs = getComputedStyle(n);
+    op *= parseFloat(cs.opacity);
+    if (!(op >= OPACITE_MIN)) return;
+    if (cs.filter && cs.filter !== 'none') fx = plus(fx, filtreSeul(cs));
+    if (n.tagName === 'IMG') {
+      if (n.getAttribute('src') && imagePrete(n)) {
+        const hv = n.getBoundingClientRect().height, m = masqueImage(n, Math.max(16, Math.min(BANDES_MAX, Math.ceil(hv / 16) * 16)));
+        if (m !== undefined) dessin(n, m, n.naturalWidth, n.naturalHeight, mv, fx);
+      }
+      return;
+    }
+    if (n.tagName === 'CANVAS') { if (n.width && n.height) dessin(n, masqueCanvas(n), n.width, n.height, mv, fx); return; }
+    const r = n.getBoundingClientRect();
+    if (r.width >= 1 && r.height >= 1) {
+      const fond = cs.backgroundImage !== 'none' || !sansFond(cs.backgroundColor) || cs.boxShadow !== 'none' || (cs.borderStyle !== 'none' && (parseFloat(cs.borderTopWidth) || parseFloat(cs.borderLeftWidth)));
+      const R = repere(n, r), clip = clipPolygone(cs, R.ow, R.oh);
+      let toute = -1;   // ≥ 0 : toute la boîte, avec cette marge
+      if (clip) { if (fond || texteDirect(n)) polygone(clip.map(([x, y]) => R.P(x, y)), boite, mv, 1); }
+      else if (fond) boiteElement(n, cs, r, mv, plus(depasse(cs, false), fx));
+      else if (texteDirect(n)) { if (!n.children.length) dessin(n, masqueTexte(n, cs, R.ow, R.oh), Math.ceil(R.ow), Math.ceil(R.oh), mv, fx); else toute = 0; }
+      // ::before et ::after : leur propre contour (la pointe des bulles), ou toute la boîte s'il est illisible
+      if (!clip) for (const cote of ['::before', '::after']) {
+        const c = pseudoCoins(n, cs, cote, R.ow, R.oh);
+        if (c === undefined) toute = 12;
+        else if (c && c.length) polygone(c.map(([x, y]) => R.P(x, y)), boite, mv, 1);
+      }
+      if (toute >= 0) boite(r.left, r.top, r.right, r.bottom, mv, fois(plus(plus(depasse(cs, false), fx), { g: toute, h: toute, d: toute, b: toute }), R.k));
+    }
+    for (const c of n.children) visiter(c, mv, fx, op);
   };
   for (const c of scene.children) {
-    // chaque morceau de la scène s'élargit de ce qu'il vient de parcourir
+    // chaque morceau de la scène s'élargit de ce qu'il vient de parcourir (sauf juste après un changement de taille de
+    // la fenêtre : tout a « bougé » de ce que la fenêtre a grandi, rien n'a bougé à l'écran)
     const r = c.getBoundingClientRect(), v = DEPL.get(c);
     DEPL.set(c, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    const lim = d => Math.max(-60, Math.min(60, d));
-    visiter(c, v ? { x: lim(r.left + r.width / 2 - v.x), y: lim(r.top + r.height / 2 - v.y) } : { x: 0, y: 0 });
+    const lim = d => Math.max(-MV_MAX, Math.min(MV_MAX, d));
+    const mv = v && !sansMv ? { x: lim(r.left + r.width / 2 - v.x), y: lim(r.top + r.height / 2 - v.y) } : { x: 0, y: 0 };
+    mvCycle = Math.max(mvCycle, Math.abs(mv.x), Math.abs(mv.y));
+    if (v && !sansMv) ETAT_DECOUPE.brutMax = Math.max(ETAT_DECOUPE.brutMax, Math.abs(r.left + r.width / 2 - v.x), Math.abs(r.top + r.height / 2 - v.y));
+    const i0 = out.length;
+    visiter(c, mv, DEPASSE_NUL, 1);
+    if (parts && out.length > i0) parts.set(c, out.slice(i0));
   }
   return out;
 }
+// le dépassement des seuls filtres drop-shadow d'un élément (il vaut pour tout ce qu'il contient)
+function filtreSeul(cs) { return depasse({ boxShadow: 'none', filter: cs.filter }, true); }
 const DEPL = new WeakMap();
 // 2.7.2 : formeTxt part de null : la toute première forme est envoyée, même vide (main.js en fait alors un seul point)
-let formeAvant = [], formeTxt = null, formeT = 0;
+// 2.7.3 : derniereTaille : la taille de la fenêtre quand la forme d'avant a été calculée. Quand la fenêtre grandit vers
+// le haut (arbre à chat, Ramsès porté, rappel de pause), tout ce qui est dans la page descend de ce qu'elle a grandi :
+// la forme d'avant (concat) parlait d'un autre repère et laissait voir du gris foncé où Ramsès n'est plus. Au premier
+// cycle à la nouvelle taille : plus de forme d'avant, pas d'élargissement, envoi tout de suite (sans attendre 50 ms).
+// Pendant un déplacement, une forme toutes les 33 ms au lieu de 50 : la forme suit de plus près.
+// 2.7.3 : la forme d'avant est gardée morceau par morceau (formeAvant : morceau de la scène → ses rectangles), et
+// seulement pour les morceaux encore là : une bulle qui disparaît, un jouet ramassé sortent de la forme au cycle même
+// où ils sortent de la page, au lieu de laisser leur rectangle gris foncé un cycle de plus. Quand un morceau entre
+// dans la scène ou en sort (scene.childList), la forme part sans attendre les 50 ms.
+// main.js prend au plus 4 000 rectangles (FORME_MAX) : au-delà, les derniers seraient perdus
+const FORME_MAX = 4000;
+const memesNombres = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+let formeAvant = new Map(), formeTxt = null, formeT = 0, derniereTaille = '', bouge = false, sceneChangee = false;
 function boucleDecoupe(t) {
   requestAnimationFrame(boucleDecoupe);
-  if (t - formeT < 50) return;
-  formeT = t;
+  const taille = innerWidth + 'x' + innerHeight, neuve = taille !== derniereTaille;
+  if (!neuve && !sceneChangee && t - formeT < (bouge ? 33 : 50)) return;
+  formeT = t; sceneChangee = false;
   let f = [];
-  try { f = formes(); } catch (e) { return; }
-  const env = f.concat(formeAvant), txt = env.join();
-  formeAvant = f;
+  const parts = new Map();
+  mvCycle = 0;
+  try { f = formes(neuve, parts); } catch (e) { return; }
+  bouge = mvCycle > 0.5;
+  ETAT_DECOUPE.mvMax = Math.max(ETAT_DECOUPE.mvMax, mvCycle);
+  if (neuve) { derniereTaille = taille; formeAvant = new Map(); formeTxt = null; ETAT_DECOUPE.tailles++; }
+  let env = f.slice();
+  for (const [c, r] of formeAvant) {
+    const n = parts.get(c);
+    if (n && !memesNombres(n, r)) for (let i = 0; i < r.length; i++) env.push(r[i]);   // pas de doublon d'un morceau immobile
+  }
+  if (env.length > 4 * FORME_MAX) env = f.slice(0, 4 * FORME_MAX);   // trop de morceaux : la forme d'avant saute
+  formeAvant = parts;
+  const txt = env.join();
   if (txt === formeTxt) return;
   formeTxt = txt;
+  ETAT_DECOUPE.envois++; ETAT_DECOUPE.morceaux = env.length / 4;
   // vide (Ramsès caché, hors de l'écran, entre deux tenues) : main.js ne passe jamais une liste vide à Electron, qui
-  // rendrait toute la fenêtre ; il garde un seul point
-  D.window.setShape(env).catch(() => { formeTxt = null; });
+  // rendrait toute la fenêtre ; il garde un seul point (et rend la fenêtre invisible, 2.7.3)
+  // 2.7.3 : avec la taille de la page : main.js laisse de côté une forme calculée pour l'ancienne taille
+  D.window.setShape(env, { w: innerWidth, h: innerHeight }).catch(() => { formeTxt = null; });
 }
+// pour les tests : ce que la découpe a fait (envois, changements de taille vus, plus grand élargissement, morceaux)
+function etatDecoupe(remise) { const e = { ...ETAT_DECOUPE, taille: derniereTaille }; if (remise) ETAT_DECOUPE.mvMax = ETAT_DECOUPE.brutMax = 0; return e; }
 function demarrerDecoupe() {
   if (!DECOUPE || !D || !D.window.setShape) return;
   html.classList.add('decoupe');
+  new MutationObserver(() => { sceneChangee = true; }).observe(scene, { childList: true });
   requestAnimationFrame(boucleDecoupe);
 }
 function activite(now = performance.now()) {

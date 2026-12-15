@@ -26,7 +26,14 @@ app.setAppUserModelId('fr.chatdebureau.app');
    suivant s'il trouve un fond noir. Le choix est gardé dans fenetre.json (« affichage »), à côté des réglages.
    Le menu près de l'horloge (Affichage) permet aussi de choisir à la main. */
 const MODES = ['normal', 'carte', 'decoupe'];
-const NOMS_MODES = { normal: 'normal (sans la carte graphique)', carte: 'avec la carte graphique', decoupe: 'découpé autour de Ramsès' };
+// 2.7.3 : les noms des modes reprennent les mots du menu (transparent, découpé, sans accélération GPU)
+const NOMS_MODES = { normal: 'sans accélération GPU (transparent)', carte: 'transparent avec accélération GPU', decoupe: 'découpé autour de Ramsès (sans transparence)' };
+// le menu « Affichage » près de l'horloge, dans cet ordre (après « Automatique »)
+const MENU_MODES = [
+  ['carte', 'Affichage transparent, avec accélération GPU'],
+  ['decoupe', 'Affichage découpé autour de Ramsès (sans transparence)'],
+  ['normal', 'Sans accélération GPU (transparent, le réglage de départ)']
+];
 const CONF0 = (() => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'fenetre.json'), 'utf8')) || {}; } catch (e) { return {}; } })();
 const AFF = CONF0.affichage && typeof CONF0.affichage === 'object' ? CONF0.affichage : {};
 // un mode donné au lancement (--affichage=decoupe, par exemple le raccourci « Chat de bureau (si fond noir) ») passe
@@ -68,6 +75,10 @@ function demarrer() {
   const DECOUPE = MODE === 'decoupe', FOND_DECOUPE = '#2a2522';
   const UN_POINT = h => ({ x: 0, y: Math.max(0, h - 1), width: 1, height: 1 });
   let forme = [], controleFait = false;
+  // 2.7.3 : la fenêtre découpée est-elle rendue invisible (scène vide) ? Une forme attendue après un changement de taille ?
+  let invisible = false, attenteForme = null, tailleChangee = 0;
+  // pour les tests : formes laissées de côté (calculées pour l'ancienne taille) ; taille de page des dernières posées
+  const suivi = { perimees: 0, vues: [] };
   // 2.7.2 : ce que la page relit (getOptions().applied) est vrai : en découpé, la fenêtre n'est pas transparente
   const OPTS_BUREAU = { frame: false, transparent: !DECOUPE, decoupe: DECOUPE, alwaysOnTop: true, resizable: false, hasShadow: false };
   const OPTS_FENETRE = { frame: true, transparent: false, alwaysOnTop: false, resizable: true, hasShadow: true };
@@ -89,7 +100,7 @@ function demarrer() {
     });
     w.removeMenu();
     // jamais une forme vide : vide, la fenêtre redeviendrait un rectangle plein ; un seul point, en attendant la page
-    if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); }
+    if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); invisible = false; clearTimeout(attenteForme); attenteForme = null; }
     // 2.7.2 : dès sa création, la bande laisse passer les clics (sauf en découpé, où ils passent d'eux-mêmes hors de la
     // forme) : avant, elle les arrêtait tant que la page n'était pas prête, et pour toujours si elle ne l'était jamais.
     // La page reprend la main ensuite (setIgnoreMouseEvents, au passage du pointeur sur Ramsès).
@@ -303,8 +314,10 @@ function demarrer() {
     clipboard.writeText(await texteDiagnostic());
     if (tray && process.platform === 'win32') tray.displayBalloon({ title: NOM, content: "Diagnostic d'affichage copié : collez-le dans un message (Ctrl+V)." });
   }
+  // 2.7.3 : le repli près de l'horloge : transparent, découpé ou sans accélération GPU. Le choix est écrit dans
+  // fenetre.json puis l'application se relance proprement (changerAffichage() : app.relaunch(), puis app.quit())
   const menuAffichage = () => ({ label: 'Affichage', submenu: [
-    ...['auto', ...MODES].map(m => ({ label: m === 'auto' ? 'Automatique : Ramsès choisit (conseillé)' : NOMS_MODES[m][0].toUpperCase() + NOMS_MODES[m].slice(1),
+    ...[['auto', 'Automatique : Ramsès choisit (conseillé)'], ...MENU_MODES].map(([m, label]) => ({ label,
       type: 'radio', checked: CHOIX === m, click: () => { if (m !== CHOIX) changerAffichage(m); } })),
     { type: 'separator' },
     { label: 'Il y a un fond noir autour de Ramsès', click: fondNoir },
@@ -312,7 +325,7 @@ function demarrer() {
     { label: `En ce moment : ${NOMS_MODES[MODE]}`, enabled: false }
   ] });
   // pour les tests (tests/test-affichage.js)
-  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, menuAffichage, recontroler, repeindre };
+  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, invisible: () => invisible, suivi: () => ({ perimees: suivi.perimees, vues: suivi.vues.slice() }), menuAffichage, recontroler, repeindre };
 
   /* ---------- La fenêtre des réglages ---------- */
   function ouvrirReglages() {
@@ -403,25 +416,69 @@ function demarrer() {
   //   région vide (rectangle de 0 × 0) n'est pas plus sûre : sous Windows, Chromium ne l'applique pas à une fenêtre
   //   qui n'a encore aucune région. On garde donc un seul point, dans le coin bas gauche de la bande ;
   // - chaque morceau est ramené dans la fenêtre.
-  ipcMain.handle('fenetre:forme', (e, r) => {
+  // 2.7.3 : revérifié pour 125 % et 150 % : la page n'utilise jamais devicePixelRatio pour la forme ; innerWidth et
+  // innerHeight (× zoom) valent la largeur et la hauteur de la fenêtre en DIP (getBounds), et Chromium ne multiplie les
+  // rectangles par l'échelle de l'écran qu'une fois (dans SetShape). Pas de double mise à l'échelle : la section 10 de
+  // tests/test-affichage.js le contrôle à chaque version.
+  ipcMain.handle('fenetre:forme', (e, r, vue) => {
     if (!DECOUPE || !deChat(e) || !Array.isArray(r)) return false;
     const w = fen(e); if (!w || w.isDestroyed()) return false;
     const b = w.getBounds(), z = w.webContents.getZoomFactor() || 1, f = [];
-    for (let i = 0; i + 3 < r.length && f.length < 1500; i += 4) {
+    // 2.7.3 : une forme partie de la page juste avant qu'elle ne voie sa nouvelle taille parle de l'ancienne : dans la
+    // seconde qui suit un changement de taille, elle est laissée de côté (la page envoie la bonne au cycle suivant).
+    // Au-delà, toute forme est prise, même d'une taille qui ne correspond pas : jamais de Ramsès invisible pour de bon.
+    if (vue && vue.w > 0 && vue.h > 0 && Date.now() - tailleChangee < 1000 && (Math.abs(vue.w * z - b.width) > 2 || Math.abs(vue.h * z - b.height) > 2)) { suivi.perimees++; return false; }
+    // 2.7.3 : 4 000 rectangles au plus (1 500 avant) : les dessins sont lus par bandes d'environ 1 px
+    for (let i = 0; i + 3 < r.length && f.length < 4000; i += 4) {
       const v = r.slice(i, i + 4).map(Number);
       if (!v.every(Number.isFinite)) continue;
       const x0 = Math.max(0, Math.floor(v[0] * z)), y0 = Math.max(0, Math.floor(v[1] * z));
       const x1 = Math.min(b.width, Math.ceil((v[0] + v[2]) * z)), y1 = Math.min(b.height, Math.ceil((v[1] + v[3]) * z));
       if (x1 > x0 && y1 > y0) f.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
     }
-    forme = f.length ? f : [UN_POINT(b.height)];
+    // 2.7.3 : scène vide (Ramsès caché par Alt+Maj+C, hors de l'écran, entre deux tenues) : la fenêtre devient
+    // invisible (opacité 0), en plus du point unique ; elle redevient visible dès qu'une vraie forme arrive. Dans cet
+    // ordre : rendue invisible avant de ne garder qu'un point, découpée à la nouvelle forme avant d'être remontrée.
+    // Note : sous Windows, setOpacity() fait de la fenêtre une fenêtre « layered » (WS_EX_LAYERED, opacité réglée par
+    // le système), pour toujours. Ce n'est pas la transparence pixel par pixel des modes normal et carte, mais ce n'est
+    // pas vérifié sur un vrai PC Windows.
+    const vide = !f.length;
+    if (vide && !invisible) { w.setOpacity(0); invisible = true; }
+    forme = vide ? [UN_POINT(b.height)] : f;
     w.setShape(forme);
+    suivi.vues.push({ t: Date.now(), h: vue ? Math.round(vue.h * z) : null, bh: b.height }); if (suivi.vues.length > 40) suivi.vues.shift();
+    if (!vide && invisible) { w.setOpacity(1); invisible = false; }
+    if (attenteForme) { clearTimeout(attenteForme); attenteForme = null; }
     return true;
   });
   ipcMain.handle('fenetre:bornes', e => { const w = fen(e); return w ? w.getBounds() : null; });
+  // 2.7.3 : en découpé, quand la bande change de taille (elle grandit vers le haut pour l'arbre à chat, Ramsès porté,
+  // le rappel de pause, puis redescend), la forme en place parle de l'ancienne taille : Windows la garde collée au coin
+  // haut gauche de la fenêtre, alors que tout le dessin de la page descend de ce que la fenêtre a grandi, et l'image de
+  // la page met une ou deux images à suivre. Le temps que la page envoie la forme à la nouvelle taille (elle le fait au
+  // premier cycle qui la voit), il ne reste qu'un point : ni gris ni noir, Ramsès disparaît au pire un instant. Si la
+  // page n'a rien envoyé au bout de 400 ms, l'ancienne forme revient, descendue de ce que la fenêtre a grandi.
+  function masquerPendantTaille(w, avant, r) {
+    const ancienne = forme.length === 1 && forme[0].width === 1 ? null : forme;
+    forme = [UN_POINT(r.height)];
+    w.setShape(forme);
+    clearTimeout(attenteForme);
+    attenteForme = setTimeout(() => {
+      attenteForme = null;
+      if (w.isDestroyed() || !ancienne) return;
+      const b = w.getBounds(), dy = b.height - avant.height, f = [];
+      for (const q of ancienne) {
+        const y0 = Math.max(0, q.y + dy), y1 = Math.min(b.height, q.y + q.height + dy), x1 = Math.min(b.width, q.x + q.width);
+        if (y1 > y0 && x1 > q.x) f.push({ x: q.x, y: y0, width: x1 - q.x, height: y1 - y0 });
+      }
+      if (!f.length) return;
+      forme = f; w.setShape(forme);
+    }, 400);
+  }
   ipcMain.handle('fenetre:setBornes', (e, b) => {
     const w = fen(e); if (!w) return null;
     const r = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) };
+    if (DECOUPE && deChat(e)) { const avant = w.getBounds(); if (avant.width !== r.width || avant.height !== r.height) { tailleChangee = Date.now(); masquerPendantTaille(w, avant, r); } }
     w.setBounds(r);
     // la bande au-dessus de la barre des tâches est gardée ; pas la fenêtre agrandie le temps d'un geste (temp)
     if (deChat(e) && !b.temp) ecrireConf({ ...lireConf(), bornes: w.getBounds() });

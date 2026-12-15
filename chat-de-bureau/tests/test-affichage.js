@@ -10,6 +10,10 @@
 // de l'écran), les clics qui passent au travers, le contrôle qui ne peut pas trancher (une question est posée), le
 // mode donné au lancement (gardé, et passé à une application déjà ouverte), et deux règles de la page (fonds
 // transparents écrits à la mode d'aujourd'hui, masque d'une image pas encore chargée).
+// 2.7.3 : section 10, en découpé à 100 %, 125 % et 150 % : la forme suit la bande quand elle grandit vers le haut et
+// redescend (arbre à chat, Ramsès porté, rappel de pause), ne garde aucune forme d'avant dans l'ancien repère, plafonne
+// l'élargissement des déplacements rapides, rend la fenêtre invisible quand la scène est vide (Alt+Maj+C) ; bulles
+// sans marge grise (coins arrondis, pointe en bas seulement) ; pixels de la page = pixels de la fenêtre (DIP).
 // Usage : node tests/test-affichage.js (pas besoin de xvfb-run ; il faut Xvfb, xcompmgr et ImageMagick)
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -52,7 +56,7 @@ async function ecran(compositeur, fond = compositeur ? '' : 'bariole') {
   }
   return { env, fin: () => { for (const p of autres) p.kill(); x.kill(); } };
 }
-const photo = (env, nom) => { const f = path.join(TMP, nom); execFileSync('import', ['-window', 'root', f], { env }); return f; };
+const photo = (env, nom) => { const f = path.join(TMP, nom); execFileSync('import', ['-window', 'root', f], { env }); if (process.env.GARDER) fs.copyFileSync(f, path.join(process.env.GARDER, nom)); return f; };
 // lit une image en pixels bruts (ImageMagick) : [largeur, hauteur, octets RGB]
 function pixels(f) { const b = execFileSync('convert', [f, '-depth', '8', 'rgb:-'], { maxBuffer: 64e6 }); return b; }
 // la bande du bas (275 px) : part de noir pur, part de fond d'écran intact, part du gris du mode découpé
@@ -115,6 +119,11 @@ async function bureau(app) {
     ok(re && sans.every(c => re.test(c)) && avec.every(c => !re.test(c)), `0. fonds sans couleur reconnus (${sans.filter(c => re && re.test(c)).length}/${sans.length}), fonds colorés gardés (${avec.filter(c => re && !re.test(c)).length}/${avec.length})`);
     ok(/html\.bureau\{color-scheme:normal!important\}/.test(src), '0. la bande ignore le thème sombre de Windows (color-scheme: normal)');
     ok(!/setShape\(\[\]\)/.test(src) && /formeTxt = null/.test(src), '0. la page n\'envoie jamais une forme vide d\'office (formeTxt = null au départ)');
+    // 2.7.3 : élargissement plafonné à 16 px, ombres externes retirées en découpé, plus de marge fixe de 8 ou 12 px
+    ok(/const MV_MAX = 16;/.test(src) && /html\.decoupe \.bulle,html\.decoupe \.lettre,html\.decoupe \.annonce,html\.decoupe #menu,html\.decoupe \.laser,html\.decoupe \.flocon\{box-shadow:none\}/.test(src) && !/pseudo \? 12 : cs\.boxShadow !== 'none' \? 8 : 2/.test(src),
+      '0. découpé : élargissement plafonné à 16 px, ombres externes retirées, marges au plus près');
+    ok(/derniereTaille/.test(src) && /if \(neuve\) \{ derniereTaille = taille; formeAvant = new Map\(\); formeTxt = null;/.test(src), '0. découpé : à un changement de taille, la forme d\'avant est oubliée et la nouvelle envoyée tout de suite');
+    ok(/if \(n && !memesNombres\(n, r\)\)/.test(src) && /observe\(scene, \{ childList: true \}\)/.test(src) && /BANDES_MAX = 480/.test(src) && /FORME_MAX = 4000/.test(src) && /f\.length < 4000/.test(fs.readFileSync(path.join(APP, 'main.js'), 'utf8')), '0. découpé : forme d\'avant gardée seulement pour les morceaux encore là et sans doublon, envoi immédiat quand la scène change, dessins lus par bandes d\'environ 1 px, 4 000 rectangles au plus');
   }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
   if (veut(1)) {
@@ -147,11 +156,19 @@ async function bureau(app) {
     ok(a.mode === 'normal' && a.controle && a.controle.verdict === 'ok' && app.process().exitCode === null, `2. avec compositeur : mode ${a.mode}, contrôle ${a.controle && a.controle.verdict} (${a.controle && a.controle.part} %), pas de relance`);
     const d = await app.evaluate(async ({ app }) => ({ diag: await app.chatDeBureau.texteDiagnostic(), menu: app.chatDeBureau.menuAffichage().submenu.map(i => i.label || '—'), gpu: app.isHardwareAccelerationEnabled() }));
     ok(!d.gpu, '2. accélération graphique coupée en mode normal');
-    ok(/en ce moment : normal/.test(d.diag) && /Dernier contrôle : ok/.test(d.diag) && !d.diag.includes(os.userInfo().username) && !d.diag.includes(os.hostname()) && !d.diag.includes(TMP),
+    ok(/en ce moment : sans accélération GPU/.test(d.diag) && /Dernier contrôle : ok/.test(d.diag) && !d.diag.includes(os.userInfo().username) && !d.diag.includes(os.hostname()) && !d.diag.includes(TMP),
       '2. diagnostic : mode et contrôle, ni nom d\'utilisateur, ni nom d\'ordinateur, ni dossier');
     console.log('     ' + d.diag.split('\n').join('\n     '));
-    ok(d.menu.join('|') === 'Automatique : Ramsès choisit (conseillé)|Normal (sans la carte graphique)|Avec la carte graphique|Découpé autour de Ramsès|—|Il y a un fond noir autour de Ramsès|Copier le diagnostic d\'affichage|En ce moment : normal (sans la carte graphique)', '2. menu Affichage : ' + d.menu.join(' / '));
-    await app.close(); tuer(ud);
+    // 2.7.3 : le repli près de l'horloge : transparent, découpé, sans accélération GPU
+    ok(d.menu.join('|') === 'Automatique : Ramsès choisit (conseillé)|Affichage transparent, avec accélération GPU|Affichage découpé autour de Ramsès (sans transparence)|Sans accélération GPU (transparent, le réglage de départ)|—|Il y a un fond noir autour de Ramsès|Copier le diagnostic d\'affichage|En ce moment : sans accélération GPU (transparent)', '2. menu Affichage : ' + d.menu.join(' / '));
+    // 2.7.3 : un choix du menu est gardé, et l'application se relance d'elle-même
+    const pr2 = app.process(), fini2 = new Promise(res => pr2.once('exit', () => res(true)));
+    await app.evaluate(({ app }) => { const it = app.chatDeBureau.menuAffichage().submenu.find(i => /^Affichage découpé/.test(i.label || '')); setTimeout(it.click, 50); });
+    const sorti2 = await Promise.race([fini2, pause(15000).then(() => false)]);
+    const a2 = conf(ud).affichage || {};
+    ok(sorti2 && a2.choix === 'decoupe' && a2.mode === 'decoupe', `2. menu « Affichage découpé » : choix ${a2.choix}, mode ${a2.mode}, relance ${sorti2 ? 'faite' : 'pas faite'}`);
+    await pause(3000);
+    await app.close().catch(() => {}); tuer(ud);
     E.fin();
   }
   // 3. Mode découpé donné au lancement : forme, ramassage des clics, processeur ; puis « Il y a un fond noir »
@@ -360,6 +377,142 @@ async function bureau(app) {
     const a3 = await attendre(() => { const a = conf(ud).affichage || {}; return a.controle ? a : null; }, 30000);
     ok(a3 && a3.mode === 'normal' && a3.controle.verdict === 'ok', `9. puis Automatique : mode ${a3 && a3.mode}, contrôle ${a3 && a3.controle.verdict}`);
     await pause(1000); tuer(ud);
+    E.fin();
+  }
+  // 10. 2.7.3 : découpé à 100 %, 125 % et 150 %
+  for (const dsf of (process.env.DSF ? process.env.DSF.split(',').map(Number) : [1, 1.25, 1.5])) {
+    if (!veut(10)) break;
+    const E = await ecran(false), ud = path.join(TMP, 'ud10-' + dsf), nom = `${dsf * 100} %`;
+    const app = await lancer(E.env, ud, ['--affichage=decoupe', ...(dsf !== 1 ? [`--force-device-scale-factor=${dsf}`] : [])]);
+    const err = []; const pg = await bureau(app); pg.on('pageerror', e => err.push(e.message));
+    await pause(4000);
+    // a. les pixels de la page sont ceux de la fenêtre (DIP) : rien n'est mis deux fois à l'échelle
+    const vue = await pg.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio }));
+    const inf = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return { b: w.getBounds(), z: w.webContents.getZoomFactor() }; });
+    ok(Math.abs(vue.w * inf.z - inf.b.width) <= 1 && Math.abs(vue.h * inf.z - inf.b.height) <= 1 && Math.abs(vue.dpr - dsf) < .01,
+      `10. ${nom} : page ${vue.w}×${vue.h} px (zoom ${inf.z}, échelle ${vue.dpr}) = fenêtre ${inf.b.width}×${inf.b.height} en DIP : pas de double mise à l'échelle`);
+    // l'espion : formes, opacité et bornes données à la fenêtre, dans l'ordre
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows()[0], log = global.__log = [];
+      const bas = f => Math.max(0, ...f.map(r => r.y + r.height)), haut = f => Math.min(...f.map(r => r.y));
+      for (const [k, f] of [['setShape', a => ({ n: a.length, bas: bas(a), haut: haut(a), point: a.length === 1 && a[0].width === 1 })], ['setOpacity', a => ({ v: a })], ['setBounds', a => ({ h: a.height, y: a.y })]]) {
+        const o = w[k].bind(w); w[k] = a => { log.push({ k, t: Date.now(), ...f(a) }); return o(a); };
+      }
+    });
+    const journal = () => app.evaluate(() => global.__log.splice(0));
+    const bornes = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    // le gris du découpé qui se voit dans la fenêtre (px de l'écran), hors des points du fond d'écran de cette couleur ;
+    // grisVu.peint : ce qui est dessiné dans la fenêtre (Ramsès, l'arbre, les bulles), pour rapporter le gris à sa taille
+    const grisVu = (fichier, b) => {
+      const p = pixels(fichier), fd = pixels(path.join(TMP, 'fond.png'));
+      let g = 0, d = 0;
+      for (let y = Math.round(b.y * dsf); y < Math.min(H, Math.round((b.y + b.height) * dsf)); y++) for (let x = Math.round(b.x * dsf); x < Math.min(W, Math.round((b.x + b.width) * dsf)); x++) {
+        const i = (y * W + x) * 3;
+        if (Math.abs(p[i] - fd[i]) + Math.abs(p[i + 1] - fd[i + 1]) + Math.abs(p[i + 2] - fd[i + 2]) < 20) continue;
+        if (Math.abs(p[i] - FOND_DECOUPE[0]) + Math.abs(p[i + 1] - FOND_DECOUPE[1]) + Math.abs(p[i + 2] - FOND_DECOUPE[2]) < 6) g++; else d++;
+      }
+      grisVu.peint = d;
+      return g;
+    };
+    // 2.7.3 : au plus 8 % de gris pour ce qui est dessiné : un liseré d'environ 1 px en moyenne autour des dessins (la
+    // forme est faite de pixels entiers de la page, que Windows agrandit de 25 ou 50 %)
+    const peu = g => g <= .08 * grisVu.peint;
+    const pc = g => `${g} px de gris du découpé visibles (${(100 * g / Math.max(1, grisVu.peint)).toFixed(1).replace('.', ',')} % des ${grisVu.peint} px dessinés)`;
+    // b. Alt+Maj+C (tout de suite : plus tard, un jouet rapporté pendant la pause reste par terre et la scène n'est plus vide) : scène vide → fenêtre invisible (opacité 0), un seul point ; Ramsès revenu → forme, puis opacité 1
+    await journal();
+    await raccourci(app); await pause(6000);
+    const l1 = await journal(), cache = await app.evaluate(({ app }) => ({ inv: app.chatDeBureau.invisible(), f: app.chatDeBureau.forme() }));
+    const op1 = l1.filter(l => l.k === 'setOpacity').map(l => l.v);
+    // (0, puis 1 le temps du nuage de poussière du plongeon, puis 0 : ce qui compte, c'est la fin)
+    ok(op1.length && op1[op1.length - 1] === 0 && cache.inv && cache.f.length === 1 && cache.f[0].width === 1, `10. ${nom}, Ramsès caché : opacité ${JSON.stringify(op1)}, forme ${cache.f.length === 1 ? 'un seul point' : cache.f.length + ' rectangles'}`);
+    await raccourci(app); await pause(4000);
+    const l2 = await journal(), revu = await app.evaluate(({ app }) => ({ inv: app.chatDeBureau.invisible(), n: app.chatDeBureau.forme().length }));
+    const op2 = l2.filter(l => l.k === 'setOpacity').map(l => l.v), j = l2.findIndex(l => l.k === 'setOpacity' && l.v === 1);
+    ok(op2.join() === '1' && j > 0 && l2[j - 1].k === 'setShape' && !l2[j - 1].point && !revu.inv && revu.n > 10,
+      `10. ${nom}, Ramsès revenu : forme posée d'abord (${j > 0 ? l2[j - 1].n : '?'} rectangles), puis opacité ${JSON.stringify(op2)}`);
+    const attendreA = async (f, ms, pas = 150) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await pause(pas); } return null; };
+    // c. la bande change de taille : lue dans le journal. Juste avant, un seul point (main.js) ; ensuite, la première
+    // forme de la page arrive vite et parle de la nouvelle taille (une forme de l'ancien repère finirait à l'ancienne
+    // hauteur, loin du bas de la fenêtre où se tiennent Ramsès et ses objets) ; puis le gris visible est mesuré
+    const transition = async (nomT, declencher, ms = 60000, pendant = null) => {
+      await journal();
+      const b0 = await bornes(), e0 = await pg.evaluate(() => etatDecoupe()), s0 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
+      await declencher();
+      const b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
+      if (!b1) return ok(false, `10. ${nom}, ${nomT} : la bande n'a pas changé de taille`);
+      await pause(300);
+      const log = await journal(), e1 = await pg.evaluate(() => etatDecoupe()), s1 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
+      const i = log.findIndex(l => l.k === 'setBounds' && l.h !== b0.height);
+      const avant = log.slice(0, i).filter(l => l.k === 'setShape'), apres = log.slice(i + 1).filter(l => l.k === 'setShape' && !l.point);
+      const premiere = apres[0], delai = premiere ? premiere.t - log[i].t : null;
+      // posées après le changement de taille : toutes calculées pour la nouvelle (taille de la page notée par main.js)
+      const proches = s1.vues.filter(v => v.t >= log[i].t), perimees = proches.filter(v => v.h != null && Math.abs(v.h - v.bh) > 2);
+      ok(i >= 0 && avant.length && avant[avant.length - 1].point && premiere && delai < 300 && !perimees.length && e1.tailles > e0.tailles,
+        `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
+      const g = grisVu(photo(E.env, `taille-${dsf}-${nomT.replace(/\W+/g, '-')}.png`), b1);
+      ok(peu(g), `10. ${nom}, ${nomT} : juste après, ${pc(g)}`);
+      if (process.env.GARDER) for (const d of [600, 1300, 2800]) {
+        await pause(d === 600 ? 300 : d === 1300 ? 700 : 1500);
+        const bl = await pg.evaluate(() => [...document.querySelectorAll('.bulle')].map(e => { const r = e.getBoundingClientRect(); return [e.textContent, Math.round(r.left), Math.round(r.top), getComputedStyle(e).opacity]; }));
+        console.log(`     (${nomT}, +${d} ms : ${pc(grisVu(photo(E.env, `taille-${dsf}-${nomT.replace(/\W+/g, '-')}-${d}.png`), b1))} ; bulles ${JSON.stringify(bl)})`);
+      }
+      return b1;
+    };
+    // l'arbre à chat (la bande grandit vers le haut), puis réveillé dans son panier (elle redescend)
+    await transition('arbre à chat', () => pg.evaluate(() => { window.arbreDodoMs = 60000; window.arbreTout = true; [...document.querySelectorAll('#reactions tr')].find(t => t.textContent.includes('Son arbre à chat')).querySelector('button').click(); }));
+    const dort = await attendreA(() => pg.evaluate(() => [...document.querySelectorAll('img.objet')].some(e => /arbre-dort/.test(e.getAttribute('src')) && e.isConnected)), 45000, 300);
+    if (dort) await transition('fin de l\'arbre', () => pg.evaluate(() => { const e = [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src'))); if (e) e.click(); }));
+    else ok(false, `10. ${nom} : il ne s'est pas endormi dans l'arbre`);
+    await pg.evaluate(() => { delete window.arbreDodoMs; delete window.arbreTout; });
+    await pause(2500);
+    // d. Ramsès porté (plein écran), promené vite d'un bout à l'autre, puis lâché (la bande revient)
+    const c = await mesureChat(pg);
+    if (c) {
+      const x0 = c.r[0] + c.r[2] / 2, y0 = c.r[1] + c.r[3] * .55;
+      await pg.mouse.move(x0, y0); await pause(200);
+      await transition('porté', async () => { await pg.mouse.down(); await pause(150); await pg.mouse.move(x0 + 10, y0 - 10, { steps: 4 }); }, 5000);
+      await pg.evaluate(() => etatDecoupe(true));
+      // (les coordonnées de la souris suivent la page, devenue plein écran : Ramsès est maintenant en bas d'elle)
+      const v = await pg.evaluate(() => ({ h: innerHeight }));
+      const yb = v.h - (c.r[3] * .45);
+      for (let k = 0; k < 3; k++) { await pg.mouse.move(x0 - 500 + k * 40, yb - 60, { steps: 6 }); await pg.mouse.move(x0 + k * 40, yb, { steps: 6 }); }
+      const ed = await pg.evaluate(() => etatDecoupe());
+      ok(ed.mvMax <= 16 && ed.brutMax > 16, `10. ${nom}, porté vite : déplacement brut jusqu'à ${Math.round(ed.brutMax)} px d'une forme à l'autre, élargissement ${Math.round(ed.mvMax)} px (plafond 16)`);
+      await pause(600);
+      const bp = await bornes(), gp = grisVu(photo(E.env, `porte-${dsf}.png`), bp);
+      ok(peu(gp), `10. ${nom}, tenu immobile après la course : ${pc(gp)}`);
+      await transition('lâché', async () => { await pg.mouse.up(); }, 15000);
+      await pause(2500);
+    } else ok(false, `10. ${nom} : Ramsès introuvable pour le porter`);
+    // le rappel de pause (délais raccourcis) : il monte au milieu de l'écran (plein écran), puis « Pas maintenant »
+    await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });
+    let i = 0; const bouger = async () => { i++; await pg.mouse.move(40 + (i % 2) * 20, 40); };
+    if (await transition('rappel de pause', bouger, 90000, bouger)) {
+      await pause(1500);
+      await transition('pause refusée', () => pg.evaluate(() => pasMaintenant()), 40000, bouger);
+    }
+    await pg.evaluate(() => { delete window.pauseDurees; });
+    await pause(2000);
+    // e. une bulle : dans la forme, pointe comprise, sans marge autour ni coins gris
+    const q = await pg.evaluate(async () => {
+      bulle('Mrrp ?', 60000); await new Promise(r => setTimeout(r, 700));
+      const e = [...document.querySelectorAll('.bulle')].pop(), r = e.getBoundingClientRect();
+      // ce qui est peint ailleurs dans la scène (une autre bulle, un objet, la poussière) : leurs rectangles
+      const autres = [...document.querySelector('#scene').children].filter(c => c !== e && c.id !== 'chat' && !c.contains(document.querySelector('#chat')) && c.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(c => { const q = c.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom, c.className || c.id]; }).filter(q => q[2] - q[0] >= 1 && q[3] - q[1] >= 1);
+      return { l: r.left, t: r.top, r: r.right, b: r.bottom, cx: (r.left + r.right) / 2, autres };
+    });
+    await pause(300);
+    const f = await app.evaluate(({ app }) => app.chatDeBureau.forme()), cc = await mesureChat(pg);
+    const dans = (x, y) => f.some(r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+    const surChat = (x, y) => cc && x >= cc.r[0] && x < cc.r[0] + cc.r[2] && y >= cc.r[1] && y < cc.r[1] + cc.r[3];
+    const surAutre = (x, y) => q.autres.some(a => x >= a[0] - 2 && x < a[2] + 2 && y >= a[1] - 2 && y < a[3] + 2);
+    const hors = [[q.l + 1, q.t + 1, 'coin haut gauche'], [q.r - 2, q.t + 1, 'coin haut droit'], [q.l - 4, (q.t + q.b) / 2, '4 px à gauche'], [q.r + 4, (q.t + q.b) / 2, '4 px à droite'], [q.cx, q.t - 4, '4 px au-dessus'], [q.l + 6, q.b + 4, 'sous la bulle, loin de la pointe']].filter(([x, y]) => !surChat(x, y) && !surAutre(x, y));
+    const enTrop = hors.filter(([x, y]) => dans(x, y)).map(p => p[2]);
+    if (enTrop.length) console.log('     bulle', JSON.stringify([q.l, q.t, q.r, q.b].map(Math.round)), 'autres', JSON.stringify(q.autres.map(a => a.map(v => typeof v === 'number' ? Math.round(v) : v))), 'forme autour', JSON.stringify(f.filter(r => r.x < q.r + 6 && r.x + r.width > q.l - 6 && r.y < q.b + 8 && r.y + r.height > q.t - 6).slice(0, 30)));
+    ok(dans(q.cx, (q.t + q.b) / 2) && dans(q.cx, q.b + 5) && !enTrop.length, `10. ${nom}, bulle : dedans, pointe comprise ; hors de la forme : ${hors.map(p => p[2]).join(', ')}${enTrop.length ? ' (sauf ' + enTrop.join(', ') + ')' : ''}`);
+    ok(err.length === 0, `10. ${nom} : aucune erreur de page ${JSON.stringify(err)}`);
+    await app.close(); tuer(ud);
     E.fin();
   }
   fs.rmSync(TMP, { recursive: true, force: true });
