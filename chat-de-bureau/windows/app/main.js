@@ -75,10 +75,13 @@ function demarrer() {
   const DECOUPE = MODE === 'decoupe', FOND_DECOUPE = '#2a2522';
   const UN_POINT = h => ({ x: 0, y: Math.max(0, h - 1), width: 1, height: 1 });
   let forme = [], controleFait = false;
-  // 2.7.3 : la fenêtre découpée est-elle rendue invisible (scène vide) ? Une forme attendue après un changement de taille ?
+  // 2.7.3 : la fenêtre découpée est-elle cachée (scène vide) ? Une forme attendue après un changement de taille ?
   let invisible = false, attenteForme = null, tailleChangee = 0;
-  // pour les tests : formes laissées de côté (calculées pour l'ancienne taille) ; taille de page des dernières posées
-  const suivi = { perimees: 0, vues: [] };
+  // 2.7.4 : une vraie forme (pas un seul point) est-elle arrivée depuis la création de la fenêtre ? Le contrôle l'attend
+  let formeRecue = false, apresForme = null;
+  // pour les tests : formes laissées de côté (calculées pour l'ancienne taille) ; taille de page des dernières posées ;
+  // 2.7.4 : heure de la première vraie forme et heure du contrôle
+  const suivi = { perimees: 0, vues: [], premiere: 0, controle: 0 };
   // 2.7.2 : ce que la page relit (getOptions().applied) est vrai : en découpé, la fenêtre n'est pas transparente
   const OPTS_BUREAU = { frame: false, transparent: !DECOUPE, decoupe: DECOUPE, alwaysOnTop: true, resizable: false, hasShadow: false };
   const OPTS_FENETRE = { frame: true, transparent: false, alwaysOnTop: false, resizable: true, hasShadow: true };
@@ -92,15 +95,17 @@ function demarrer() {
     const w = new BrowserWindow({
       ...b, frame: false, transparent: true, alwaysOnTop: true, resizable: false, hasShadow: false,
       thickFrame: false,   // 2.7.2 : ni cadre de redimensionnement, ni ombre, ni animation de Windows autour de la bande
-      backgroundColor: '#00000000', skipTaskbar: true, show: false,
-      // 2.7 : en mode découpé, la fenêtre est opaque (fond gris foncé, comme le trait de Ramsès) et découpée par la page
+      skipTaskbar: true, show: false,
+      // 2.7 : en mode découpé, la fenêtre est opaque (fond gris foncé, comme le trait de Ramsès) et découpée par la page.
+      // 2.7.4 : une couleur de fond n'est donnée qu'en découpé. Une fenêtre transparente n'en reçoit aucune (plus de
+      // '#00000000') : elle garde celle qu'Electron donne lui-même aux fenêtres transparentes.
       ...(DECOUPE ? { transparent: false, backgroundColor: FOND_DECOUPE } : {}),
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab
       minimizable: false, maximizable: false, fullscreenable: false, title: NOM, icon: ICONE, webPreferences: prefs()
     });
     w.removeMenu();
     // jamais une forme vide : vide, la fenêtre redeviendrait un rectangle plein ; un seul point, en attendant la page
-    if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); invisible = false; clearTimeout(attenteForme); attenteForme = null; }
+    if (DECOUPE) { forme = [UN_POINT(h)]; w.setShape(forme); invisible = false; formeRecue = false; clearTimeout(attenteForme); attenteForme = null; }
     // 2.7.2 : dès sa création, la bande laisse passer les clics (sauf en découpé, où ils passent d'eux-mêmes hors de la
     // forme) : avant, elle les arrêtait tant que la page n'était pas prête, et pour toujours si elle ne l'était jamais.
     // La page reprend la main ensuite (setIgnoreMouseEvents, au passage du pointeur sur Ramsès).
@@ -110,8 +115,8 @@ function demarrer() {
       // le premier lancement contrôle l'affichage : une image de l'écran juste avant de montrer Ramsès, une juste après
       const avant = controleFait ? null : await photoEcran(w).catch(() => null);
       if (w.isDestroyed()) return;
-      w.showInactive();
-      if (!controleFait) { controleFait = true; setTimeout(() => controler(w, avant).catch(() => {}), 1500); }
+      montrer(w);
+      if (!controleFait) { controleFait = true; quandFormeRecue(() => controler(w, avant).catch(() => {})); }
     });
     // seul « Quitter » ferme le chat
     w.on('close', e => { if (!quitter) e.preventDefault(); });
@@ -120,11 +125,30 @@ function demarrer() {
     w.webContents.on('render-process-gone', () => { if (!quitter) setTimeout(recreerChat, 1500); });
     return w;
   }
+  // 2.7.4 : montrer la fenêtre du chat sans lui donner le premier plan. En découpé : jamais tant que la scène est vide
+  // (invisible) ; la forme est redonnée juste avant et juste après showInactive(), pour qu'elle ne soit jamais montrée
+  // sans sa découpe (une fenêtre opaque remontrée sans région serait un rectangle plein).
+  function montrer(w) {
+    if (!w || w.isDestroyed() || (DECOUPE && invisible)) return;
+    if (DECOUPE && forme.length) w.setShape(forme);
+    w.showInactive();
+    if (DECOUPE && forme.length) w.setShape(forme);
+  }
+  // 2.7.4 : en découpé, le contrôle de l'affichage attend la première vraie forme de la page (2,5 s au plus) : avant,
+  // la fenêtre n'est qu'un point, et le contrôle ne jugeait pas la découpe de Ramsès. Puis, comme avant, 1,5 s après
+  // l'apparition de la fenêtre (une demi-seconde au moins après la forme, le temps qu'elle soit dessinée).
+  function quandFormeRecue(f) {
+    const t0 = Date.now(), lancer = () => { apresForme = null; setTimeout(f, Math.max(DECOUPE ? 500 : 0, 1500 - (Date.now() - t0))); };
+    if (!DECOUPE || formeRecue) return lancer();
+    const t = setTimeout(() => { apresForme = null; f(); }, 2500);
+    apresForme = () => { clearTimeout(t); lancer(); };
+  }
   function repeindre() {
     setTimeout(() => {
       if (!vivante()) return;
-      win.setBackgroundColor(DECOUPE ? FOND_DECOUPE : '#00000000');
-      if (DECOUPE && forme.length) win.setShape(forme);
+      // 2.7.4 : le fond n'est remis qu'à la fenêtre découpée. Une fenêtre transparente ne reçoit jamais de
+      // setBackgroundColor : elle est seulement redessinée.
+      if (DECOUPE) { win.setBackgroundColor(FOND_DECOUPE); if (forme.length) win.setShape(forme); }
       win.webContents.invalidate();
     }, 800);
   }
@@ -139,7 +163,9 @@ function demarrer() {
   function verifierChat() {
     if (quitter) return;
     if (!vivante() || win.webContents.isCrashed()) return recreerChat();
-    if (!win.isVisible()) win.showInactive();
+    // 2.7.4 : en découpé, une fenêtre cachée parce que la scène est vide le reste (montrer() n'y touche pas) : elle
+    // revient avec la première vraie forme
+    if (!win.isVisible()) montrer(win);
     win.setAlwaysOnTop(true);
   }
 
@@ -195,14 +221,18 @@ function demarrer() {
   }
   async function controler(w, avant) {
     if (w.isDestroyed() || quitter) return;
-    let r = juger(await pointsVides(w), avant, await photoEcran(w));
+    suivi.controle = Date.now();
+    // 2.7.4 : en découpé, scène vide (fenêtre cachée) : rien à juger. Avant, le contrôle comparait deux images du
+    // bureau seul et concluait « ok »
+    let r = DECOUPE && invisible ? { verdict: 'indécis', raison: 'Ramsès caché pendant le contrôle' } : juger(await pointsVides(w), avant, await photoEcran(w));
     // fond plein trouvé : on le vérifie une seconde fois, Ramsès caché un court instant (une fenêtre sombre ouverte
     // au même moment ne doit pas suffire à changer l'affichage)
     if (r.verdict === 'noir' && !w.isDestroyed() && !quitter) {
       w.hide(); await attente(400);
       const avant2 = await photoEcran(w).catch(() => null);
       if (w.isDestroyed() || quitter) return;
-      w.showInactive(); await attente(900);
+      // 2.7.4 : remontrée par montrer() : la forme est redonnée juste après showInactive()
+      montrer(w); await attente(900);
       const r2 = juger(await pointsVides(w), avant2, await photoEcran(w).catch(() => null));
       if (r2.verdict !== 'noir') r = { ...r2, verdict: r2.verdict === 'ok' ? 'ok' : 'indécis', premier: r.part };
     }
@@ -252,7 +282,7 @@ function demarrer() {
     w.hide(); await attente(400);
     const avant = await photoEcran(w).catch(() => null);
     if (w.isDestroyed()) return null;
-    w.showInactive(); await attente(1500);
+    montrer(w); await attente(1500);
     await controler(w, avant);
     return dernierControle;
   }
@@ -270,6 +300,10 @@ function demarrer() {
   }
   let dernierControle = lireAff(CONF0).controle || null;
   function relancer() {
+    // 2.7.4 : le verrou « une seule fois » est rendu avant de relancer. Sinon, la nouvelle application, lancée pendant
+    // que celle-ci se ferme, pouvait le trouver encore pris et quitter aussitôt : plus de Ramsès après un changement
+    // d'affichage (automatique, ou choisi dans le menu Affichage)
+    app.releaseSingleInstanceLock();
     app.relaunch({ args: process.argv.slice(1).filter(a => !a.startsWith('--affichage=')) });
     quitter = true; app.quit();
   }
@@ -325,7 +359,7 @@ function demarrer() {
     { label: `En ce moment : ${NOMS_MODES[MODE]}`, enabled: false }
   ] });
   // pour les tests (tests/test-affichage.js)
-  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, invisible: () => invisible, suivi: () => ({ perimees: suivi.perimees, vues: suivi.vues.slice() }), menuAffichage, recontroler, repeindre };
+  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, invisible: () => invisible, suivi: () => ({ perimees: suivi.perimees, vues: suivi.vues.slice(), premiere: suivi.premiere, controle: suivi.controle }), menuAffichage, recontroler, repeindre };
 
   /* ---------- La fenêtre des réglages ---------- */
   function ouvrirReglages() {
@@ -391,7 +425,9 @@ function demarrer() {
   const fen = e => BrowserWindow.fromWebContents(e.sender);
   ipcMain.handle('fenetre:options', e => ({ applied: deChat(e) ? OPTS_BUREAU : OPTS_FENETRE }));
   ipcMain.handle('fenetre:setOptions', (e, o) => {
-    const veut = o && o.frame === false && o.transparent ? 'bureau' : 'fenetre';
+    // 2.7.4 : en découpé, la page peut demander la bande avec transparent: false (c'est ce que dit getOptions()) : ce
+    // n'est pas une demande de fenêtre ordinaire, les réglages ne s'ouvrent pas pour autant
+    const veut = o && o.frame === false && (o.transparent || DECOUPE) ? 'bureau' : 'fenetre';
     if (deChat(e)) { if (veut === 'fenetre') ouvrirReglages(); return { applied: true }; }
     if (veut === 'bureau') { setTimeout(retour, 30); return { reloading: true }; }
     return { applied: true };
@@ -427,7 +463,9 @@ function demarrer() {
     // 2.7.3 : une forme partie de la page juste avant qu'elle ne voie sa nouvelle taille parle de l'ancienne : dans la
     // seconde qui suit un changement de taille, elle est laissée de côté (la page envoie la bonne au cycle suivant).
     // Au-delà, toute forme est prise, même d'une taille qui ne correspond pas : jamais de Ramsès invisible pour de bon.
-    if (vue && vue.w > 0 && vue.h > 0 && Date.now() - tailleChangee < 1000 && (Math.abs(vue.w * z - b.width) > 2 || Math.abs(vue.h * z - b.height) > 2)) { suivi.perimees++; return false; }
+    // 2.7.4 : tolérance portée de 2 à 6 px : à 125 % ou 150 %, la taille vue par la page et celle de la fenêtre peuvent
+    // différer de 2 à 4 px d'arrondi, et une forme juste était laissée de côté
+    if (vue && vue.w > 0 && vue.h > 0 && Date.now() - tailleChangee < 1000 && (Math.abs(vue.w * z - b.width) > 6 || Math.abs(vue.h * z - b.height) > 6)) { suivi.perimees++; return false; }
     // 2.7.3 : 4 000 rectangles au plus (1 500 avant) : les dessins sont lus par bandes d'environ 1 px
     for (let i = 0; i + 3 < r.length && f.length < 4000; i += 4) {
       const v = r.slice(i, i + 4).map(Number);
@@ -436,18 +474,22 @@ function demarrer() {
       const x1 = Math.min(b.width, Math.ceil((v[0] + v[2]) * z)), y1 = Math.min(b.height, Math.ceil((v[1] + v[3]) * z));
       if (x1 > x0 && y1 > y0) f.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
     }
-    // 2.7.3 : scène vide (Ramsès caché par Alt+Maj+C, hors de l'écran, entre deux tenues) : la fenêtre devient
-    // invisible (opacité 0), en plus du point unique ; elle redevient visible dès qu'une vraie forme arrive. Dans cet
-    // ordre : rendue invisible avant de ne garder qu'un point, découpée à la nouvelle forme avant d'être remontrée.
-    // Note : sous Windows, setOpacity() fait de la fenêtre une fenêtre « layered » (WS_EX_LAYERED, opacité réglée par
-    // le système), pour toujours. Ce n'est pas la transparence pixel par pixel des modes normal et carte, mais ce n'est
-    // pas vérifié sur un vrai PC Windows.
+    // Scène vide (Ramsès caché par Alt+Maj+C, hors de l'écran, entre deux tenues) : la fenêtre est cachée (hide()), en
+    // plus du point unique ; elle revient dès qu'une vraie forme arrive : forme posée, fenêtre montrée sans prendre le
+    // premier plan, forme posée encore (montrer()).
+    // 2.7.4 : plus jamais setOpacity() sur la fenêtre du chat (2.7.3 : opacité 0 puis 1). Sous Windows, setOpacity()
+    // rend la fenêtre « superposée » (WS_EX_LAYERED) pour toujours, ce qui se marie mal avec la découpe (SetWindowRgn) :
+    // découpe perdue ou fond plein possibles. hide() et showInactive() ne changent pas le style de la fenêtre.
+    // La page continue de tourner fenêtre cachée (backgroundThrottling: false) : elle envoie la forme de Ramsès revenu.
     const vide = !f.length;
-    if (vide && !invisible) { w.setOpacity(0); invisible = true; }
     forme = vide ? [UN_POINT(b.height)] : f;
-    w.setShape(forme);
+    if (vide) {
+      if (!invisible) { w.hide(); invisible = true; }
+      w.setShape(forme);
+    } else if (invisible) { invisible = false; montrer(w); }
+    else w.setShape(forme);
     suivi.vues.push({ t: Date.now(), h: vue ? Math.round(vue.h * z) : null, bh: b.height }); if (suivi.vues.length > 40) suivi.vues.shift();
-    if (!vide && invisible) { w.setOpacity(1); invisible = false; }
+    if (!vide && !formeRecue) { formeRecue = true; suivi.premiere = Date.now(); if (apresForme) apresForme(); }
     if (attenteForme) { clearTimeout(attenteForme); attenteForme = null; }
     return true;
   });
@@ -458,14 +500,24 @@ function demarrer() {
   // la page met une ou deux images à suivre. Le temps que la page envoie la forme à la nouvelle taille (elle le fait au
   // premier cycle qui la voit), il ne reste qu'un point : ni gris ni noir, Ramsès disparaît au pire un instant. Si la
   // page n'a rien envoyé au bout de 400 ms, l'ancienne forme revient, descendue de ce que la fenêtre a grandi.
-  function masquerPendantTaille(w, avant, r) {
+  // 2.7.4 : le point est posé deux fois : dans les anciennes bornes avant setBounds() (pointAvantTaille), puis dans
+  // les nouvelles juste après (pointApresTaille), comme demandé : Windows ne se retrouve jamais avec une forme de
+  // l'ancienne taille sur la nouvelle. La fenêtre n'est pas cachée pour autant : un hide()/showInactive() à chaque
+  // geste (arbre à chat, Ramsès porté, rappel de pause) ferait clignoter la bande et la ferait repasser au premier plan.
+  function pointAvantTaille(w, avant) {
     const ancienne = forme.length === 1 && forme[0].width === 1 ? null : forme;
-    forme = [UN_POINT(r.height)];
+    tailleChangee = Date.now();
+    forme = [UN_POINT(avant.height)];
+    w.setShape(forme);
+    return ancienne;
+  }
+  function pointApresTaille(w, avant, ancienne) {
+    forme = [UN_POINT(w.getBounds().height)];
     w.setShape(forme);
     clearTimeout(attenteForme);
     attenteForme = setTimeout(() => {
       attenteForme = null;
-      if (w.isDestroyed() || !ancienne) return;
+      if (w.isDestroyed() || !ancienne || invisible) return;
       const b = w.getBounds(), dy = b.height - avant.height, f = [];
       for (const q of ancienne) {
         const y0 = Math.max(0, q.y + dy), y1 = Math.min(b.height, q.y + q.height + dy), x1 = Math.min(b.width, q.x + q.width);
@@ -475,13 +527,23 @@ function demarrer() {
       forme = f; w.setShape(forme);
     }, 400);
   }
+  // 2.7.4 : sous Windows à 125 % ou 150 %, setBounds() sur une fenêtre non redimensionnable (resizable: false) peut
+  // dériver de quelques pixels ou garder l'ancienne taille (bogue connu d'Electron) : la fenêtre du chat est rendue
+  // redimensionnable le temps de poser ses bornes, et seulement elle
+  function poserBornes(w, r) {
+    w.setResizable(true);
+    try { w.setBounds(r); } finally { w.setResizable(false); }
+  }
   ipcMain.handle('fenetre:setBornes', (e, b) => {
     const w = fen(e); if (!w) return null;
     const r = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) };
-    if (DECOUPE && deChat(e)) { const avant = w.getBounds(); if (avant.width !== r.width || avant.height !== r.height) { tailleChangee = Date.now(); masquerPendantTaille(w, avant, r); } }
-    w.setBounds(r);
+    if (!deChat(e)) { w.setBounds(r); return w.getBounds(); }
+    const avant = w.getBounds(), change = DECOUPE && (avant.width !== r.width || avant.height !== r.height);
+    const ancienne = change ? pointAvantTaille(w, avant) : null;
+    poserBornes(w, r);
+    if (change) pointApresTaille(w, avant, ancienne);
     // la bande au-dessus de la barre des tâches est gardée ; pas la fenêtre agrandie le temps d'un geste (temp)
-    if (deChat(e) && !b.temp) ecrireConf({ ...lireConf(), bornes: w.getBounds() });
+    if (!b.temp) ecrireConf({ ...lireConf(), bornes: w.getBounds() });
     return w.getBounds();
   });
   ipcMain.handle('fenetre:placer', (e, o) => {

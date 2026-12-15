@@ -14,6 +14,10 @@
 // redescend (arbre à chat, Ramsès porté, rappel de pause), ne garde aucune forme d'avant dans l'ancien repère, plafonne
 // l'élargissement des déplacements rapides, rend la fenêtre invisible quand la scène est vide (Alt+Maj+C) ; bulles
 // sans marge grise (coins arrondis, pointe en bas seulement) ; pixels de la page = pixels de la fenêtre (DIP).
+// 2.7.4 : main.js lu dans son code (section 0) : plus de setOpacity, fond seulement en découpé, setBounds encadré de
+// setResizable, tolérance de 6 px, verrou rendu avant de relancer, setOptions en découpé. Section 10 : scène vide →
+// fenêtre cachée (hide), puis forme, showInactive, forme ; un point avant et un point après setBounds ; le contrôle
+// de l'affichage attend la première vraie forme.
 // Usage : node tests/test-affichage.js (pas besoin de xvfb-run ; il faut Xvfb, xcompmgr et ImageMagick)
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -146,6 +150,20 @@ async function bureau(app) {
     // condition), et aucune réponse d'Electron attendue plus de 3 s dans la file des placements
     ok(/innerHeight <= hBande \+ 6\) \{ tropHaute = 0; return; \}/.test(src) && /forcer \|\| loin\(nb, B\)/.test(src) && (src.match(/sousDelai\(D\.(screen\.getAllDisplays|window\.setBounds|window\.getBounds)\(/g) || []).length === 3,
       '0. fenêtre plus haute que la bande sans raison : place redemandée sans condition ; file des placements jamais bloquée (3 s au plus par appel)');
+    // 2.7.4 : main.js, lu dans son code (les commentaires retirés)
+    const mj = fs.readFileSync(path.join(APP, 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    ok(!/setOpacity\(/.test(mj), '0. main.js : plus aucun setOpacity() (la fenêtre découpée n\'est jamais rendue « superposée »)');
+    ok(/if \(!invisible\) \{ w\.hide\(\); invisible = true; \}/.test(mj) && /if \(!w \|\| w\.isDestroyed\(\) \|\| \(DECOUPE && invisible\)\) return;\n    if \(DECOUPE && forme\.length\) w\.setShape\(forme\);\n    w\.showInactive\(\);\n    if \(DECOUPE && forme\.length\) w\.setShape\(forme\);/.test(mj)
+      && (mj.match(/showInactive\(/g) || []).length === 1 && /if \(!win\.isVisible\(\)\) montrer\(win\);/.test(mj),
+      '0. main.js : scène vide → hide() ; montrée seulement par montrer() (forme, showInactive(), forme), jamais tant que la scène est vide');
+    ok(!/'#00000000'/.test(mj) && /\.\.\.\(DECOUPE \? \{ transparent: false, backgroundColor: FOND_DECOUPE \} : \{\}\)/.test(mj) && /if \(DECOUPE\) \{ win\.setBackgroundColor\(FOND_DECOUPE\);/.test(mj) && (mj.match(/setBackgroundColor\(/g) || []).length === 1,
+      '0. main.js : couleur de fond seulement en découpé (création et repeindre()), jamais #00000000');
+    ok(/w\.setResizable\(true\);\n    try \{ w\.setBounds\(r\); \} finally \{ w\.setResizable\(false\); \}/.test(mj) && /if \(!deChat\(e\)\) \{ w\.setBounds\(r\); return w\.getBounds\(\); \}/.test(mj) && /pointAvantTaille\(w, avant\) : null;\n    poserBornes\(w, r\);\n    if \(change\) pointApresTaille\(w, avant, ancienne\);/.test(mj),
+      '0. main.js : bornes du chat posées redimensionnable le temps de setBounds() ; un point avant, un point après');
+    ok(/Math\.abs\(vue\.w \* z - b\.width\) > 6 \|\| Math\.abs\(vue\.h \* z - b\.height\) > 6/.test(mj), '0. main.js : forme d\'une autre taille écartée au-delà de 6 px seulement');
+    ok(/app\.releaseSingleInstanceLock\(\);\n    app\.relaunch\(/.test(mj), '0. main.js : verrou rendu juste avant app.relaunch()');
+    ok(/const veut = o && o\.frame === false && \(o\.transparent \|\| DECOUPE\) \? 'bureau' : 'fenetre';/.test(mj) && /quandFormeRecue\(\(\) => controler\(w, avant\)/.test(mj),
+      '0. main.js : setOptions ne rouvre pas les réglages en découpé ; le contrôle attend la première vraie forme');
   }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
   if (veut(1)) {
@@ -415,11 +433,22 @@ async function bureau(app) {
     const inf = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return { b: w.getBounds(), z: w.webContents.getZoomFactor() }; });
     ok(Math.abs(vue.w * inf.z - inf.b.width) <= 1 && Math.abs(vue.h * inf.z - inf.b.height) <= 1 && Math.abs(vue.dpr - dsf) < .01,
       `10. ${nom} : page ${vue.w}×${vue.h} px (zoom ${inf.z}, échelle ${vue.dpr}) = fenêtre ${inf.b.width}×${inf.b.height} en DIP : pas de double mise à l'échelle`);
-    // l'espion : formes, opacité et bornes données à la fenêtre, dans l'ordre
+    // 2.7.4 : le contrôle de l'affichage a attendu la première vraie forme de la page (une demi-seconde au moins après)
+    const sc = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
+    ok(sc.premiere > 0 && sc.controle >= sc.premiere + 400, `10. ${nom} : contrôle de l'affichage ${sc.controle && sc.premiere ? sc.controle - sc.premiere + ' ms après la première vraie forme' : `(forme ${sc.premiere}, contrôle ${sc.controle})`}`);
+    // 2.7.4 : en découpé, la bande demandée avec transparent: false n'ouvre pas les réglages
+    if (dsf === 1) {
+      const rep = await pg.evaluate(() => window.claude.use('desktop').then(d => d.window.setOptions({ frame: false, transparent: false, alwaysOnTop: true })).then(r => JSON.stringify(r), e => 'erreur ' + e.message));
+      await pause(1500);
+      const nf = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter(w => !w.isDestroyed()).length);
+      ok(nf === 1, `10. ${nom} : setOptions({ frame: false, transparent: false }) en découpé : ${rep}, ${nf} fenêtre(s) (pas de réglages ouverts)`);
+    }
+    // l'espion : formes, opacité, bornes, redimensionnable, cachée, montrée, dans l'ordre
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows()[0], log = global.__log = [];
       const bas = f => Math.max(0, ...f.map(r => r.y + r.height)), haut = f => Math.min(...f.map(r => r.y));
-      for (const [k, f] of [['setShape', a => ({ n: a.length, bas: bas(a), haut: haut(a), point: a.length === 1 && a[0].width === 1 })], ['setOpacity', a => ({ v: a })], ['setBounds', a => ({ h: a.height, y: a.y })]]) {
+      for (const [k, f] of [['setShape', a => ({ n: a.length, bas: bas(a), haut: haut(a), point: a.length === 1 && a[0].width === 1 })], ['setOpacity', a => ({ v: a })], ['setBounds', a => ({ h: a.height, y: a.y })],
+        ['setResizable', a => ({ v: a })], ['hide', () => ({})], ['showInactive', () => ({})]]) {
         const o = w[k].bind(w); w[k] = a => { log.push({ k, t: Date.now(), ...f(a) }); return o(a); };
       }
     });
@@ -442,18 +471,22 @@ async function bureau(app) {
     // forme est faite de pixels entiers de la page, que Windows agrandit de 25 ou 50 %)
     const peu = g => g <= .08 * grisVu.peint;
     const pc = g => `${g} px de gris du découpé visibles (${(100 * g / Math.max(1, grisVu.peint)).toFixed(1).replace('.', ',')} % des ${grisVu.peint} px dessinés)`;
-    // b. Alt+Maj+C (tout de suite : plus tard, un jouet rapporté pendant la pause reste par terre et la scène n'est plus vide) : scène vide → fenêtre invisible (opacité 0), un seul point ; Ramsès revenu → forme, puis opacité 1
+    // b. Alt+Maj+C (tout de suite : plus tard, un jouet rapporté pendant la pause reste par terre et la scène n'est plus
+    // vide) : scène vide → fenêtre cachée (hide), un seul point ; Ramsès revenu → forme, fenêtre montrée, forme.
+    // 2.7.4 : plus jamais setOpacity()
+    const vu = () => app.evaluate(({ app, BrowserWindow }) => ({ inv: app.chatDeBureau.invisible(), f: app.chatDeBureau.forme(), vis: BrowserWindow.getAllWindows()[0].isVisible() }));
+    const hs = l => l.filter(x => x.k === 'hide' || x.k === 'showInactive').map(x => x.k === 'hide' ? 'cachée' : 'montrée');
     await journal();
     await raccourci(app); await pause(6000);
-    const l1 = await journal(), cache = await app.evaluate(({ app }) => ({ inv: app.chatDeBureau.invisible(), f: app.chatDeBureau.forme() }));
-    const op1 = l1.filter(l => l.k === 'setOpacity').map(l => l.v);
-    // (0, puis 1 le temps du nuage de poussière du plongeon, puis 0 : ce qui compte, c'est la fin)
-    ok(op1.length && op1[op1.length - 1] === 0 && cache.inv && cache.f.length === 1 && cache.f[0].width === 1, `10. ${nom}, Ramsès caché : opacité ${JSON.stringify(op1)}, forme ${cache.f.length === 1 ? 'un seul point' : cache.f.length + ' rectangles'}`);
+    const l1 = await journal(), cache = await vu(), hs1 = hs(l1);
+    // (cachée, puis montrée le temps du nuage de poussière du plongeon, puis cachée : ce qui compte, c'est la fin)
+    ok(hs1.length && hs1[hs1.length - 1] === 'cachée' && !cache.vis && cache.inv && cache.f.length === 1 && cache.f[0].width === 1 && !l1.some(x => x.k === 'setOpacity'),
+      `10. ${nom}, Ramsès caché : fenêtre ${JSON.stringify(hs1)}, ${cache.vis ? 'visible' : 'cachée'}, forme ${cache.f.length === 1 ? 'un seul point' : cache.f.length + ' rectangles'}, ${l1.filter(x => x.k === 'setOpacity').length} setOpacity`);
     await raccourci(app); await pause(4000);
-    const l2 = await journal(), revu = await app.evaluate(({ app }) => ({ inv: app.chatDeBureau.invisible(), n: app.chatDeBureau.forme().length }));
-    const op2 = l2.filter(l => l.k === 'setOpacity').map(l => l.v), j = l2.findIndex(l => l.k === 'setOpacity' && l.v === 1);
-    ok(op2.join() === '1' && j > 0 && l2[j - 1].k === 'setShape' && !l2[j - 1].point && !revu.inv && revu.n > 10,
-      `10. ${nom}, Ramsès revenu : forme posée d'abord (${j > 0 ? l2[j - 1].n : '?'} rectangles), puis opacité ${JSON.stringify(op2)}`);
+    const l2 = await journal(), revu = await vu(), hs2 = hs(l2), j = l2.findIndex(l => l.k === 'showInactive');
+    const ap = l2[j + 1], av = l2[j - 1];
+    ok(hs2[hs2.length - 1] === 'montrée' && j > 0 && av.k === 'setShape' && !av.point && ap && ap.k === 'setShape' && ap.n === av.n && revu.vis && !revu.inv && revu.f.length > 10 && !l2.some(x => x.k === 'setOpacity'),
+      `10. ${nom}, Ramsès revenu : forme (${av ? av.n : '?'} rectangles), fenêtre montrée, forme encore (${ap && ap.k === 'setShape' ? ap.n : '?'}) ; ${revu.vis ? 'visible' : 'cachée'}, ${l2.filter(x => x.k === 'setOpacity').length} setOpacity`);
     const attendreA = async (f, ms, pas = 150) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await pause(pas); } return null; };
     // c. la bande change de taille : lue dans le journal. Juste avant, un seul point (main.js) ; ensuite, la première
     // forme de la page arrive vite et parle de la nouvelle taille (une forme de l'ancien repère finirait à l'ancienne
@@ -481,10 +514,14 @@ async function bureau(app) {
       const i = log.findIndex(l => l.k === 'setBounds' && l.h !== b0.height);
       const avant = log.slice(0, i).filter(l => l.k === 'setShape'), apres = log.slice(i + 1).filter(l => l.k === 'setShape' && !l.point);
       const premiere = apres[0], delai = premiere ? premiere.t - log[i].t : null;
+      // 2.7.4 : redimensionnable le temps de setBounds(), puis tout de suite un point dans les nouvelles bornes (au
+      // coin bas gauche : il finit à la nouvelle hauteur)
+      const enRes = i > 0 && log[i - 1].k === 'setResizable' && log[i - 1].v === true && log[i + 1] && log[i + 1].k === 'setResizable' && log[i + 1].v === false;
+      const pt = log[i + 2], ptApres = !!(pt && pt.k === 'setShape' && pt.point && Math.abs(pt.bas - log[i].h) <= 1);
       // posées après le changement de taille : toutes calculées pour la nouvelle (taille de la page notée par main.js)
       const proches = s1.vues.filter(v => v.t >= log[i].t), perimees = proches.filter(v => v.h != null && Math.abs(v.h - v.bh) > 2);
-      ok(i >= 0 && avant.length && avant[avant.length - 1].point && premiere && delai < 300 && !perimees.length && e1.tailles > e0.tailles,
-        `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px en ${log[i] ? log[i].t - tD : '?'} ms ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
+      ok(i >= 0 && avant.length && avant[avant.length - 1].point && enRes && ptApres && premiere && delai < 300 && !perimees.length && e1.tailles > e0.tailles,
+        `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px en ${log[i] ? log[i].t - tD : '?'} ms ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), redimensionnable le temps de setBounds (${enRes}), un point après (${ptApres}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
       const g = grisVu(photo(E.env, `taille-${dsf}-${nomT.replace(/\W+/g, '-')}.png`), b1);
       if (marche) ok(g <= .08 * grisVu.peint + 16 * dsf * marche * dsf, `10. ${nom}, ${nomT} : juste après, ${pc(g)} ; il marche : au plus 8 %, plus la bande de 16 px devant lui (${Math.round(16 * dsf * marche * dsf)} px)`);
       else ok(peu(g), `10. ${nom}, ${nomT} : juste après, ${pc(g)}`);

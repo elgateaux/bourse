@@ -4951,7 +4951,7 @@ function boucleDecoupe(t) {
   formeTxt = txt;
   ETAT_DECOUPE.envois++; ETAT_DECOUPE.morceaux = env.length / 4;
   // vide (Ramsès caché, hors de l'écran, entre deux tenues) : main.js ne passe jamais une liste vide à Electron, qui
-  // rendrait toute la fenêtre ; il garde un seul point (et rend la fenêtre invisible, 2.7.3)
+  // rendrait toute la fenêtre ; il garde un seul point (et cache la fenêtre : 2.7.3 ; par hide(), sans setOpacity, depuis la 2.7.4)
   // 2.7.3 : avec la taille de la page : main.js laisse de côté une forme calculée pour l'ancienne taille
   D.window.setShape(env, { w: innerWidth, h: innerHeight }).catch(() => { formeTxt = null; });
 }
