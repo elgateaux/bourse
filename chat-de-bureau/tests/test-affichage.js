@@ -435,7 +435,9 @@ async function bureau(app) {
     // c. la bande change de taille : lue dans le journal. Juste avant, un seul point (main.js) ; ensuite, la première
     // forme de la page arrive vite et parle de la nouvelle taille (une forme de l'ancien repère finirait à l'ancienne
     // hauteur, loin du bas de la fenêtre où se tiennent Ramsès et ses objets) ; puis le gris visible est mesuré
-    const transition = async (nomT, declencher, ms = 60000, pendant = null) => {
+    // marche (hauteur de Ramsès en px de la page) : il repart à pied tout de suite ; la bande d'élargissement devant lui
+    // (MV_MAX = 16 px, sur toute sa hauteur) est alors comptée en plus des 8 %
+    const transition = async (nomT, declencher, ms = 60000, pendant = null, marche = 0) => {
       await journal();
       const b0 = await bornes(), e0 = await pg.evaluate(() => etatDecoupe()), s0 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
       const tD = Date.now();
@@ -457,7 +459,8 @@ async function bureau(app) {
       ok(i >= 0 && avant.length && avant[avant.length - 1].point && premiere && delai < 300 && !perimees.length && e1.tailles > e0.tailles,
         `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px en ${log[i] ? log[i].t - tD : '?'} ms ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
       const g = grisVu(photo(E.env, `taille-${dsf}-${nomT.replace(/\W+/g, '-')}.png`), b1);
-      ok(peu(g), `10. ${nom}, ${nomT} : juste après, ${pc(g)}`);
+      if (marche) ok(g <= .08 * grisVu.peint + 16 * dsf * marche * dsf, `10. ${nom}, ${nomT} : juste après, ${pc(g)} ; il marche : au plus 8 %, plus la bande de 16 px devant lui (${Math.round(16 * dsf * marche * dsf)} px)`);
+      else ok(peu(g), `10. ${nom}, ${nomT} : juste après, ${pc(g)}`);
       if (process.env.GARDER) for (const d of [600, 1300, 2800]) {
         await pause(d === 600 ? 300 : d === 1300 ? 700 : 1500);
         const bl = await pg.evaluate(() => [...document.querySelectorAll('.bulle')].map(e => { const r = e.getBoundingClientRect(); return [e.textContent, Math.round(r.left), Math.round(r.top), getComputedStyle(e).opacity]; }));
@@ -499,11 +502,15 @@ async function bureau(app) {
         await pg.mouse.down(); await pause(150); await pg.mouse.move(xa + 10, ya - 10, { steps: 4 }); await pause(800);
         const hp = await pg.evaluate(() => innerHeight);
         await pg.mouse.move(60, hp - c2.r[3] * .45, { steps: 10 }); await pause(500);
-        if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000)) {
+        if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000, null, c2.r[3])) {
           const cap = await pg.evaluate(() => document.querySelector('#cap').textContent);
           ok(/rentre dans son coin/.test(cap), `10. ${nom}, lâché loin de son coin : bande revenue avant qu'il rentre à pied (« ${cap} »)`);
         }
-        await attendreA(() => pg.evaluate(() => !/rentre dans son coin/.test(document.querySelector('#cap').textContent)), 20000, 300);
+        const arrive = await attendreA(() => pg.evaluate(() => !/rentre dans son coin/.test(document.querySelector('#cap').textContent)), 20000, 300);
+        await pause(500);   // (il atterrit : « ! », 1,5 s de repos, puis une autre scène peut le faire repartir)
+        // arrivé dans son coin, immobile : plus de bande devant lui
+        const ga = grisVu(photo(E.env, `loin-arrive-${dsf}.png`), await bornes());
+        ok(arrive && peu(ga), `10. ${nom}, lâché loin de son coin, rentré à pied : ${pc(ga)}`);
         await pause(1500);
       } else ok(false, `10. ${nom} : Ramsès introuvable pour le lâcher loin`);
     } else ok(false, `10. ${nom} : Ramsès introuvable pour le porter`);
