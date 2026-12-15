@@ -588,11 +588,17 @@ async function bureau(app) {
         if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000, suivre, c2.r[3])) {
           ok(!rentre, `10. ${nom}, lâché loin de son coin : bande revenue avant qu'il soit rentré à pied (légende à ce moment : « ${capB} »)`);
         }
-        const arrive = await attendreA(() => pg.evaluate(() => !/rentre dans son coin/.test(document.querySelector('#cap').textContent)), 20000, 300);
+        // 2.7.4 : arrivé = « Il rentre dans son coin » vue, puis remplacée. Avant, une légende encore à « Il atterrit… »
+        // passait pour l'arrivée, et la photo le prenait en pleine marche (18 % de gris, vu une fois à 100 %)
+        let vuR = vuRentre;
+        const arrive = await attendreA(async () => { const t = await pg.evaluate(() => document.querySelector('#cap').textContent); if (/rentre dans son coin/.test(t)) vuR = true; return vuR && !/rentre dans son coin/.test(t); }, 20000, 300);
         await pause(500);   // (il atterrit : « ! », 1,5 s de repos, puis une autre scène peut le faire repartir)
-        // arrivé dans son coin, immobile : plus de bande devant lui
+        // arrivé dans son coin, immobile : plus de bande devant lui. S'il est déjà reparti (une autre scène), la bande de
+        // 16 px devant lui est comptée en plus, comme juste après le lâcher
+        await pg.evaluate(() => etatDecoupe(true)); await pause(300);
+        const repart = (await pg.evaluate(() => etatDecoupe())).mvMax > .5;
         const ga = grisVu(photo(E.env, `loin-arrive-${dsf}.png`), await bornes());
-        ok(arrive && peu(ga), `10. ${nom}, lâché loin de son coin, rentré à pied : ${pc(ga)}`);
+        ok(arrive && (repart ? ga <= .08 * grisVu.peint + 16 * dsf * c2.r[3] * dsf : peu(ga)), `10. ${nom}, lâché loin de son coin, rentré à pied : ${pc(ga)}${repart ? ' ; déjà reparti : au plus 8 %, plus la bande de 16 px devant lui' : ''}`);
         await pause(1500);
       } else ok(false, `10. ${nom} : Ramsès introuvable pour le lâcher loin`);
     } else ok(false, `10. ${nom} : Ramsès introuvable pour le porter`);
