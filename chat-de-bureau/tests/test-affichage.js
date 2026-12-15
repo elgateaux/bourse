@@ -437,8 +437,9 @@ async function bureau(app) {
     const transition = async (nomT, declencher, ms = 60000, pendant = null) => {
       await journal();
       const b0 = await bornes(), e0 = await pg.evaluate(() => etatDecoupe()), s0 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
+      const tD = Date.now();
       await declencher();
-      const tD = Date.now(), b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
+      const b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
       if (!b1) {
         // pour comprendre : ce que fait Ramsès (sa légende), ce dont la fenêtre a besoin, et quand la bande finit par changer
         const etat = await pg.evaluate(() => ({ cap: (document.querySelector('#cap') || {}).textContent, besoin: besoinFenetre() }));
