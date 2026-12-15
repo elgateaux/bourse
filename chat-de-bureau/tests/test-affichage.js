@@ -438,8 +438,13 @@ async function bureau(app) {
       await journal();
       const b0 = await bornes(), e0 = await pg.evaluate(() => etatDecoupe()), s0 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
       await declencher();
-      const b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
-      if (!b1) return ok(false, `10. ${nom}, ${nomT} : la bande n'a pas changé de taille`);
+      const tD = Date.now(), b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
+      if (!b1) {
+        // pour comprendre : ce que fait Ramsès (sa légende), ce dont la fenêtre a besoin, et quand la bande finit par changer
+        const etat = await pg.evaluate(() => ({ cap: (document.querySelector('#cap') || {}).textContent, besoin: besoinFenetre() }));
+        const t1 = Date.now(), b2 = await attendreA(async () => { const b = await bornes(); return b.height !== b0.height ? b : null; }, 30000);
+        return ok(false, `10. ${nom}, ${nomT} : la bande n'a pas changé de taille en ${Math.round(ms / 1000)} s (légende « ${etat.cap} », besoin « ${etat.besoin} » ; ${b2 ? `changée ${Date.now() - t1} ms plus tard` : 'toujours pas 30 s plus tard'})`);
+      }
       await pause(300);
       const log = await journal(), e1 = await pg.evaluate(() => etatDecoupe()), s1 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
       const i = log.findIndex(l => l.k === 'setBounds' && l.h !== b0.height);
@@ -448,7 +453,7 @@ async function bureau(app) {
       // posées après le changement de taille : toutes calculées pour la nouvelle (taille de la page notée par main.js)
       const proches = s1.vues.filter(v => v.t >= log[i].t), perimees = proches.filter(v => v.h != null && Math.abs(v.h - v.bh) > 2);
       ok(i >= 0 && avant.length && avant[avant.length - 1].point && premiere && delai < 300 && !perimees.length && e1.tailles > e0.tailles,
-        `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
+        `10. ${nom}, ${nomT} : ${b0.height} → ${b1.height} px en ${log[i] ? log[i].t - tD : '?'} ms ; un point avant (${!!(avant.length && avant[avant.length - 1].point)}), première forme ${delai} ms après, aucune dans l'ancien repère (${perimees.length} sur ${proches.length}), ${s1.perimees - s0.perimees} laissée(s) de côté par main.js`);
       const g = grisVu(photo(E.env, `taille-${dsf}-${nomT.replace(/\W+/g, '-')}.png`), b1);
       ok(peu(g), `10. ${nom}, ${nomT} : juste après, ${pc(g)}`);
       if (process.env.GARDER) for (const d of [600, 1300, 2800]) {
