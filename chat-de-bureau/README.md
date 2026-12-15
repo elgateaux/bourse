@@ -27,7 +27,41 @@ La fenêtre cachée ne revient qu'avec une forme envoyée par la page. Il faut d
 
 ### Tests
 
-Suite complète en cours (résultats à venir dans ce commit de suivi).
+`test-affichage.js` suit les changements :
+
+- section 0 : `main.js` lu dans son code (plus de `setOpacity`, `hide()` et `montrer()`, fond seulement en découpé, `setResizable` autour de `setBounds()`, tolérance de 6 px, verrou rendu avant `app.relaunch()`, `setOptions`) ;
+- section 7 : « Remettre Ramsès sur le bureau », fenêtre cachée : montrée tout de suite, réduite à son point, puis Ramsès revient ;
+- section 10, à 100 %, 125 % et 150 % : contrôle lancé après la première vraie forme ; `setOptions({ frame: false, transparent: false })` sans réglages ouverts ; Alt+Maj+C : fenêtre cachée, puis forme, fenêtre montrée, forme encore, aucun `setOpacity` ; à chaque changement de taille, `setResizable(true)` juste avant `setBounds()`, `setResizable(false)` juste après, puis un point dans les nouvelles bornes.
+
+Résultats du 15 décembre 2026 (Linux, Xvfb, `TZ=Asia/Tokyo`) :
+
+- suite complète : page (66), 2.0 (24), 2.6 (30), fenêtre (13), pause (22), robustesse (tout OK), Electron à 100 %, 125 % et 150 % (22 chacun), transparence (3), sans échec ; affichage, toutes sections : 128 OK, 2 échecs ;
+- sur le code final : sections 0, 7 et 10 : 97 OK, 1 échec ; sections 0 et 10 aux trois échelles : 90 OK, 1 échec ; sections 0 et 10 à 100 % : 41 OK, aucun échec.
+
+Les quatre échecs venaient du test, pas du code :
+
+- à 150 %, Ramsès était reparti de lui-même dormir dans l'arbre à chat avant le rappel de pause, qui attend qu'il en redescende (deux échecs : le rappel, puis la fenêtre agrandie dans le dos de la page). Le test le réveille désormais d'un clic ;
+- à 100 %, « lâché loin, rentré à pied » : la légende disait encore « Il atterrit… », et le test l'a cru arrivé, puis photographié en pleine marche (18 % de gris : la bande de 16 px devant lui). Puis, au passage suivant, le test n'a pas vu la fin de « Il rentre dans son coin » en 20 s (gris : 0,9 %). Le gris est maintenant jugé selon qu'il bouge ou non au moment de la photo.
+
+Mesures sur le code final (sections 0 et 10 aux trois échelles). Gris du découpé visible juste après chaque changement de taille, en part de ce qui est dessiné (plafond du test : 8 %) :
+
+| Changement de taille | 100 % | 125 % | 150 % |
+|---|---|---|---|
+| Arbre à chat (la bande grandit) | 4,8 % | 1,0 % | 0,8 % |
+| Fin de l'arbre (elle redescend) | 1,1 % | 0,9 % | 0,8 % |
+| Ramsès porté (plein écran) | 1,5 % | 2,1 % | 1,5 % |
+| Tenu immobile après la course | 1,5 % | 2,2 % | 2,0 % |
+| Lâché | 1,3 % | 1,6 % | 1,3 % |
+| Lâché loin, juste après (il marche : 8 % plus la bande de 16 px devant lui) | 1,6 % | 16,3 % | 16,1 % |
+| Lâché loin, rentré à pied (à 100 % : 20 s plus tard, arrivée pas vue) | 0,9 % | 1,2 % | 0,9 % |
+| Rappel de pause | 2,7 % | 2,3 % | 2,1 % |
+| « Pas maintenant » | 1,3 % | 1,2 % | 1,1 % |
+
+- Première forme à la nouvelle taille : 2 à 17 ms après `setBounds()`. Aucune forme posée dans l'ancien repère ; aucune laissée de côté par `main.js` dans ce passage.
+- Contrôle de l'affichage : 1,41 à 1,45 s après la première vraie forme.
+- Fenêtre agrandie dans le dos de la page : rendue à la bande en 1,8 s (100 % et 125 %) et 1,6 s (150 %).
+- Le gris juste après le saut dans l'arbre varie d'un passage à l'autre : de 0,8 % à 4,8 % selon les passages et l'échelle, selon le moment du saut où tombe la photo.
+- Dans un autre passage (sections 0, 7 et 10), à 150 %, `main.js` a laissé de côté une forme à la fin de l'arbre : la page l'avait calculée pour l'ancienne taille, juste après le changement. C'est son rôle (tolérance de 6 px) ; le test le compte sans échouer.
 
 ### Ce qui n'a pas été vérifié
 
