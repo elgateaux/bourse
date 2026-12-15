@@ -255,6 +255,16 @@ const { chromium } = require('playwright');
       'dessins montrés :', e5.montres.join(' ') || 'aucun', '| dos (collection, exploits, paliers) :', e5.dos.join(' / '), '| « Surprise » :', e5.surprise);
     await p5.locator('#album').screenshot({ path: `${__dirname}/captures/album-2.5.png` });
     await ctx.close(); }
+  // 2.7.5 : un déplacement garde sa dernière image jusqu'à ce que la nouvelle place soit posée (dans le même tick), puis
+  // l'animation est retirée : pas une image où Ramsès revient à son ancienne place
+  { const dp = await pg.evaluate(async () => {
+      const mv = document.querySelector('#mv'), a37 = () => mv.getAnimations().filter(a => JSON.stringify(a.effect.getKeyframes()).includes('37px')).length;
+      let pendant = null, vivante = null;
+      await deplacer([{ transform: 'translateX(0px)' }, { transform: 'translateX(37px)' }], 150, 'linear', () => { pendant = getComputedStyle(mv).transform; vivante = a37(); });
+      return { pendant, vivante, apres: a37() };
+    });
+    console.log('2.7.5 déplacement tenu ', dp.pendant === 'matrix(1, 0, 0, 1, 37, 0)' && dp.vivante === 1 && dp.apres === 0 ? 'OK ' : 'ÉCHEC',
+      `pendant la mise à jour : ${dp.pendant} (animation encore là : ${dp.vivante}) ; ensuite : ${dp.apres} animation`); }
   const sons = await pg.evaluate(() => window.__sons + document.querySelectorAll('audio, video').length);
   console.log('aucun son', sons === 0 ? 'OK' : 'ÉCHEC (' + sons + ')');
   console.log('erreurs', err); await b.close();

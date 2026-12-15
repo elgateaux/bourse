@@ -44,7 +44,9 @@ const FORCE = modeDonne(process.argv);
 const CHOIX = FORCE ? FORCE : MODES.includes(AFF.choix) ? AFF.choix : AFF.choix !== 'auto' && CONF0.acceleration === true ? 'carte' : 'auto';
 // en automatique, on reprend le mode trouvé la dernière fois, tant qu'Electron (et donc Chromium) n'a pas changé
 const MODE = CHOIX !== 'auto' ? CHOIX : FORCE === 'auto' ? 'normal' : AFF.electron === process.versions.electron && MODES.includes(AFF.mode) ? AFF.mode : 'normal';
-if (MODE !== 'carte') app.disableHardwareAcceleration();
+// 2.7.5 : sans carte graphique, Chromium ne passe pas non plus par DirectComposition (le chemin qui, sur certains PC,
+// teinte de gris une fenêtre transparente)
+if (MODE !== 'carte') { app.disableHardwareAcceleration(); app.commandLine.appendSwitch('disable-direct-composition'); }
 protocol.registerSchemesAsPrivileged([{ scheme: 'chat', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 if (!app.requestSingleInstanceLock()) {
@@ -99,8 +101,11 @@ function demarrer() {
       // 2.7 : en mode découpé, la fenêtre est opaque (fond gris foncé, comme le trait de Ramsès) et découpée par la page.
       // 2.7.4 : une couleur de fond n'est donnée qu'en découpé. Une fenêtre transparente n'en reçoit aucune (plus de
       // '#00000000') : elle garde celle qu'Electron donne lui-même aux fenêtres transparentes.
-      ...(DECOUPE ? { transparent: false, backgroundColor: FOND_DECOUPE } : {}),
-      ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),   // ni dans la barre des tâches, ni dans Alt+Tab
+      // 2.7.5 : backgroundMaterial 'none' (aucune surface dessinée par Windows 11 derrière la fenêtre), en découpé
+      // seulement. Sur une fenêtre transparente, Electron 45 remet alors à zéro les marges DWM que Chromium pose pour
+      // la transparence (« sinon, noir ») et la déclare opaque à Windows : ce serait le fond noir.
+      ...(DECOUPE ? { transparent: false, backgroundColor: FOND_DECOUPE, backgroundMaterial: 'none' } : {}),
+      // 2.7.5 : plus de type 'toolbar' (style « fenêtre d'outil » de Windows) : skipTaskbar suffit pour la barre des tâches
       minimizable: false, maximizable: false, fullscreenable: false, title: NOM, icon: ICONE, webPreferences: prefs()
     });
     w.removeMenu();
@@ -130,7 +135,8 @@ function demarrer() {
   // sans sa découpe (une fenêtre opaque remontrée sans région serait un rectangle plein).
   function montrer(w) {
     if (!w || w.isDestroyed() || (DECOUPE && invisible)) return;
-    if (DECOUPE && forme.length) w.setShape(forme);
+    // 2.7.5 : la forme est reposée après showInactive(), jamais avant : cachée, la fenêtre garde sa dernière région
+    // (un seul point tant que la scène était vide), elle n'est donc jamais montrée en rectangle plein
     w.showInactive();
     if (DECOUPE && forme.length) w.setShape(forme);
   }
@@ -206,6 +212,10 @@ function demarrer() {
   }
   // Le verdict : parmi les points où le bureau était visible avant (pas déjà presque noir), quelle part est devenue
   // d'une seule et même couleur une fois Ramsès affiché ? 60 % ou plus : c'est un fond plein (noir, le plus souvent).
+  // 2.7.5 : ou bien voilée ? Un voile gris translucide laisse voir le bureau derrière : chaque point change, mais vers
+  // une couleur différente (le blanc devient gris clair, le bleu bleu foncé), et le premier critère ne le voyait pas.
+  // Un point est voilé quand ses trois canaux ont bougé dans le même sens (aucun dans l'autre) et de 6 niveaux en
+  // moyenne au moins. 60 % des points voilés dans le même sens : un voile sur toute la bande, jugé comme un fond noir.
   function juger(pts, avant, apres) {
     if (!avant || !apres) return { verdict: 'indécis', raison: "pas d'image de l'écran" };
     const utiles = pts.filter(p => Math.max(...couleur(avant, p.x, p.y)) > 40);
@@ -217,7 +227,18 @@ function demarrer() {
     for (const [k, v] of freq) if (v > n) { n = v; top = k; }
     const ref = top ? top.split(',').map(v => v * 16 + 8) : null;
     const part = ref ? apr.filter((c, i) => chg[i] && ecart(c, ref) <= 36).length / utiles.length : 0;
-    return { verdict: part >= .6 ? 'noir' : 'ok', part: Math.round(part * 100), couleur: ref ? '#' + ref.map(v => v.toString(16).padStart(2, '0')).join('') : '', points: utiles.length };
+    const coul = ref ? '#' + ref.map(v => v.toString(16).padStart(2, '0')).join('') : '';
+    if (part >= .6) return { verdict: 'noir', part: Math.round(part * 100), couleur: coul, points: utiles.length };
+    const sens = [[], []];   // décalages moyens des points assombris, puis des points éclaircis
+    utiles.forEach((p, i) => {
+      const a = couleur(avant, p.x, p.y), c = apr[i], d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], m = (d[0] + d[1] + d[2]) / 3;
+      if (Math.max(...d) <= 0 && m <= -6) sens[0].push(m);
+      else if (Math.min(...d) >= 0 && m >= 6) sens[1].push(m);
+    });
+    const vo = sens[0].length >= sens[1].length ? sens[0] : sens[1], voile = vo.length / utiles.length;
+    const delta = vo.length ? Math.round(vo.reduce((s, v) => s + v, 0) / vo.length) : 0;
+    if (voile >= .6) return { verdict: 'noir', raison: 'voile sur toute la bande', voile: Math.round(voile * 100), delta, points: utiles.length };
+    return { verdict: 'ok', part: Math.round(part * 100), couleur: coul, voile: Math.round(voile * 100), points: utiles.length };
   }
   async function controler(w, avant) {
     if (w.isDestroyed() || quitter) return;
@@ -234,7 +255,7 @@ function demarrer() {
       // 2.7.4 : remontrée par montrer() : la forme est redonnée juste après showInactive()
       montrer(w); await attente(900);
       const r2 = juger(await pointsVides(w), avant2, await photoEcran(w).catch(() => null));
-      if (r2.verdict !== 'noir') r = { ...r2, verdict: r2.verdict === 'ok' ? 'ok' : 'indécis', premier: r.part };
+      if (r2.verdict !== 'noir') r = { ...r2, verdict: r2.verdict === 'ok' ? 'ok' : 'indécis', premier: r.part != null ? r.part : r.voile };
     }
     if (noterControle(r)) return;
     // 2.7.2 : le contrôle n'a pas pu trancher (pas d'image de l'écran, ou bureau trop sombre derrière la bande) : sur
@@ -336,7 +357,7 @@ function demarrer() {
       `Système : ${sys} (${process.arch}) ; Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`,
       `Affichage choisi : ${CHOIX === 'auto' ? 'automatique' : NOMS_MODES[CHOIX]}${FORCE ? ' (donné au lancement)' : ''} ; en ce moment : ${NOMS_MODES[MODE]}`,
       `Essais : ${Object.entries(a.essais || {}).map(([m, v]) => `${m} = ${v}`).join(', ') || 'aucun'}`,
-      ct ? `Dernier contrôle : ${ct.verdict}${ct.part != null ? `, ${ct.part} % des points vides d'une seule couleur${ct.couleur ? ' ' + ct.couleur : ''}` : ''}${ct.points ? ` (${ct.points} points)` : ''}${ct.raison ? ` (${ct.raison})` : ''}, mode ${ct.mode}, le ${date(ct.date)}` : 'Dernier contrôle : aucun',
+      ct ? `Dernier contrôle : ${ct.verdict}${ct.part != null ? `, ${ct.part} % des points vides d'une seule couleur${ct.couleur ? ' ' + ct.couleur : ''}` : ''}${ct.voile != null ? `, ${ct.voile} % des points vides voilés${ct.delta ? ` (${ct.delta < 0 ? '−' : '+'}${Math.abs(ct.delta)} niveaux en moyenne)` : ''}` : ''}${ct.points ? ` (${ct.points} points)` : ''}${ct.raison ? ` (${ct.raison})` : ''}, mode ${ct.mode}, le ${date(ct.date)}` : 'Dernier contrôle : aucun',
       `Carte graphique pour dessiner : ${app.isHardwareAccelerationEnabled() ? 'oui' : 'non'} ; composition : ${st.gpu_compositing || '?'}`,
       `Cartes graphiques : ${cartes.join(' ; ') || 'inconnues'}`,
       `Écrans : ${tous.length} ; principal ${d.size.width}×${d.size.height} à ${Math.round(d.scaleFactor * 100)} %, zone utile ${d.workArea.width}×${d.workArea.height}`,

@@ -603,6 +603,16 @@ const hauteur = () => L[vis].offsetHeight || u(200);
 const dire = t => { cap.textContent = t; };
 const anim = (el, kf, ms, easing = 'ease-out') => RM ? Promise.resolve() : el.animate(kf, { duration: ms, easing }).finished.catch(() => {});
 const S = (a, b) => ({ transform: `scale(${a},${b})` });
+/* 2.7.5 : un déplacement de #mv (saut, glissade, roulade) garde sa position d'arrivée (fill: 'forwards') jusqu'à ce
+   que apres() la reporte sur x ; l'animation est annulée dans le même tick, sans image entre les deux. Avant, une fois
+   l'animation finie, #mv revenait une image à son point de départ avant que x ne bouge : une micro-téléportation. */
+async function deplacer(kf, ms, easing = 'ease-out', apres = null) {
+  if (RM) { if (apres) apres(); return; }
+  const a = mv.animate(kf, { duration: ms, easing, fill: 'forwards' });
+  await a.finished.catch(() => {});
+  if (apres) apres();
+  a.cancel();
+}
 
 /* ---------- Scène et images ---------- */
 function geo() {
@@ -612,7 +622,11 @@ function geo() {
   if (ancien && pose && !bureau) x = Math.max(0, Math.min(W, x * W / ancien));
   if (ancien && pose && bureau && ancien !== W) x = clampX(x);   // 2.2 : l'écran a changé de taille : il reste entier
   // porté, il garde ses yeux ronds (ou mi-clos) quand la fenêtre change de taille
-  if (pose) setImg(L[vis], drag && drag.actif && pose === 'assis' ? (!nat() ? 'marche' : neuve('naturel-porte') ? 'porte' : 'assis-' + (drag.yeux || 'surpris')) : pose);
+  // 2.7.5 : pendant la marche, l'image de pas en cours est gardée (seule sa largeur suit k) : la remettre à « marche »
+  // faisait sauter les pattes d'une image à chaque changement de taille de la fenêtre
+  const pas = pose === 'marche' && !trans ? Object.values(IM).find(im => im.naturalWidth && im.src === L[vis].src) : null;
+  if (pas) caler(L[vis], pas);
+  else if (pose) setImg(L[vis], drag && drag.actif && pose === 'assis' ? (!nat() ? 'marche' : neuve('naturel-porte') ? 'porte' : 'assis-' + (drag.yeux || 'surpris')) : pose);
   OBJ.forEach(e => { if (e.w0) e.style.width = e.w0 * k + 'px'; });
   placer();
   if (ancien !== W) majParTerre();   // les stickers par terre gardent leur place près de son coin
@@ -734,10 +748,12 @@ const TR = {
   arreter: async (p, t) => { const s = dir > 0 ? -1 : 1; await anim(fx, [{ transform: 'skewX(0deg)' }, { transform: `skewX(${8 * s}deg)` }], 110); if (t !== tok) return; swap(p); await anim(fx, [{ transform: `skewX(${-5 * s}deg)` }, { transform: 'skewX(0deg)' }], 240); },
   deraper: async (p, t) => {
     // il freine des quatre pattes : il glisse encore un peu, penché en arrière, dans un nuage de poussière
-    const s = dir > 0 ? -1 : 1, d = Math.max(u(40) - x, Math.min(W - u(40) - x, dir * u(34)));
+    // 2.7.5 : la glissade reste dans sa zone (clampX : gaucheB()..droiteB()), en avant seulement, et x reprend la
+    // position d'arrivée sans image de retour en arrière
+    const s = dir > 0 ? -1 : 1, d = dir * Math.max(0, Math.min(u(34), (clampX(x + dir * u(34)) - x) * dir));
     poussiere();
-    await Promise.all([anim(fx, [{ transform: 'skewX(0deg)' }, { transform: `skewX(${14 * s}deg) scale(1.04,.94)` }], 220), anim(mv, [{ transform: 'translateX(0)' }, { transform: `translateX(${d}px)` }], 260, 'ease-out')]);
-    x += d; placer(); if (t !== tok) return;
+    await Promise.all([anim(fx, [{ transform: 'skewX(0deg)' }, { transform: `skewX(${14 * s}deg) scale(1.04,.94)` }], 220), deplacer([{ transform: 'translateX(0)' }, { transform: `translateX(${d}px)` }], 260, 'ease-out', () => { x += d; placer(); })]);
+    if (t !== tok) return;
     swap(p); poussiere();
     await anim(fx, [{ transform: `skewX(${-7 * s}deg)` }, { transform: 'skewX(0deg)' }], 300);
   },
@@ -761,14 +777,15 @@ const TR = {
     swap(nat() ? 'boule' : 'dort');
     const h = L[vis].offsetHeight || u(90), c = h * .5;
     let d = (dir > 0 ? 1 : -1) * Math.PI * h * .85;
-    if (x + d < u(90) || x + d > W - u(90)) d = -d;
+    // 2.7.5 : la roulade reste dans sa zone (clampX : gaucheB()..droiteB()), plus seulement dans la fenêtre
+    if (clampX(x + d) !== x + d) d = -d;
     const sd = Math.sign(d), pivot = a => `translateY(${-c}px) rotate(${a}deg) translateY(${c}px)`;
+    d = sd * Math.max(0, Math.min(Math.abs(d), (clampX(x + d) - x) * sd));
     // 2) un tour complet sur lui-même en avançant, avec un petit rebond
     await Promise.all([
-      anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${d * .5}px,${-u(16)}px)`, offset: .5 }, { transform: `translate(${d}px,0)` }], 820, 'ease-in-out'),
+      deplacer([{ transform: 'translate(0,0)' }, { transform: `translate(${d * .5}px,${-u(16)}px)`, offset: .5 }, { transform: `translate(${d}px,0)` }], 820, 'ease-in-out', () => { x += d; placer(); }),
       anim(fx, [{ transform: pivot(0) }, { transform: pivot(360 * sd) }], 820, 'ease-in-out')
     ]);
-    x += d; placer();
     if (t !== tok) return;
     // 3) il s'étale sur le dos dans un petit nuage
     swap(p); poussiere();
@@ -948,6 +965,9 @@ function attendre(ms, g, stop) {
 }
 async function marcher(tx, g, vit = 1) {
   const nd = tx > x ? 1 : -1, tourne = pose === 'marche' && nd !== dir;
+  // 2.7.5 : une marche qui commence part de la première image de pas (une marche qui continue garde son pas)
+  if (pose !== 'marche') phase = 0;
+  tPas = 0;
   dir = nd; vitPas = vit;
   await poser('marche', tourne ? 'demitour' : undefined);
   if (g !== gen) return false;
@@ -1297,7 +1317,7 @@ async function folie(g) {
   if (!await marcher(clampX(x + s * portee * .45), g, 4.2)) return;
   dir = s;
   const lx = clampX(x + s * u(150));
-  await sauter(lx - x, 0, 480, u(80)); x = lx; placer(); if (g !== gen) return;
+  await sauter(lx - x, 0, 480, u(80), 0, () => { x = lx; placer(); }); if (g !== gen) return;
   poussiere();
   if (!await marcher(clampX(x + s * portee * .4), g, 4.2)) return;
   s = -s;
@@ -1403,8 +1423,8 @@ async function bondirSur(ou, g, frissons = 3) {
   const cx = ou(); s = cx >= x ? 1 : -1; dir = s;
   const avant = ((BOUCHE[porte] || [230])[0] - (imgDe('marche')?.naturalWidth || 250) / 2) * k;   // ses pattes avant tombent sur la proie
   const lx = clampX(x + Math.max(-u(420), Math.min(u(420), cx - s * avant * .7 - x)));
-  await sauter(lx - x, 0, 380 + Math.abs(lx - x) * .45, u(40) + Math.abs(lx - x) * .18);
-  x = lx; placer(); if (g !== gen) return false;
+  await sauter(lx - x, 0, 380 + Math.abs(lx - x) * .45, u(40) + Math.abs(lx - x) * .18, 0, () => { x = lx; placer(); });
+  if (g !== gen) return false;
   forceFlip = s > 0; pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
   anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
   return true;
@@ -1620,16 +1640,17 @@ function lacher(nom, opts) {
 }
 function prendre(nom) { bouche.src = IM[nom] && IM[nom].naturalWidth ? IM[nom].src : SRC[nom] || `img/${nom}.png`; bouche.w0 = LARG[nom] || 50; bouche.hidden = false; majBouche(); }
 /* Bond : il se tasse, saute en arc jusqu'à (dx, dy) et pivote un peu ; l'image « bond » si elle existe, sinon « marche » */
-async function sauter(dx, dy, ms, haut, h0 = 0) {
+// 2.7.5 : apres() reporte l'arrivée sur x (et le reste) dans le même tick que la fin du saut
+async function sauter(dx, dy, ms, haut, h0 = 0, apres = null) {
   const s = dir > 0 ? 1 : -1;
   trans = true; br.className = '';
   await anim(fx, [S(1, 1), S(1.12, .84)], 150, 'ease-in');
   setImg(L[vis], aPose('bond') ? 'bond' : 'marche');
   await Promise.all([
-    anim(mv, [{ transform: `translate(0,${-h0}px)` }, { transform: `translate(${dx * .55}px,${-haut}px)`, offset: .5 }, { transform: `translate(${dx}px,${-dy}px)` }], ms, 'ease-in-out'),
+    deplacer([{ transform: `translate(0,${-h0}px)` }, { transform: `translate(${dx * .55}px,${-haut}px)`, offset: .5 }, { transform: `translate(${dx}px,${-dy}px)` }], ms, 'ease-in-out', () => { if (apres) apres(); mv.style.transform = ''; }),
     anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-8 * s}deg)`, offset: .45 }, { transform: `rotate(${10 * s}deg)` }], ms)
   ]);
-  mv.style.transform = ''; trans = false;
+  trans = false;
 }
 
 /* La boulette de papier : il la pousse à coups de patte, elle roule et rebondit sur le bord de l'écran */
@@ -1640,8 +1661,8 @@ async function papier(g) {
   const b = objet('jouet-papier', 6, LARG['jouet-papier']), x0 = cote > 0 ? W + u(30) : -u(30), bord = u(10);
   b.style.left = x0 + 'px'; b.style.transformOrigin = '0 50%';   // elle tourne autour de son centre
   dir = cote; dire('Une boulette de papier roule vers lui…');
-  poser('tete');
-  await rouler(b, x0, bx, 1400); if (g !== gen) return;
+  // 2.7.5 : il tourne la tête pendant que la boulette roule, et la suite attend les deux (plus de transition en plan)
+  await Promise.all([poser('tete'), rouler(b, x0, bx, 1400)]); if (g !== gen) return;
   bulle('Mrrp ?', 1100); if (!await attendre(900, g)) return;
   // quatre coups de patte : il s'approche, la boulette file ; au bord de l'écran, elle rebondit et revient
   for (let i = 0; i < 4; i++) {
@@ -1687,8 +1708,9 @@ async function sourisJouet(g) {
   const s = x > W / 2 ? -1 : 1, mx = Math.max(u(50), Math.min(W - u(50), x + s * u(260))), x0 = mx + s * u(380), y0 = -(H + u(40));
   const j = objet(nom, 6, LARG[nom]);
   j.style.left = mx + 'px'; j.style.scale = s > 0 ? '-1 1' : ''; j.style.transformOrigin = '0 50%';   // lancée vers lui, le nez en avant
-  dir = s; poser('tete'); dire(nom.endsWith('verte') ? 'Sa souris verte en feutre atterrit près de lui…' : 'Sa souris rose en tricot atterrit près de lui…');
-  await anim(j, [{ left: x0 + 'px', rotate: '0deg', translate: `0 ${y0}px` }, { left: x0 + (mx - x0) * .6 + 'px', rotate: `${-s * 220}deg`, translate: `0 ${-u(30)}px`, offset: .55 }, { left: mx + 'px', rotate: `${-s * 360}deg`, translate: '0 0' }], 900, 'ease-out');
+  dir = s; const tete = poser('tete'); dire(nom.endsWith('verte') ? 'Sa souris verte en feutre atterrit près de lui…' : 'Sa souris rose en tricot atterrit près de lui…');
+  // 2.7.5 : il tourne la tête pendant que la souris vole vers lui ; la suite attend les deux
+  await Promise.all([tete, anim(j, [{ left: x0 + 'px', rotate: '0deg', translate: `0 ${y0}px` }, { left: x0 + (mx - x0) * .6 + 'px', rotate: `${-s * 220}deg`, translate: `0 ${-u(30)}px`, offset: .55 }, { left: mx + 'px', rotate: `${-s * 360}deg`, translate: '0 0' }], 900, 'ease-out')]);
   if (g !== gen) return;
   bulle('!', 900); if (!await attendre(900, g)) return;
   // il s'approche à pas de loup, puis se met en position d'attaque : accroupi, l'arrière-train qui frétille
@@ -1705,8 +1727,7 @@ async function sourisJouet(g) {
   }
   // il bondit dessus et la plaque au sol
   dire('Il bondit !');
-  await sauter(lx - x, 0, 440, u(60));
-  x = lx; placer();
+  await sauter(lx - x, 0, 440, u(60), 0, () => { x = lx; placer(); });
   if (g !== gen) return;
   pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
   anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
@@ -1747,7 +1768,7 @@ async function plume(g) {
   });
   mettre();
   dire('Une longue plume bleue descend en se balançant…');
-  poser('tete');
+  await poser('tete'); if (g !== gen) return;
   // les pattes en l'air, quand il est couché sur le dos (pose « ventre », la tête à gauche dans le dessin)
   const pattes = () => x + (L[vis].dataset.f === '1' ? -1 : 1) * 40 * k, haut = ((imgDe('ventre')?.naturalHeight || 174) - 8) * k;
   // 1) elle descend en se balançant, comme une vraie plume ; à mi-chemin, il se couche sur le dos
@@ -1798,7 +1819,7 @@ async function cartonImages(g) {
   await anim(c, [{ translate: `0 ${-H - u(60)}px` }, { translate: '0 0', offset: .62 }, { translate: `0 ${-u(12)}px`, offset: .8 }, { translate: '0 0' }], 760, 'ease-in');
   if (g !== gen) return;
   [-1, 1].forEach(s => coller('pous', bx + s * bw * .45, 0, { '--dx': s * 22 + 'px' }));
-  dir = cote; poser('tete');
+  dir = cote; await poser('tete'); if (g !== gen) return;
   bulle('!', 900); if (!await attendre(1000, g)) return;
   if (!await marcher(clampX(bx - cote * (bw / 2 + u(60))), g, 1.3)) return;
   dir = cote; await poser('assis', 'arreter'); if (g !== gen) return;
@@ -1811,9 +1832,8 @@ async function dansLeCarton(c, bx, cote, g) {
   // il bondit ; en l'air, le dessin du saut prend le relais, là où il est dans le dessin (son milieu : 15 px à droite
   // du milieu du carton, 122 px au-dessus du sol pour le bas de l'image « marche »)
   dire('Il saute dans le carton !');
-  await sauter(bx + mir * 15 * k - x, 122 * k, 430, 150 * k);
+  await sauter(bx + mir * 15 * k - x, 122 * k, 430, 150 * k, 0, () => { if (g === gen) { voile(true); x = bx; placer(); } });
   if (g !== gen) return;
-  voile(true); x = bx; placer();
   vue('carton-saut');
   if (!await attendre(230, g)) return;
   vue('carton-oreilles'); trembler(c, 300); [-1, 1].forEach(s => coller('pous', bx + s * bw * .42, 0, { '--dx': s * 16 + 'px' }));
@@ -1839,11 +1859,10 @@ async function dansLeCarton(c, bx, cote, g) {
   setImg(L[vis], aPose('bond') ? 'bond' : 'marche');
   const ox = mir * 15 * k, oy = -122 * k, sx = clampX(bx + cote * (bw / 2 + u(60))) - x;
   await Promise.all([
-    anim(mv, [{ transform: `translate(${ox}px,${oy}px)` }, { transform: `translate(${(ox + sx) / 2}px,${oy - u(30)}px)`, offset: .35 }, { transform: `translate(${sx}px,0)` }], 560, 'ease-in-out'),
+    deplacer([{ transform: `translate(${ox}px,${oy}px)` }, { transform: `translate(${(ox + sx) / 2}px,${oy - u(30)}px)`, offset: .35 }, { transform: `translate(${sx}px,0)` }], 560, 'ease-in-out', () => { mv.style.transform = ''; x += sx; placer(); }),
     anim(fx, [{ transform: `rotate(${-6 * cote}deg)` }, { transform: `rotate(${8 * cote}deg)`, offset: .6 }, { transform: 'rotate(0deg)' }], 560)
   ]);
-  mv.style.transform = '';
-  x += sx; placer(); poussiere();
+  poussiere();
   pose = versTenue('assis'); setImg(L[vis], pose);
   await anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
   trans = false; respire();
@@ -1909,7 +1928,7 @@ async function cartonCalques(g) {
   await Promise.all([fond, dev].map(e => anim(e, [{ translate: `0 ${-H - u(60)}px` }, { translate: '0 0', offset: .62 }, { translate: `0 ${-u(12)}px`, offset: .8 }, { translate: '0 0' }], 760, 'ease-in')));
   if (g !== gen) return;
   [-1, 1].forEach(s => coller('pous', bx + s * bw * .45, 0, { '--dx': s * 22 + 'px' }));
-  dir = cote; if (nat()) poser('tete');
+  dir = cote; if (nat()) { await poser('tete'); if (g !== gen) return; }
   bulle('!', 900); if (!await attendre(1000, g)) return;
   if (!await marcher(clampX(bx - cote * (bw / 2 + u(70))), g, 1.3)) return;
   dir = cote; await poser('assis', 'arreter'); if (g !== gen) return;
@@ -1921,12 +1940,11 @@ async function cartonCalques(g) {
   setImg(L[vis], 'marche');
   const dx = bx - x;
   await Promise.all([
-    anim(mv, [{ transform: 'translate(0,0)' }, { transform: `translate(${dx * .55}px,${-u(70)}px)`, offset: .45 }, { transform: `translate(${dx}px,${u(72)}px)` }], 640, 'ease-in-out'),
+    deplacer([{ transform: 'translate(0,0)' }, { transform: `translate(${dx * .55}px,${-u(70)}px)`, offset: .45 }, { transform: `translate(${dx}px,${u(72)}px)` }], 640, 'ease-in-out', () => { mv.style.transform = ''; if (g === gen) { voile(true); x = bx; placer(); } }),
     anim(fx, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-8 * cote}deg)`, offset: .45 }, { transform: `rotate(${14 * cote}deg)` }], 640)
   ]);
-  mv.style.transform = ''; trans = false;
+  trans = false;
   if (g !== gen) return;
-  voile(true); x = bx; placer();
   trembler(dev, 300);
   // dans le carton : d'abord les oreilles, puis les yeux et les pattes sur le bord
   const t = objet('naturel-cache', 5, 207), haut = 64 * k, oreilles = 18 * k, bas = -62 * k;
@@ -1954,10 +1972,10 @@ async function cartonCalques(g) {
   const sx = -cote * (bw / 2 + u(60));
   mv.style.transform = '';
   await Promise.all([
-    anim(mv, [{ transform: `translate(0,${u(72)}px)` }, { transform: `translate(${sx * .5}px,${-u(64)}px)`, offset: .5 }, { transform: `translate(${sx}px,0)` }], 660, 'ease-in-out'),
+    deplacer([{ transform: `translate(0,${u(72)}px)` }, { transform: `translate(${sx * .5}px,${-u(64)}px)`, offset: .5 }, { transform: `translate(${sx}px,0)` }], 660, 'ease-in-out', () => { x = clampX(x + sx); placer(); }),
     anim(fx, [{ transform: `rotate(${10 * cote}deg)` }, { transform: `rotate(${-6 * cote}deg)`, offset: .5 }, { transform: 'rotate(0deg)' }], 660)
   ]);
-  x = clampX(x + sx); placer(); poussiere();
+  poussiere();
   pose = versTenue('assis'); setImg(L[vis], pose);
   await anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
   trans = false; respire();
@@ -1976,9 +1994,10 @@ async function oiseau(g) {
   const o = objet('oiseau-1', 7, 52), x0 = lx + s * u(420), y0 = H + u(30);
   o.style.left = x0 + 'px'; o.style.bottom = y0 + 'px';
   dire('Un oiseau !');
-  dir = s; if (nat()) poser('tete');
+  dir = s; const tete = nat() ? poser('tete') : null;
   // il vole en ondulant, puis se pose sur la barre des tâches
-  if (!await courir(o, x0, lx, u(150), g, ['oiseau-1', 'oiseau-2'], 110, t => Math.max(0, y0 * (1 - t * t) + Math.sin(t * 9) * u(8) * (1 - t)))) return;
+  // 2.7.5 : la tête tournée pendant que l'oiseau arrive ; la suite attend les deux (plus de transition en plan)
+  if (!(await Promise.all([tete, courir(o, x0, lx, u(150), g, ['oiseau-1', 'oiseau-2'], 110, t => Math.max(0, y0 * (1 - t * t) + Math.sin(t * 9) * u(8) * (1 - t)))]))[1]) return;
   o.src = 'img/oiseau-pose.png'; o.style.bottom = '0px'; o.style.scale = x > lx ? '' : '-1 1';
   // le chat se tapit et lui lance un regard noir ; avec le dessin « attaque » : accroupi, les yeux grands ouverts
   forceFlip = lx > x; dir = lx > x ? 1 : -1;
@@ -2222,9 +2241,9 @@ async function poisson(g, partie = false) {
       f.style.opacity = 0; f.classList.remove('clic');
     }, 380);
     const xl = clampX(xm + sd * u(40));
-    await sauter(xl - x, 0, 460, Math.max(u(50), h - hauteur() * .55));
+    await sauter(xl - x, 0, 460, Math.max(u(50), h - hauteur() * .55), 0, () => { if (g === gen) { x = xl; placer(); } });
     if (g !== gen) return;
-    x = xl; placer(); pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
+    pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
     anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
   };
   /* Touché : le poisson vole jusqu'à lui, et il le mange */
@@ -2535,8 +2554,7 @@ async function arbre(g) {
   const h0 = (ARBRE.h - 190) * k, v0 = 200 * k, xs = m * (ARBRE.loin + 40 - 150) * k, pts = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push({ transform: `translate(${xs * t}px,${-(h0 + v0 * t - (h0 + v0) * t * t)}px)` }); }
   mv.style.transform = pts[0].transform;
-  await Promise.all([anim(mv, pts, 750, 'linear'), anim(fx, [{ rotate: `${-6 * m}deg` }, { rotate: `${20 * m}deg` }], 750, 'ease-in')]); if (g !== gen) return;
-  x += xs; placer(); mv.style.transform = '';
+  await Promise.all([deplacer(pts, 750, 'linear', () => { if (g === gen) { x += xs; placer(); mv.style.transform = ''; } }), anim(fx, [{ rotate: `${-6 * m}deg` }, { rotate: `${20 * m}deg` }], 750, 'ease-in')]); if (g !== gen) return;
   pose = 'assis'; setImg(L[vis], 'assis'); trans = false; poussiere(); respire();
   anim(fx, [S(1.15, .85), S(.97, 1.04), S(1, 1)], 320);
   arb.onclick = null; touche = false;
@@ -2601,16 +2619,17 @@ async function fusee(g) {
   dire('Une fusée décolle de la barre des tâches…');
   dir = x0 > x ? 1 : -1; bulle('!', 900);
   lent = true; seq = null; varier('surpris');
-  const pts = []; let dernierPt = -1, leve = false;
+  const pts = []; let dernierPt = -1, leve = false, tete = null;
   const ok = await pendant(2600, t => {
     const px = x0 + (x1 - x0) * t, py = -u(30) + haut * (.3 * t + .7 * t * t);
     f.style.left = px + 'px'; f.style.bottom = py + 'px';
     f.style.rotate = `${Math.atan2(x1 - x0, haut * (.3 + 1.4 * t)) * 180 / Math.PI}deg`;
     const i = Math.floor(t * 18);
     if (i !== dernierPt && py > 0) { dernierPt = i; pts.push(`${px.toFixed(1)},${(H - py + (i % 2 ? u(9) : -u(5))).toFixed(1)}`); pl.setAttribute('points', pts.join(' ')); }
-    if (!leve && t > .3 && nat()) { leve = true; lent = false; dir = px > x ? 1 : -1; poser('tete'); }
+    if (!leve && t > .3 && nat()) { leve = true; lent = false; dir = px > x ? 1 : -1; tete = poser('tete'); }
   }, g);
   lent = false;
+  await tete;   // 2.7.5 : la transition vers « tete » finie avant la suite
   if (!ok) return;
   oter(f, 0);
   dire('Elle file vers la Lune. Ramsès, lui, garde les pattes sur terre.');
@@ -2685,9 +2704,9 @@ async function monterPause(g, p) {
     setImg(L[vis], aPose('bond') ? 'bond' : 'marche');
   }
   const haut = h + u(36);
-  await anim(mv, [{ transform: 'translateY(0)', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-haut}px)`, offset: .72, easing: 'ease-in' }, { transform: `translateY(${-h}px)` }], 640 + Math.sqrt(h) * 10);
-  if (g !== gen) { mv.style.transform = ''; return false; }
-  percher(h); mv.style.transform = '';
+  await deplacer([{ transform: 'translateY(0)', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-haut}px)`, offset: .72, easing: 'ease-in' }, { transform: `translateY(${-h}px)` }], 640 + Math.sqrt(h) * 10, 'ease-out',
+    () => { if (g === gen) percher(h); mv.style.transform = ''; });
+  if (g !== gen) return false;
   pose = versTenue(p); setImg(L[vis], pose); poussiere();
   await anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 320);
   trans = false; respire();
@@ -3035,8 +3054,7 @@ async function rapporterJouet(j, g) {
   if (jeuSouris.tenue || jeuSouris.vol) { forceFlip = null; return rapporterJouet(j, g); }
   dire('Il bondit dessus !');
   const jx2 = parseFloat(j.style.left), lx2 = Math.max(u(40), Math.min(W - u(40), jx2 - s * avant));
-  await sauter(lx2 - x, 0, 420, u(55));
-  x = lx2; placer();
+  await sauter(lx2 - x, 0, 420, u(55), 0, () => { x = lx2; placer(); });
   if (g !== gen) return;
   pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
   anim(fx, [S(1.2, .8), S(.96, 1.05), S(1, 1)], 300);
@@ -3065,8 +3083,7 @@ async function rapporterJouet(j, g) {
     await anim(fx, [0, 1, -1, 1, 0].map(v => ({ rotate: `${v * sx * 1.6}deg` })), 320, 'linear');
     if (g !== gen) return;
     const cible = parseFloat(j.style.left) - sx * avant, dx = Math.max(-u(60), Math.min(u(60), cible - x));
-    await sauter(dx, 0, 340, u(38));
-    x = clampX(x + dx); placer();
+    await sauter(dx, 0, 340, u(38), 0, () => { x = clampX(x + dx); placer(); });
     if (g !== gen) return;
     pose = 'pain'; setImg(L[vis], 'pain'); poussiere(); respire();
     anim(fx, [S(1.15, .85), S(1, 1)], 240);
@@ -4968,6 +4985,12 @@ function activite(now = performance.now()) {
   dernierMvt = now;
   if (absent) { absent = false; if (action !== 'arbre') reagir(retour); }
 }
+// 2.7.5 : seulement laisser passer les clics, ou non (pointeur sur Ramsès, sur le menu ou sur une lettre)
+function survol(cx, cy) {
+  if (cache) return;
+  const sur = touche(cx, cy) || (!menuEl.hidden && dans(menuEl, cx, cy)) || surUI(cx, cy);
+  setIgnore(sur || drag || jeuSouris.tenue ? 'non' : 'forward');
+}
 function curseur(cx, cy) {
   const now = performance.now();
   if (cx == null) { C = null; if (!cache && !drag && !jeuSouris.tenue) setIgnore('forward'); return; }
@@ -5009,7 +5032,8 @@ function curseur(cx, cy) {
   if (!sur && cy > H - hauteur() - u(60) && cy < H + u(30) && Math.abs(cx - x) > u(80) && v > 60 && now > coolF && !['dort', 'cache', 'caresse', 'reaction', 'reclame'].includes(action) && !SOMMEIL.has(pose)) { coolF = now + rythme().suivre; return reagir(g => suivre(cx, g)); }
   if (action === 'assis' && nat() && !trans) {
     const proche = Math.abs(cx - x) < u(240) && cy < H - hauteur() * .55 && cy > -u(420) && v < 900;
-    if (proche) dir = cx > x ? 1 : -1;
+    // 2.7.5 : zone morte de 16 px : le pointeur juste au-dessus de lui ne le fait plus tourner la tête en boucle
+    if (proche && Math.abs(cx - x) > u(16)) dir = cx > x ? 1 : -1;
     const voulu = proche ? 'tete' : 'assis';
     if (voulu !== pose || (proche && (L[vis].dataset.f === '1') !== (dir > 0))) { poser(voulu); dire(proche ? 'Il vous suit des yeux.' : "Il s'assoit et regarde autour de lui."); }
   }
@@ -5545,7 +5569,11 @@ async function entrerBureau(ps) {
   if (!place) return echecPlace(ps);
   if (demarre) { geo(); x = clampX(homeX()); placer(); }
   setIgnore('forward');
-  document.addEventListener('mousemove', e => curseur(e.clientX, e.clientY));
+  // 2.7.5 : le pointeur n'est plus suivi que par le sondage ci-dessous (un seul repère, celui de l'écran). mousemove,
+  // en coordonnées de la page, alternait avec lui : le moindre décalage entre les deux (fenêtre qui change de taille)
+  // faussait dx et la vitesse, d'où des sursauts, des poursuites et des demi-tours sans raison. Il ne sert plus qu'à
+  // laisser passer les clics, ou non, dès que le pointeur arrive sur Ramsès ou le quitte.
+  document.addEventListener('mousemove', e => survol(e.clientX, e.clientY));
   html.addEventListener('mouseleave', () => { if (!drag && !jeuSouris.tenue && menuEl.hidden) setIgnore('forward'); });
   const sonder = async () => {
     try { const p = await D.screen.getCursorScreenPoint(); curseur(p.x - B.x, p.y - B.y); } catch (e) {}

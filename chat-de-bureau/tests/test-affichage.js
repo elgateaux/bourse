@@ -18,6 +18,9 @@
 // setResizable, tolérance de 6 px, verrou rendu avant de relancer, setOptions en découpé. Section 10 : scène vide →
 // fenêtre cachée (hide), puis forme, showInactive, forme ; un point avant et un point après setBounds ; le contrôle
 // de l'affichage attend la première vraie forme.
+// 2.7.5 : juger() essayé tel quel, lu dans main.js (section 0) : un voile gris translucide (rgba(0,0,0,.12)) sur un bureau
+// clair et bleu est jugé « noir », un bureau inchangé « ok ». Plus de type 'toolbar' ; backgroundMaterial seulement en
+// découpé ; DirectComposition coupée avec la carte graphique ; forme posée après showInactive(), jamais avant.
 // Usage : node tests/test-affichage.js (pas besoin de xvfb-run ; il faut Xvfb, xcompmgr et ImageMagick)
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -151,19 +154,59 @@ async function bureau(app) {
     ok(/innerHeight <= hBande \+ 6\) \{ tropHaute = 0; return; \}/.test(src) && /forcer \|\| loin\(nb, B\)/.test(src) && (src.match(/sousDelai\(D\.(screen\.getAllDisplays|window\.setBounds|window\.getBounds)\(/g) || []).length === 3,
       '0. fenêtre plus haute que la bande sans raison : place redemandée sans condition ; file des placements jamais bloquée (3 s au plus par appel)');
     // 2.7.4 : main.js, lu dans son code (les commentaires retirés)
-    const mj = fs.readFileSync(path.join(APP, 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const mjBrut = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    const mj = mjBrut.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').replace(/\n(\s*\n)+/g, '\n');
     ok(!/setOpacity\(/.test(mj), '0. main.js : plus aucun setOpacity() (la fenêtre découpée n\'est jamais rendue « superposée »)');
-    ok(/if \(!invisible\) \{ w\.hide\(\); invisible = true; \}/.test(mj) && /if \(!w \|\| w\.isDestroyed\(\) \|\| \(DECOUPE && invisible\)\) return;\n    if \(DECOUPE && forme\.length\) w\.setShape\(forme\);\n    w\.showInactive\(\);\n    if \(DECOUPE && forme\.length\) w\.setShape\(forme\);/.test(mj)
+    ok(/if \(!invisible\) \{ w\.hide\(\); invisible = true; \}/.test(mj) && /if \(!w \|\| w\.isDestroyed\(\) \|\| \(DECOUPE && invisible\)\) return;\n    w\.showInactive\(\);\n    if \(DECOUPE && forme\.length\) w\.setShape\(forme\);\n  \}/.test(mj)
       && (mj.match(/showInactive\(/g) || []).length === 1 && /if \(!win\.isVisible\(\)\) montrer\(win\);/.test(mj),
-      '0. main.js : scène vide → hide() ; montrée seulement par montrer() (forme, showInactive(), forme), jamais tant que la scène est vide');
-    ok(!/'#00000000'/.test(mj) && /\.\.\.\(DECOUPE \? \{ transparent: false, backgroundColor: FOND_DECOUPE \} : \{\}\)/.test(mj) && /if \(DECOUPE\) \{ win\.setBackgroundColor\(FOND_DECOUPE\);/.test(mj) && (mj.match(/setBackgroundColor\(/g) || []).length === 1,
-      '0. main.js : couleur de fond seulement en découpé (création et repeindre()), jamais #00000000');
+      '0. main.js : scène vide → hide() ; montrée seulement par montrer() (showInactive(), puis la forme, jamais avant), jamais tant que la scène est vide');
+    ok(!/'#00000000'/.test(mj) && /\.\.\.\(DECOUPE \? \{ transparent: false, backgroundColor: FOND_DECOUPE, backgroundMaterial: 'none' \} : \{\}\)/.test(mj) && (mj.match(/backgroundMaterial/g) || []).length === 1 && /if \(DECOUPE\) \{ win\.setBackgroundColor\(FOND_DECOUPE\);/.test(mj) && (mj.match(/setBackgroundColor\(/g) || []).length === 1,
+      '0. main.js : couleur de fond et backgroundMaterial seulement en découpé (création et repeindre()), jamais #00000000');
+    ok(!/toolbar/.test(mj) && /if \(MODE !== 'carte'\) \{ app\.disableHardwareAcceleration\(\); app\.commandLine\.appendSwitch\('disable-direct-composition'\); \}/.test(mj),
+      "0. main.js : plus de type 'toolbar' ; DirectComposition coupée avec la carte graphique (modes normal et découpé)");
+    // 2.7.5 : juger(), essayé tel quel : ses lignes sont lues dans main.js et rejouées sur des images d'écran fabriquées
+    {
+      const bloc = debut => { const i = mjBrut.indexOf(debut); let j = mjBrut.indexOf('{', i), n = 0; if (i < 0) return ''; for (; j < mjBrut.length; j++) { if (mjBrut[j] === '{') n++; else if (mjBrut[j] === '}' && --n === 0) break; } return mjBrut.slice(i, j + 1); };
+      const ligne = debut => { const i = mjBrut.indexOf(debut); return i < 0 ? '' : mjBrut.slice(i, mjBrut.indexOf(';\n', i) + 1); };
+      let juger = null;
+      try { juger = new Function(bloc('const couleur = (ph, x, y) =>') + ';\n' + ligne('const ecart = (a, b) =>') + '\n' + bloc('function juger(pts, avant, apres)') + '\nreturn juger;')(); } catch (e) { console.log('     ', e.message); }
+      // un bureau clair, en bandes de couleur : blanc, gris clair, jaune pâle, rose, bleu de Windows, carte bleu foncé, bleu ciel
+      const BANDES = [[250, 250, 250], [235, 238, 242], [255, 244, 200], [250, 215, 225], [0, 120, 212], [40, 80, 200], [200, 225, 250]];
+      const LW = 480, LH = 120;
+      const ecran = f => { const px = Buffer.alloc(LW * LH * 4); for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) { const c = f(BANDES[Math.floor(x * BANDES.length / LW)], x, y), i = (y * LW + x) * 4; px[i] = c[2]; px[i + 1] = c[1]; px[i + 2] = c[0]; px[i + 3] = 255; } return { d: { x: 0, y: 0, width: LW, height: LH }, w: LW, h: LH, k: 1, px }; };
+      const sur = (c, fond, a) => c.map((v, i) => Math.round(v * (1 - a) + fond[i] * a));   // une couleur fond, d'opacité a, posée sur c
+      const pts = []; for (let i = 0; i < 48; i++) for (let j = 0; j < 6; j++) pts.push({ x: Math.round((i + .5) * LW / 48), y: Math.round((j + .5) * LH / 6) });
+      const avant = ecran(c => c);
+      const cas = juger ? [
+        ['voile gris rgba(0,0,0,.12)', ecran(c => sur(c, [0, 0, 0], .12)), 'noir'],
+        ['écran inchangé', ecran(c => c), 'ok'],
+        ['fond noir plein', ecran(() => [0, 0, 0]), 'noir'],
+        ['voile à peine visible rgba(0,0,0,.02)', ecran(c => sur(c, [0, 0, 0], .02)), 'ok'],
+        ['fenêtre sombre ouverte sur 40 % de la bande', ecran((c, x) => x < LW * .4 ? [30, 30, 34] : c), 'ok']
+      ].map(([n, apres, attendu]) => { const r = juger(pts, avant, apres); return { n, r, bon: r.verdict === attendu, attendu }; }) : [];
+      ok(cas.length && cas.every(c => c.bon) && cas[0].r.raison === 'voile sur toute la bande',
+        `0. juger() : ${cas.length ? cas.map(c => `${c.n} → ${c.r.verdict}${c.r.raison ? ` (${c.r.raison}, ${c.r.voile} %, ${c.r.delta} niveaux)` : c.r.voile != null ? ` (voile ${c.r.voile} %)` : ''}${c.bon ? '' : ` au lieu de ${c.attendu}`}`).join(' ; ') : 'introuvable dans main.js'}`);
+    }
     ok(/w\.setResizable\(true\);\n    try \{ w\.setBounds\(r\); \} finally \{ w\.setResizable\(false\); \}/.test(mj) && /if \(!deChat\(e\)\) \{ w\.setBounds\(r\); return w\.getBounds\(\); \}/.test(mj) && /pointAvantTaille\(w, avant\) : null;\n    poserBornes\(w, r\);\n    if \(change\) pointApresTaille\(w, avant, ancienne\);/.test(mj),
       '0. main.js : bornes du chat posées redimensionnable le temps de setBounds() ; un point avant, un point après');
     ok(/Math\.abs\(vue\.w \* z - b\.width\) > 6 \|\| Math\.abs\(vue\.h \* z - b\.height\) > 6/.test(mj), '0. main.js : forme d\'une autre taille écartée au-delà de 6 px seulement');
     ok(/app\.releaseSingleInstanceLock\(\);\n    app\.relaunch\(/.test(mj), '0. main.js : verrou rendu juste avant app.relaunch()');
     ok(/const veut = o && o\.frame === false && \(o\.transparent \|\| DECOUPE\) \? 'bureau' : 'fenetre';/.test(mj) && /quandFormeRecue\(\(\) => controler\(w, avant\)/.test(mj),
       '0. main.js : setOptions ne rouvre pas les réglages en découpé ; le contrôle attend la première vraie forme');
+    // 2.7.5 : la page, lue dans son code. Déplacements gardés jusqu'à la nouvelle place (fill forwards, annulés dans le
+    // même tick), demi-tours seulement au-delà de 16 px, une seule lecture de la souris pour ses mouvements
+    const n275 = re => (src.match(re) || []).length;
+    ok(/const a = mv\.animate\(kf, \{ duration: ms, easing, fill: 'forwards' \}\);\n  await a\.finished\.catch\(\(\) => \{\}\);\n  if \(apres\) apres\(\);\n  a\.cancel\(\);/.test(src)
+      && n275(/deplacer\(\[/g) >= 7 && /deplacer\(pts, 750, 'linear'/.test(src),
+      `0. page : déplacements qui changent sa place par deplacer() (fill forwards, nouvelle place posée puis animation annulée dans le même tick) : ${n275(/deplacer\(/g) - 1} appels (les petits bonds sur place gardent anim())`);
+    ok(/clampX\(x \+ dir \* u\(34\)\)/.test(src) && /if \(clampX\(x \+ d\) !== x \+ d\) d = -d;/.test(src) && /\(clampX\(x \+ d\) - x\) \* sd/.test(src),
+      '0. page : dérapage et roulade bornés par clampX() (plus par 0 et la largeur)');
+    ok(!/[;{]\s*poser\('tete'\);/.test(src) && n275(/await poser\('tete'\)/g) >= 8,
+      `0. page : plus aucun poser('tete') lancé sans attendre (${n275(/await poser\('tete'\)/g)} attendus directement, les autres en même temps qu'un geste)`);
+    ok(/if \(pose !== 'marche'\) phase = 0;\n  tPas = 0;/.test(src) && /if \(pas\) caler\(L\[vis\], pas\);/.test(src),
+      '0. page : une marche qui commence part du premier pas ; geo() garde l\'image de pas en cours');
+    ok(/if \(proche && Math\.abs\(cx - x\) > u\(16\)\) dir = cx > x \? 1 : -1;/.test(src) && /document\.addEventListener\('mousemove', e => survol\(e\.clientX, e\.clientY\)\);/.test(src) && !/addEventListener\('mousemove', e => curseur/.test(src),
+      '0. page : souris lue par le seul sondage pour les mouvements (mousemove ne sert plus qu\'aux clics qui passent au travers) ; zone morte de 16 px');
   }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
   if (veut(1)) {
@@ -487,10 +530,11 @@ async function bureau(app) {
     ok(hs1.length && hs1[hs1.length - 1] === 'cachée' && !cache.vis && cache.inv && cache.f.length === 1 && cache.f[0].width === 1 && !l1.some(x => x.k === 'setOpacity'),
       `10. ${nom}, Ramsès caché : fenêtre ${JSON.stringify(hs1)}, ${cache.vis ? 'visible' : 'cachée'}, forme ${cache.f.length === 1 ? 'un seul point' : cache.f.length + ' rectangles'}, ${l1.filter(x => x.k === 'setOpacity').length} setOpacity`);
     await raccourci(app); await pause(4000);
+    // 2.7.5 : montrée avec la région qu'elle avait cachée (un seul point), la forme posée juste après, jamais avant
     const l2 = await journal(), revu = await vu(), hs2 = hs(l2), j = l2.findIndex(l => l.k === 'showInactive');
-    const ap = l2[j + 1], av = l2[j - 1];
-    ok(hs2[hs2.length - 1] === 'montrée' && j > 0 && av.k === 'setShape' && !av.point && ap && ap.k === 'setShape' && ap.n === av.n && revu.vis && !revu.inv && revu.f.length > 10 && !l2.some(x => x.k === 'setOpacity'),
-      `10. ${nom}, Ramsès revenu : forme (${av ? av.n : '?'} rectangles), fenêtre montrée, forme encore (${ap && ap.k === 'setShape' ? ap.n : '?'}) ; ${revu.vis ? 'visible' : 'cachée'}, ${l2.filter(x => x.k === 'setOpacity').length} setOpacity`);
+    const ap = l2[j + 1], avs = l2.slice(0, Math.max(0, j)).filter(x => x.k === 'setShape'), av = avs[avs.length - 1];
+    ok(hs2[hs2.length - 1] === 'montrée' && j >= 0 && (!av || av.point) && ap && ap.k === 'setShape' && !ap.point && revu.vis && !revu.inv && revu.f.length > 10 && !l2.some(x => x.k === 'setOpacity'),
+      `10. ${nom}, Ramsès revenu : dernière forme avant (${av ? (av.point ? 'un point' : av.n + ' rectangles') : 'aucune'}), fenêtre montrée, puis la forme (${ap && ap.k === 'setShape' ? ap.n : '?'} rectangles) ; ${revu.vis ? 'visible' : 'cachée'}, ${l2.filter(x => x.k === 'setOpacity').length} setOpacity`);
     const attendreA = async (f, ms, pas = 150) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await pause(pas); } return null; };
     // c. la bande change de taille : lue dans le journal. Juste avant, un seul point (main.js) ; ensuite, la première
     // forme de la page arrive vite et parle de la nouvelle taille (une forme de l'ancien repère finirait à l'ancienne
