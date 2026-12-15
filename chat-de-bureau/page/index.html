@@ -5355,10 +5355,14 @@ function placerFenetre() {
    - si rien ne marche, un message clair, avec les tailles demandée et obtenue, au lieu d'un carré noir. */
 let etroit = false;   // la bande sur toute la largeur a été refusée : la bande se limite à son coin (comme en 2.1)
 let voulu = null;     // la dernière place demandée
+let forcer = false;   // 2.7.3 : redemander la place même si la taille relue dit qu'elle est déjà prise (surveillerFenetre)
+/* 2.7.3 : une réponse d'Electron qui ne vient jamais ne doit pas bloquer la file des placements : tous les suivants
+   attendraient derrière elle, et la fenêtre resterait plein écran. Au bout de 3 s, on passe (le placement des 30 s réessaie). */
+const sousDelai = (p, ms = 3000) => Promise.race([p, new Promise((oui, non) => setTimeout(() => non(new Error(`pas de réponse en ${ms / 1000} s`)), ms))]);
 const presDe = (a, b, tol = 8) => !!(a && b && a.width && b.width && ['x', 'y', 'width', 'height'].every(c => Math.abs(a[c] - b[c]) <= tol));
 async function placer1() {
   let ds = [];
-  try { ds = await D.screen.getAllDisplays(); } catch (e) { return; }
+  try { ds = await sousDelai(D.screen.getAllDisplays()); } catch (e) { return; }
   const d = ds.find(s => s.bounds.x === 0 && s.bounds.y === 0) || ds[0];
   if (!d) return;
   const wa = d.workArea, kk = TAILLES[R.taille] || .58, h = Math.round(250 * kk + 130);
@@ -5371,17 +5375,18 @@ async function placer1() {
   voulu = nb;
   // à quelques px près : à 125 % ou 150 %, Windows arrondit la taille obtenue ; inutile de la redemander toutes les 30 s
   const loin = (a, b) => !b || ['x', 'y', 'width', 'height'].some(c => Math.abs(a[c] - b[c]) > 2);
-  if (loin(nb, B)) {
+  if (forcer || loin(nb, B)) {
+    forcer = false;
     redimT = performance.now();
     // « temp » ne sert qu'à l'application autonome (ne pas garder la fenêtre agrandie) : la page installée comme application n'attend que x, y, largeur, hauteur
-    try { await D.window.setBounds(D.window.reglages ? { ...nb, temp: !!ext } : { x: nb.x, y: nb.y, width: nb.width, height: nb.height }); } catch (e) { erreurPlace = String(e && e.message || e).slice(0, 80); }
+    try { await sousDelai(D.window.setBounds(D.window.reglages ? { ...nb, temp: !!ext } : { x: nb.x, y: nb.y, width: nb.width, height: nb.height })); } catch (e) { erreurPlace = String(e && e.message || e).slice(0, 80); }
     redimT = performance.now();
   }
   await relireBornes();
 }
 let erreurPlace = '';
 async function relireBornes() {
-  try { const b = await D.window.getBounds(); if (b && b.width && b.height) { B = { x: b.x, y: b.y, width: b.width, height: b.height }; return true; } } catch (e) {}
+  try { const b = await sousDelai(D.window.getBounds()); if (b && b.width && b.height) { B = { x: b.x, y: b.y, width: b.width, height: b.height }; return true; } } catch (e) {}
   return false;
 }
 /* À l'entrée sur le bureau : la fenêtre est-elle vraiment en bas de l'écran ? Six essais en 4,5 s au plus : la redemander ;
@@ -5436,8 +5441,25 @@ function besoinFenetre() {
   if (arbreEl && OBJ.has(arbreEl)) return 'haut';
   return '';
 }
+/* 2.7.3 : pour les tests et le débogage : ce que la page croit de sa fenêtre */
+function etatFenetre() {
+  return { ext, porte: !!(drag && drag.actif), besoin: besoinFenetre(), B: { ...B }, voulu, hBande, ih: innerHeight, action, cap: ($('#cap') || {}).textContent };
+}
+/* 2.7.3 : filet de sécurité. La page n'attend plus qu'une bande (ext vide), mais la fenêtre est restée plus haute : un
+   placement perdu, ou une taille relue qui ne dit pas la vérité (le placement croit alors la place déjà prise et ne
+   la redemande pas). Vu une fois en test, à 150 % : plein écran plus de 45 s après un lâcher. Sur un PC qui peint le
+   transparent en noir, c'est l'écran entier. La hauteur de la page (innerHeight) suit la vraie fenêtre : plus haute que
+   la bande deux secondes de suite, la place est redemandée sans condition ; à 2, 4 et 8 s, puis plus rien tant que la
+   fenêtre ne change pas (une application qui refuse de la redimensionner n'est pas harcelée). */
+let tropHaute = 0;
 function surveillerFenetre() {
-  if (!bureau || !ext) return;
+  if (!bureau) return;
+  if (!ext) {
+    if (drag || !hBande || innerHeight <= hBande + 6) { tropHaute = 0; return; }
+    if (++tropHaute === 2 || tropHaute === 4 || tropHaute === 8) { forcer = true; placerFenetre(); }
+    return;
+  }
+  tropHaute = 0;
   const b = besoinFenetre();
   if (b === ext) return;
   if (b === '' || (b === 'haut' && ext === 'plein')) etendre(b, b === 'haut' ? extH || hautArbre() : 0);

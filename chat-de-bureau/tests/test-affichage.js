@@ -97,6 +97,23 @@ const espionClics = app => app.evaluate(({ BrowserWindow }) => {
 });
 const clics = app => app.evaluate(() => global.__clics.splice(0));
 const raccourci = app => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('raccourci', 'Alt+Shift+C'));
+// 2.7.3 : le pointeur du serveur X (Xvfb) reste au milieu de l'écran : la souris de Playwright passe par Chromium, pas par
+// X. Quand un dessin de la fenêtre découpée passe sous lui, X envoie à Chromium un mouvement sans bouton, et Ramsès porté
+// est lâché (vu à 150 % : en (533, 300), le centre de l'écran, 4 s avant le lâcher du test). Sur un vrai PC, ce pointeur
+// est la souris qui le tient. On l'écarte dans le coin haut gauche (libX11 par ctypes, sans outil à installer) ;
+// la fonction renvoie sa place relue après coup.
+const PY_POINTEUR = `import ctypes as c, sys
+x = c.CDLL('libX11.so.6'); P = c.c_void_p; U = c.c_ulong; I = c.c_int
+x.XOpenDisplay.restype = P; x.XDefaultRootWindow.restype = U; x.XDefaultRootWindow.argtypes = [P]
+x.XWarpPointer.argtypes = [P, U, U, I, I, c.c_uint, c.c_uint, I, I]
+x.XQueryPointer.argtypes = [P, U, c.POINTER(U), c.POINTER(U), c.POINTER(I), c.POINTER(I), c.POINTER(I), c.POINTER(I), c.POINTER(c.c_uint)]
+x.XSync.argtypes = [P, I]; x.XCloseDisplay.argtypes = [P]
+d = x.XOpenDisplay(None); r = x.XDefaultRootWindow(d)
+x.XWarpPointer(d, 0, r, 0, 0, 0, 0, int(sys.argv[1]), int(sys.argv[2])); x.XSync(d, 0)
+a, b = U(), U(); rx, ry, wx, wy = I(), I(), I(), I(); m = c.c_uint()
+x.XQueryPointer(d, r, c.byref(a), c.byref(b), c.byref(rx), c.byref(ry), c.byref(wx), c.byref(wy), c.byref(m))
+print(rx.value, ry.value); x.XCloseDisplay(d)`;
+const pointeurX = (env, px = 0, py = 0) => { try { return execFileSync('python3', ['-c', PY_POINTEUR, String(px), String(py)], { env }).toString().trim(); } catch (e) { return null; } };
 const conf = ud => { try { return JSON.parse(fs.readFileSync(path.join(ud, 'fenetre.json'), 'utf8')); } catch (e) { return {}; } };
 // les instances relancées par l'application elle-même (app.relaunch) ne sont pas suivies par Playwright
 const tuer = ud => { try { execFileSync('pkill', ['-f', '--', `user-data-dir=${ud}`]); } catch (e) {} };
@@ -125,6 +142,10 @@ async function bureau(app) {
     ok(/derniereTaille/.test(src) && /if \(neuve\) \{ derniereTaille = taille; formeAvant = new Map\(\); formeTxt = null;/.test(src), '0. découpé : à un changement de taille, la forme d\'avant est oubliée et la nouvelle envoyée tout de suite');
     ok(/if \(n && !memesNombres\(n, r\)\)/.test(src) && /observe\(scene, \{ childList: true \}\)/.test(src) && /BANDES_MAX = 480/.test(src) && /FORME_MAX = 4000/.test(src) && /f\.length < 4000/.test(fs.readFileSync(path.join(APP, 'main.js'), 'utf8')), '0. découpé : forme d\'avant gardée seulement pour les morceaux encore là et sans doublon, envoi immédiat quand la scène change, dessins lus par bandes d\'environ 1 px, 4 000 rectangles au plus');
     ok(/if \(bureau && !etroit\) \{ await etendre\(''\); if \(g !== gen\) return; \}\n    if \(bureau && !dansBande\(x\)\)/.test(src), '0. lâché : la bande redescend dès qu\'il touche le sol, avant qu\'il rentre à pied dans son coin');
+    // 2.7.3 : filet de sécurité de la bande (hauteur réelle de la page plus grande que la bande : place redemandée sans
+    // condition), et aucune réponse d'Electron attendue plus de 3 s dans la file des placements
+    ok(/innerHeight <= hBande \+ 6\) \{ tropHaute = 0; return; \}/.test(src) && /forcer \|\| loin\(nb, B\)/.test(src) && (src.match(/sousDelai\(D\.(screen\.getAllDisplays|window\.setBounds|window\.getBounds)\(/g) || []).length === 3,
+      '0. fenêtre plus haute que la bande sans raison : place redemandée sans condition ; file des placements jamais bloquée (3 s au plus par appel)');
   }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
   if (veut(1)) {
@@ -384,6 +405,8 @@ async function bureau(app) {
   for (const dsf of (process.env.DSF ? process.env.DSF.split(',').map(Number) : [1, 1.25, 1.5])) {
     if (!veut(10)) break;
     const E = await ecran(false), ud = path.join(TMP, 'ud10-' + dsf), nom = `${dsf * 100} %`;
+    const px = pointeurX(E.env);
+    if (px !== '0 0') console.log(`     (10. ${nom} : pointeur X pas écarté (${px}) : un lâcher peut venir de lui)`);
     const app = await lancer(E.env, ud, ['--affichage=decoupe', ...(dsf !== 1 ? [`--force-device-scale-factor=${dsf}`] : [])]);
     const err = []; const pg = await bureau(app); pg.on('pageerror', e => err.push(e.message));
     await pause(4000);
@@ -440,14 +463,18 @@ async function bureau(app) {
     const transition = async (nomT, declencher, ms = 60000, pendant = null, marche = 0) => {
       await journal();
       const b0 = await bornes(), e0 = await pg.evaluate(() => etatDecoupe()), s0 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
+      const av = await pg.evaluate(() => ({ ...etatFenetre(), t: Math.round(performance.now()) }));
       const tD = Date.now();
       await declencher();
       const b1 = await attendreA(async () => { if (pendant) await pendant(); const b = await bornes(); return b.height !== b0.height ? b : null; }, ms);
       if (!b1) {
-        // pour comprendre : ce que fait Ramsès (sa légende), ce dont la fenêtre a besoin, et quand la bande finit par changer
-        const etat = await pg.evaluate(() => ({ cap: (document.querySelector('#cap') || {}).textContent, besoin: besoinFenetre() }));
+        // pour comprendre : ce que fait Ramsès (sa légende), ce dont la fenêtre a besoin, et quand la bande finit par changer ;
+        // l'état de la fenêtre vu par la page juste avant le geste (av) et après (ap) : tenu ou non, ext, B, hauteur réelle
+        const ap = await pg.evaluate(() => etatFenetre());
         const t1 = Date.now(), b2 = await attendreA(async () => { const b = await bornes(); return b.height !== b0.height ? b : null; }, 30000);
-        return ok(false, `10. ${nom}, ${nomT} : la bande n'a pas changé de taille en ${Math.round(ms / 1000)} s (légende « ${etat.cap} », besoin « ${etat.besoin} » ; ${b2 ? `changée ${Date.now() - t1} ms plus tard` : 'toujours pas 30 s plus tard'})`);
+        const court = e => `porté ${e.porte}, ext « ${e.ext} », besoin « ${e.besoin} », B ${e.B.height}, page ${e.ih}, bande ${e.hBande}, action « ${e.action} »`;
+        const ev = await pg.evaluate(() => (window.__ev || []).slice(-10));
+        return ok(false, `10. ${nom}, ${nomT} : la bande (${b0.height} px) n'a pas changé de taille en ${Math.round(ms / 1000)} s (légende « ${ap.cap} » ; avant le geste : ${court(av)} ; après : ${court(ap)} ; ${b2 ? `changée ${Date.now() - t1} ms plus tard` : 'toujours pas 30 s plus tard'} ; derniers événements du pointeur ${JSON.stringify(ev)}, geste à ${av.t} ms)`);
       }
       await pause(300);
       const log = await journal(), e1 = await pg.evaluate(() => etatDecoupe()), s1 = await app.evaluate(({ app }) => app.chatDeBureau.suivi());
@@ -477,6 +504,13 @@ async function bureau(app) {
     await pause(2500);
     // d. Ramsès porté (plein écran), promené vite d'un bout à l'autre, puis lâché (la bande revient)
     const c = await mesureChat(pg);
+    // (pour comprendre un lâcher venu d'ailleurs que du test : les événements du pointeur qui peuvent le poser)
+    await pg.evaluate(() => {
+      if (window.__ev) return; window.__ev = [];
+      const note = (k, e) => { __ev.push([Math.round(performance.now()), k, e.buttons, Math.round(e.clientX), Math.round(e.clientY), e.pointerType]); if (__ev.length > 60) __ev.shift(); };
+      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(k, e => note(k, e), true);
+      window.addEventListener('pointermove', e => { if (!(e.buttons & 1)) note('move-sans-bouton', e); }, true);
+    });
     if (c) {
       const x0 = c.r[0] + c.r[2] / 2, y0 = c.r[1] + c.r[3] * .55;
       await pg.mouse.move(x0, y0); await pause(200);
@@ -502,9 +536,16 @@ async function bureau(app) {
         await pg.mouse.down(); await pause(150); await pg.mouse.move(xa + 10, ya - 10, { steps: 4 }); await pause(800);
         const hp = await pg.evaluate(() => innerHeight);
         await pg.mouse.move(60, hp - c2.r[3] * .45, { steps: 10 }); await pause(500);
-        if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000, null, c2.r[3])) {
-          const cap = await pg.evaluate(() => document.querySelector('#cap').textContent);
-          ok(/rentre dans son coin/.test(cap), `10. ${nom}, lâché loin de son coin : bande revenue avant qu'il rentre à pied (« ${cap} »)`);
+        // la légende est relevée à chaque coup d'œil sur la taille de la fenêtre : quand la bande revient, il ne doit pas
+        // être déjà rentré (« Il rentre dans son coin » vue, puis remplacée). Une fois arrivé, il peut bouder (« regard
+        // noir », 40 % des grandes chutes) : ce n'est pas une erreur, d'où ce suivi plutôt qu'une légende attendue
+        let vuRentre = false, rentre = false, capB = '';
+        const suivre = async () => {
+          capB = await pg.evaluate(() => document.querySelector('#cap').textContent);
+          if (/rentre dans son coin/.test(capB)) vuRentre = true; else if (vuRentre) rentre = true;
+        };
+        if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000, suivre, c2.r[3])) {
+          ok(!rentre, `10. ${nom}, lâché loin de son coin : bande revenue avant qu'il soit rentré à pied (légende à ce moment : « ${capB} »)`);
         }
         const arrive = await attendreA(() => pg.evaluate(() => !/rentre dans son coin/.test(document.querySelector('#cap').textContent)), 20000, 300);
         await pause(500);   // (il atterrit : « ! », 1,5 s de repos, puis une autre scène peut le faire repartir)
@@ -523,6 +564,17 @@ async function bureau(app) {
     }
     await pg.evaluate(() => { delete window.pauseDurees; });
     await pause(2000);
+    // 2.7.3 : la fenêtre agrandie dans le dos de la page (plein écran, sans que la page l'ait demandé ni relu sa taille) :
+    // la page croit la place prise. Le filet de surveillerFenetre (hauteur réelle de la page plus grande que la bande)
+    // la rend à la bande en quelques secondes ; avant, il fallait attendre deux placements des 30 s (30 à 60 s)
+    if (await attendreA(() => pg.evaluate(() => etatFenetre().besoin === '' && etatFenetre().ext === ''), 20000, 300)) {
+      const bb = await bornes();
+      await app.evaluate(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows()[0].setBounds(screen.getPrimaryDisplay().workArea));
+      const t0 = Date.now(), haut = await bornes();
+      const rev = await attendreA(async () => { const b = await bornes(); return Math.abs(b.height - bb.height) <= 2 ? b : null; }, 15000, 200);
+      ok(haut.height > bb.height + 100 && rev && Date.now() - t0 < 5000, `10. ${nom}, fenêtre agrandie dans le dos de la page (${bb.height} → ${haut.height} px) : rendue à la bande en ${rev ? Date.now() - t0 + ' ms' : 'plus de 15 s'} (au plus 5 s)`);
+      await pause(1500);
+    } else ok(false, `10. ${nom} : la fenêtre n'est pas revenue à la bande après la pause refusée (${JSON.stringify(await pg.evaluate(() => etatFenetre()))})`);
     // e. une bulle : dans la forme, pointe comprise, sans marge autour ni coins gris
     const q = await pg.evaluate(async () => {
       bulle('Mrrp ?', 60000); await new Promise(r => setTimeout(r, 700));
