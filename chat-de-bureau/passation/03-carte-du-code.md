@@ -1,6 +1,6 @@
 # Carte du code
 
-Générée par `python3 passation/carte_du_code.py` (code au commit ab20f60 du 2026-12-15). Les numéros de ligne changent à chaque modification : relancer le script.
+Générée par `python3 passation/carte_du_code.py` (code au commit 8c49325 du 2026-12-15). Les numéros de ligne changent à chaque modification : relancer le script.
 
 ## page/index.html (5720 lignes)
 
@@ -714,54 +714,58 @@ Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) 
 | 5658 | `reglagesRecus()` | fonction |
 | 5697 | `horloge()` | fonction fléchée |
 
-## windows/app/main.js (567 lignes)
+## windows/app/main.js (633 lignes)
 
 | Ligne | Nom | Genre |
 |---|---|---|
 | 47 | `app.disableHardwareAcceleration()` | accélération graphique coupée (1.9.1) |
 | 56 | `demarrer()` | fonction |
 | 69 | `liens()` | fonction |
-| 85 | `creerChat()` | fonction |
-| 123 | `repeindre()` | fonction |
-| 131 | `recreerChat()` | fonction |
-| 139 | `verifierChat()` | fonction |
-| 150 | `photoEcran()` | fonction |
-| 165 | `pointsVides()` | fonction |
-| 183 | `juger()` | fonction |
-| 196 | `controler()` | fonction |
-| 218 | `premiereFois()` | fonction |
-| 225 | `demander()` | fonction |
-| 239 | `signalerDecoupe()` | fonction |
-| 249 | `recontroler()` | fonction |
-| 260 | `noterControle()` | fonction |
-| 272 | `relancer()` | fonction |
-| 277 | `changerAffichage()` | fonction |
-| 283 | `fondNoir()` | fonction |
-| 292 | `texteDiagnostic()` | fonction |
-| 313 | `copierDiagnostic()` | fonction |
-| 331 | `ouvrirReglages()` | fonction |
-| 348 | `retour()` | fonction |
-| 362 | `ouvrirPhrases()` | fonction |
-| 375 | `traduire()` | fonction |
-| 385 | `menuParDefaut()` | fonction |
-| 392 | `fenetre:options` | canal appelé par preload.js |
-| 393 | `fenetre:setOptions` | canal appelé par preload.js |
-| 399 | `fenetre:reglages` | canal appelé par preload.js |
-| 400 | `fenetre:retour` | canal appelé par preload.js |
-| 403 | `reglages:partager` | canal appelé par preload.js |
-| 409 | `fenetre:ignorer` | canal appelé par preload.js |
-| 423 | `fenetre:forme` | canal appelé par preload.js |
-| 454 | `fenetre:bornes` | canal appelé par preload.js |
-| 461 | `masquerPendantTaille()` | fonction |
-| 478 | `fenetre:setBornes` | canal appelé par preload.js |
-| 487 | `fenetre:placer` | canal appelé par preload.js |
-| 493 | `ecran:tous` | canal appelé par preload.js |
-| 494 | `ecran:curseur` | canal appelé par preload.js |
-| 495 | `menu:popup` | canal appelé par preload.js |
-| 499 | `tray:set` | canal appelé par preload.js |
-| 505 | `raccourci:ajouter` | canal appelé par preload.js |
-| 510 | `raccourci:retirer` | canal appelé par preload.js |
-| 511 | `app:icone` | canal appelé par preload.js |
+| 88 | `creerChat()` | fonction |
+| 131 | `montrer()` | fonction |
+| 140 | `quandFormeRecue()` | fonction |
+| 146 | `repeindre()` | fonction |
+| 155 | `recreerChat()` | fonction |
+| 163 | `verifierChat()` | fonction |
+| 176 | `photoEcran()` | fonction |
+| 191 | `pointsVides()` | fonction |
+| 209 | `juger()` | fonction |
+| 222 | `controler()` | fonction |
+| 248 | `premiereFois()` | fonction |
+| 255 | `demander()` | fonction |
+| 269 | `signalerDecoupe()` | fonction |
+| 279 | `recontroler()` | fonction |
+| 290 | `noterControle()` | fonction |
+| 302 | `relancer()` | fonction |
+| 311 | `changerAffichage()` | fonction |
+| 317 | `fondNoir()` | fonction |
+| 326 | `texteDiagnostic()` | fonction |
+| 347 | `copierDiagnostic()` | fonction |
+| 365 | `ouvrirReglages()` | fonction |
+| 382 | `retour()` | fonction |
+| 400 | `ouvrirPhrases()` | fonction |
+| 413 | `traduire()` | fonction |
+| 423 | `menuParDefaut()` | fonction |
+| 430 | `fenetre:options` | canal appelé par preload.js |
+| 431 | `fenetre:setOptions` | canal appelé par preload.js |
+| 439 | `fenetre:reglages` | canal appelé par preload.js |
+| 440 | `fenetre:retour` | canal appelé par preload.js |
+| 443 | `reglages:partager` | canal appelé par preload.js |
+| 449 | `fenetre:ignorer` | canal appelé par preload.js |
+| 463 | `fenetre:forme` | canal appelé par preload.js |
+| 500 | `fenetre:bornes` | canal appelé par preload.js |
+| 511 | `pointAvantTaille()` | fonction |
+| 518 | `pointApresTaille()` | fonction |
+| 537 | `poserBornes()` | fonction |
+| 541 | `fenetre:setBornes` | canal appelé par preload.js |
+| 553 | `fenetre:placer` | canal appelé par preload.js |
+| 559 | `ecran:tous` | canal appelé par preload.js |
+| 560 | `ecran:curseur` | canal appelé par preload.js |
+| 561 | `menu:popup` | canal appelé par preload.js |
+| 565 | `tray:set` | canal appelé par preload.js |
+| 571 | `raccourci:ajouter` | canal appelé par preload.js |
+| 576 | `raccourci:retirer` | canal appelé par preload.js |
+| 577 | `app:icone` | canal appelé par preload.js |
 
 ## windows/app/preload.js (79 lignes)
 
