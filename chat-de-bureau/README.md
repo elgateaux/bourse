@@ -3,8 +3,38 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.3 du 15 décembre 2026 (2.7.2, 2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.4 du 15 décembre 2026 (2.7.3 : 15 décembre 2026 ; 2.7.2, 2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7.4 : `main.js` sans `setOpacity`, découpe reposée après chaque geste
+
+Le 15 décembre 2026. Demande : six défauts précis de `windows/app/main.js` (2.7.3) qui peuvent donner le fond noir, ou faire échouer le changement de mode sous Windows. Les corriger, lancer la suite de tests, reconstruire l'installeur. La page (`page/index.html`) ne change pas, à un commentaire près.
+
+**Rien n'a été essayé sur un vrai PC Windows.** Les tests tournent sous Linux (Xvfb), avec la mise à l'échelle forcée à 125 % et 150 %.
+
+| Point demandé | Ce que fait la 2.7.4 |
+|---|---|
+| 1. Plus de `setOpacity()` | Plus aucun appel, nulle part. Sous Windows, `setOpacity()` rendait la fenêtre « superposée » (`WS_EX_LAYERED`) pour toujours, ce qui se marie mal avec la découpe (`SetWindowRgn`). Scène vide : la fenêtre est cachée (`hide()`), avec un seul point. Première vraie forme : forme, `showInactive()`, forme encore. `verifierChat()` ne remontre pas une fenêtre cachée pour scène vide. |
+| 2. Forme reposée après `showInactive()` et après `setBounds()` | Une seule fonction montre la fenêtre du chat : `montrer()`, qui pose la forme juste avant et juste après `showInactive()`. Elle sert à la création (`ready-to-show`), au contrôle, à `recontroler()` et à `verifierChat()`. Quand la bande change de taille : un point dans les anciennes bornes, `setBounds()`, puis un point dans les nouvelles. Si la page n'a rien envoyé en 400 ms, l'ancienne forme revient, descendue de ce que la fenêtre a grandi. La fenêtre n'est pas cachée pendant ce temps (la demande laissait le choix) : un `hide()` à chaque geste ferait clignoter la bande. |
+| 3. Pas de `backgroundColor` en transparent | La couleur de fond n'est donnée qu'en découpé, à la création et dans `repeindre()`. Plus de `'#00000000'` : une fenêtre transparente garde le fond qu'Electron lui donne. |
+| 4. `setBounds()` à 125 % et 150 % | Pour la seule fenêtre du chat : `setResizable(true)`, `setBounds()`, `setResizable(false)`. Une forme dont la taille diffère de celle de la fenêtre est écartée au-delà de 6 px (2 avant), dans la seconde qui suit un changement de taille. |
+| 5. Verrou de l'application | `relancer()` rend le verrou (`app.releaseSingleInstanceLock()`) avant `app.relaunch()`. La nouvelle application ne peut plus le trouver pris et quitter aussitôt, après un changement de mode (automatique ou par le menu Affichage). |
+| 6. Contrôle et `setOptions` | En découpé, le contrôle de l'affichage attend la première vraie forme (2,5 s au plus), puis une demi-seconde au moins. Si la scène est vide à ce moment, il dit « indécis » au lieu de « ok ». `fenetre:setOptions` : en découpé, `frame: false` suffit à demander la bande, même avec `transparent: false` (les réglages ne s'ouvrent plus). |
+
+### Vérifié avant de cacher la fenêtre
+
+La fenêtre cachée ne revient qu'avec une forme envoyée par la page. Il faut donc que la page tourne encore, fenêtre cachée. Sous Linux, oui : 120 images en 2 s, cachée comme visible, et la page se dit toujours « visible » (`backgroundThrottling: false`). Sous Windows, pas vérifié. Par précaution, « Remettre Ramsès sur le bureau » (menu de l'icône près de l'horloge) remontre la fenêtre même cachée : réduite à son point, elle ne montre rien, et la page repart si elle s'était arrêtée.
+
+### Tests
+
+Suite complète en cours (résultats à venir dans ce commit de suivi).
+
+### Ce qui n'a pas été vérifié
+
+- Tout, sur un vrai PC Windows.
+- **`setResizable(true)` le temps de `setBounds()`.** Demandé contre un bogue d'Electron sous Windows (fenêtre non redimensionnable qui dérive ou garde sa taille à 125 % et 150 %). Pas reproduit ici : sous Linux, `setBounds()` marchait déjà. Sous Windows, une fenêtre sans cadre rendue redimensionnable peut prendre un instant le style `WS_THICKFRAME`. Si un cadre ou une ombre clignote autour de la bande quand elle change de taille, retirer les deux `setResizable` de `poserBornes()`.
+- **La page qui tourne fenêtre cachée**, sous Windows (voir plus haut).
+- **Le verrou rendu avant de relancer.** Sous Linux, les relances (normal → carte → découpé, menu Affichage, `--affichage=` donné à l'application ouverte) marchent, comme avant. La course décrite (nouvelle application qui trouve le verrou pris) n'a pas été reproduite.
 
 ## Version 2.7.3 : plus de résidu gris ou noir en mode découpé
 
@@ -21,7 +51,7 @@ Le 15 décembre 2026. Demande : après la 2.7.2, corriger les derniers points de
 | Marge `p` de 2 à 12 px | **Confirmé.** Toute la boîte était élargie de 2, 8 ou 12 px, pointe des bulles comprise. | Plus de marge fixe. Chaque élément est découpé au plus près : coins arrondis ligne par ligne, anneaux creux, ombres et filtres au pixel près, pointe des bulles (`::after`) par son vrai contour, texte sans fond par la forme de ses lettres. |
 | Élargissement `mv` jusqu'à 60 px | **Confirmé.** | Plafonné à 16 px (`MV_MAX`). Au-delà, le bout du nez est rogné un instant plutôt qu'une traînée grise ne le précède. |
 | Mise à l'échelle 125 % et 150 % | **Pas de double mise à l'échelle.** La page n'utilise jamais `devicePixelRatio` pour la forme. Chromium multiplie les rectangles une seule fois. | Contrôlé à chaque version par le test (section 10) : `innerWidth` et `innerHeight` (× zoom) valent la taille de la fenêtre en pixels logiques. |
-| Scène vide | Un seul point, d'un pixel. | En plus, la fenêtre devient invisible (`setOpacity(0)`). Dès qu'une vraie forme arrive, elle est posée, puis la fenêtre redevient visible (`setOpacity(1)`). |
+| Scène vide | Un seul point, d'un pixel. | En plus, la fenêtre devient invisible (`setOpacity(0)`). Dès qu'une vraie forme arrive, elle est posée, puis la fenêtre redevient visible (`setOpacity(1)`). Remplacé en 2.7.4 par `hide()` et `showInactive()`. |
 | Menu de repli près de l'horloge | Les modes s'appelaient « Normal », « Avec la carte graphique », « Découpé autour de Ramsès ». | Menu de l'icône › Affichage : « Affichage transparent, avec accélération GPU », « Affichage découpé autour de Ramsès (sans transparence) », « Sans accélération GPU (transparent, le réglage de départ) ». Le choix est gardé dans `fenetre.json`, puis l'application se relance proprement. |
 
 ### Trouvé en testant
@@ -62,7 +92,7 @@ Section 10 avec le code final, le 15 décembre 2026 (80 contrôles, aucun échec
 ### Ce qui n'a pas été vérifié
 
 - Tout, sur un vrai PC Windows.
-- **`setOpacity` sous Windows.** Electron rend alors la fenêtre « superposée » (`WS_EX_LAYERED`), pour toujours. C'est le style de fenêtre que la 2.7.2 évitait pour les clics. Différence, d'après le code d'Electron qui a ajouté `setOpacity` (2017, demande n° 10667 ; pas relu pour Electron 45) : `setOpacity` règle aussi l'opacité de la fenêtre (`SetLayeredWindowAttributes`), ce que `setIgnoreMouseEvents` ne fait pas. Si le découpé montre du noir seulement après que Ramsès a été caché une fois (Alt+Maj+C), c'est la piste à suivre.
+- **`setOpacity` sous Windows** (retiré en 2.7.4). Electron rend alors la fenêtre « superposée » (`WS_EX_LAYERED`), pour toujours. C'est le style de fenêtre que la 2.7.2 évitait pour les clics. Différence, d'après le code d'Electron qui a ajouté `setOpacity` (2017, demande n° 10667 ; pas relu pour Electron 45) : `setOpacity` règle aussi l'opacité de la fenêtre (`SetLayeredWindowAttributes`), ce que `setIgnoreMouseEvents` ne fait pas. Si le découpé montre du noir seulement après que Ramsès a été caché une fois (Alt+Maj+C), c'est la piste à suivre.
 - Le liseré restant : la forme est faite de pixels entiers de la page, que Windows agrandit de 25 ou 50 %. Il reste moins d'un pixel d'écran de gris en moyenne au bord des dessins, et jusqu'à 16 px devant Ramsès quand il court.
 
 ### Tests
@@ -1047,7 +1077,8 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - avec `xcompmgr`, qu'elle reste en « normal », sans relance, accélération coupée ;
   - le diagnostic (sans nom d'utilisateur, d'ordinateur ni de dossier) et le menu « Affichage » ;
   - en découpé forcé : la forme, le fond gris, le processeur, la bulle dans la forme, aucune erreur de page, et « Il y a un fond noir » qui passe au mode suivant ;
-  - (2.7.3, section 10) en découpé à 100 %, 125 % et 150 % : la taille en pixels logiques, Alt+Maj+C (opacité 0 puis 1), les changements de hauteur (arbre à chat, Ramsès porté et lâché, rappel de pause), Ramsès porté vite, la bulle au plus près. Compter environ 15 minutes de plus ;
+  - (2.7.3, section 10) en découpé à 100 %, 125 % et 150 % : la taille en pixels logiques, Alt+Maj+C (fenêtre cachée puis montrée ; aucun `setOpacity` depuis la 2.7.4), les changements de hauteur (arbre à chat, Ramsès porté et lâché, rappel de pause), Ramsès porté vite, la bulle au plus près. Compter environ 15 minutes de plus ;
+  - (2.7.4, section 0) les règles de `main.js`, lues dans son code ; (section 10) le contrôle lancé après la première vraie forme, `setBounds()` encadré de `setResizable()` avec un point avant et un point après, `setOptions` en découpé ;
   - l'ancien réglage `"acceleration": true`, repris en « carte ».
 - **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
   - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;
