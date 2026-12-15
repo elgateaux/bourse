@@ -5092,6 +5092,10 @@ function lacherChat(sans = false) {
     action = 'reaction'; extGen = g;
     exploit('glisses', 10, 'voyage'); if (d.lift > (H - hauteur()) * .7) debloquer('haut', 2400);
     await chute(d.lift, g); if (g !== gen) return;
+    // 2.7.3 : la bande couvre toute la largeur (2.2) : elle redescend dès qu'il touche le sol, avant qu'il rentre à pied.
+    // Lâché loin, la fenêtre restait plein écran toute sa marche (7 s à 150 %, plus sur un grand écran) : sur un PC qui
+    // peint le transparent en noir, c'est l'écran entier. Seule la bande réduite à son coin (etroit) l'attend encore.
+    if (bureau && !etroit) { await etendre(''); if (g !== gen) return; }
     if (bureau && !dansBande(x)) { dire('Il rentre dans son coin.'); if (!await marcher(clampX(x), g, Math.abs(clampX(x) - x) > u(500) ? 2.2 : 1.4)) return; await poser('assis', 'arreter'); if (g !== gen) return; }
     await etendre(''); if (g !== gen) return;
     if (d.lift > u(90) && Math.random() < .4) return bouder(g);

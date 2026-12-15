@@ -124,6 +124,7 @@ async function bureau(app) {
       '0. découpé : élargissement plafonné à 16 px, ombres externes retirées, marges au plus près');
     ok(/derniereTaille/.test(src) && /if \(neuve\) \{ derniereTaille = taille; formeAvant = new Map\(\); formeTxt = null;/.test(src), '0. découpé : à un changement de taille, la forme d\'avant est oubliée et la nouvelle envoyée tout de suite');
     ok(/if \(n && !memesNombres\(n, r\)\)/.test(src) && /observe\(scene, \{ childList: true \}\)/.test(src) && /BANDES_MAX = 480/.test(src) && /FORME_MAX = 4000/.test(src) && /f\.length < 4000/.test(fs.readFileSync(path.join(APP, 'main.js'), 'utf8')), '0. découpé : forme d\'avant gardée seulement pour les morceaux encore là et sans doublon, envoi immédiat quand la scène change, dessins lus par bandes d\'environ 1 px, 4 000 rectangles au plus');
+    ok(/if \(bureau && !etroit\) \{ await etendre\(''\); if \(g !== gen\) return; \}\n    if \(bureau && !dansBande\(x\)\)/.test(src), '0. lâché : la bande redescend dès qu\'il touche le sol, avant qu\'il rentre à pied dans son coin');
   }
   // 1. Sans compositeur (fond noir) : normal → carte → découpé, tout seul
   if (veut(1)) {
@@ -489,6 +490,22 @@ async function bureau(app) {
       ok(peu(gp), `10. ${nom}, tenu immobile après la course : ${pc(gp)}`);
       await transition('lâché', async () => { await pg.mouse.up(); }, 15000);
       await pause(2500);
+      // 2.7.3 : lâché loin de son coin (tout à gauche) : la bande redescend dès qu'il touche le sol, puis il rentre à pied
+      // (avant, elle restait plein écran toute sa marche : 7 s à 150 %, plus sur un grand écran)
+      const c2 = await mesureChat(pg);
+      if (c2) {
+        const xa = c2.r[0] + c2.r[2] / 2, ya = c2.r[1] + c2.r[3] * .55;
+        await pg.mouse.move(xa, ya); await pause(200);
+        await pg.mouse.down(); await pause(150); await pg.mouse.move(xa + 10, ya - 10, { steps: 4 }); await pause(800);
+        const hp = await pg.evaluate(() => innerHeight);
+        await pg.mouse.move(60, hp - c2.r[3] * .45, { steps: 10 }); await pause(500);
+        if (await transition('lâché loin de son coin', async () => { await pg.mouse.up(); }, 3000)) {
+          const cap = await pg.evaluate(() => document.querySelector('#cap').textContent);
+          ok(/rentre dans son coin/.test(cap), `10. ${nom}, lâché loin de son coin : bande revenue avant qu'il rentre à pied (« ${cap} »)`);
+        }
+        await attendreA(() => pg.evaluate(() => !/rentre dans son coin/.test(document.querySelector('#cap').textContent)), 20000, 300);
+        await pause(1500);
+      } else ok(false, `10. ${nom} : Ramsès introuvable pour le lâcher loin`);
     } else ok(false, `10. ${nom} : Ramsès introuvable pour le porter`);
     // le rappel de pause (délais raccourcis) : il monte au milieu de l'écran (plein écran), puis « Pas maintenant »
     await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });

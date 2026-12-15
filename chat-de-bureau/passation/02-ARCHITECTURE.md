@@ -56,7 +56,7 @@ Une limite : si l'hôte annonce une fenêtre transparente qu'il peint en noir (d
 
 - **La bande** couvre toute la largeur de la zone de travail, au ras de la barre des tâches. Hauteur : `250 × k + 130` px, où `k` est l'échelle (`TAILLES` : petit 0,42, moyen 0,58, grand 0,78). À la taille moyenne : 275 px.
 - **Elle ne bouge jamais de côté.** Le coin (droite, gauche, ou tout le bas) n'est qu'une zone de la page : `largeurCoin()` (900 × k px, au moins 380 px), `gaucheB()`, `droiteB()`, `homeX()`. La marge au bord dépend du plus large dessin de la tenue (`demiLarge()`, `clampX()`).
-- **Elle grandit vers le haut** le temps d'une scène (`ext`) : `'plein'` (tout l'écran : porté, souris lancée, étapes 2 et 3 du rappel de pause) ou `'haut'` (l'arbre à chat : 484 px à la taille moyenne). `surveillerFenetre()`, appelée chaque seconde, la rend à la bande dès que possible.
+- **Elle grandit vers le haut** le temps d'une scène (`ext`) : `'plein'` (tout l'écran : porté, souris lancée, étapes 2 et 3 du rappel de pause) ou `'haut'` (l'arbre à chat : 484 px à la taille moyenne). `surveillerFenetre()`, appelée chaque seconde, la rend à la bande dès que possible. Ramsès lâché (`lacherChat()`) : la bande redescend dès qu'il touche le sol, puis il rentre à pied dans son coin (2.7.3 ; avant, elle restait plein écran toute la marche). Seule la bande de secours réduite au coin (`etroit`) attend qu'il y soit rentré.
 - **Après chaque changement de taille**, Chromium envoie un faux « bouton relâché » : il est ignoré pendant 500 ms (`redimT`).
 
 ## Le moteur de scènes

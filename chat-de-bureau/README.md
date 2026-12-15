@@ -30,11 +30,28 @@ Le 15 décembre 2026. Demande : après la 2.7.2, corriger les derniers points de
 - **Un liseré gris entourait l'arbre à chat.** Deux causes : des bandes de 4 px de haut (1/80 de l'image), et un arrondi toujours vers l'extérieur, au pixel entier. Désormais, les dessins sont lus par bandes d'environ 1 px affiché. Un pixel du bord n'entre dans la forme que si le dessin le couvre à plus de 30 %.
 - **Ramsès porté (penché)** : ses rectangles, tournés, devenaient des rectangles plus grands, aux coins gris. Le dessin tourné est maintenant relu tel qu'il est affiché.
 - **Ce qui s'efface** (poussière, « z ») sort de la forme sous 40 % d'opacité : à moitié transparent, il ferait une tache sombre sur le gris.
+- **Lâché loin de son coin, la fenêtre restait plein écran toute sa marche du retour** (6,7 s à 150 % pour 700 px, plus sur un grand écran). Cet ordre date de la 2.0, quand la fenêtre ne couvrait que le coin. Depuis la 2.2, la bande couvre toute la largeur. Elle redescend maintenant dès qu'il touche le sol (1,5 s après le lâcher), puis il rentre à pied dans la bande. Sur un PC qui peint le transparent en noir, ce sont quelques secondes d'écran noir en moins. Seule la bande de secours, réduite au coin, garde l'ancien ordre. Trouvé par un échec du test à 150 %.
 - **Trop de rectangles.** Avec des bandes de 1 px, l'arbre à chat et Ramsès donnaient jusqu'à 916 rectangles à 150 % (786 désormais). `main.js` n'en prenait que 1 500, et la forme d'avant les doublait. La forme d'avant n'est plus ajoutée pour un morceau immobile, et la limite passe à 4 000 (`main.js`, `preload.js`).
 
 ### Mesures (Linux, Xvfb)
 
-(Suite complète en cours ; les mesures arrivent avec le commit de l'installeur.)
+Suite complète du 15 décembre 2026. Gris du découpé visible juste après chaque changement de taille, en part de ce qui est dessiné dans la fenêtre (plafond du test : 8 %) :
+
+| Changement de taille | 100 % | 125 % | 150 % |
+|---|---|---|---|
+| Arbre à chat (la bande grandit) | 4,8 % | 4,4 % | 0,8 % |
+| Fin de l'arbre (elle redescend) | 0,8 % | 1,2 % | 0,8 % |
+| Ramsès porté (plein écran) | 1,8 % | 0,2 % | 1,1 % |
+| Tenu immobile après la course | 0,8 % | 1,5 % | 3,0 % |
+| Lâché | 1,4 % | 1,6 % | 1,3 à 1,4 % (relances) |
+| Rappel de pause | 2,1 % | 2,4 % | 2,2 % |
+| « Pas maintenant » | 0,8 % | 1,5 % | 1,0 % |
+
+- La première forme à la nouvelle taille arrive 3 à 19 ms après le changement. Aucune forme de l'ancien repère n'a été posée.
+- Ramsès porté vite : jusqu'à 340 px d'une forme à l'autre, élargissement plafonné à 16 px.
+- L'arbre à chat seul, dans Chromium (fond vert, 150 %) : 2 811 px de gris avant (6,6 %), 1 272 après (3,6 %). À 125 % : 5,2 %. À 100 % : 1,6 %.
+- Rectangles de la forme : 786 au plus à 150 % (arbre à chat et Ramsès), 773 à 100 %.
+- **Un échec en route, corrigé.** Dans une première suite complète, à 150 %, la bande n'avait pas repris sa taille 15 s après le lâcher. Relancé seul deux fois, le test passait en 1,5 s. La cause : selon l'endroit où Ramsès se trouvait, le test le lâchait hors de son coin, et la bande attendait qu'il y soit rentré à pied (voir « Trouvé en testant »). Lâché à 700 px de son coin, elle revient maintenant en 1,5 s au lieu de 6,7 s. Le test note le délai de chaque changement de taille et, en cas d'échec, ce que fait Ramsès.
 
 ### Ce qui n'a pas été vérifié
 
@@ -48,7 +65,7 @@ Le 15 décembre 2026. Demande : après la 2.7.2, corriger les derniers points de
 
 - a : la page et la fenêtre ont la même taille en pixels logiques ;
 - b : Alt+Maj+C : opacité 0, un seul point ; au retour, la forme d'abord, puis l'opacité 1 ;
-- c : arbre à chat, fin de l'arbre, Ramsès porté puis lâché, rappel de pause, « Pas maintenant » : un point avant le changement de taille, la première forme en moins de 300 ms, aucune forme de l'ancien repère, et au plus 8 % de gris pour ce qui est dessiné ;
+- c : arbre à chat, fin de l'arbre, Ramsès porté puis lâché, lâché loin de son coin (bande revenue en moins de 3 s, avant qu'il rentre à pied), rappel de pause, « Pas maintenant » : un point avant le changement de taille, la première forme en moins de 300 ms, aucune forme de l'ancien repère, et au plus 8 % de gris pour ce qui est dessiné ;
 - d : Ramsès porté vite d'un bout à l'autre de l'écran : élargissement plafonné à 16 px ;
 - e : une bulle : dans la forme, pointe comprise, ni coins ni marge autour.
 
