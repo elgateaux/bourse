@@ -362,8 +362,12 @@ async function bureau(app) {
     await pause(500);
     const b = bande(photo(E.env, 'vide.png'));
     ok(b.noir < .002 && b.fond > .99 && b.gris < 50, `7. scène vide : ${pc(b.fond)} de fond d'écran, ${pc(b.noir)} de noir, ${b.gris} px de gris`);
-    // relancer la découpe à vide ne change rien (la page ne renvoie pas une forme vide)
-    await raccourci(app); await pause(4000);
+    // 2.7.4 : « Remettre Ramsès sur le bureau » (menu de l'icône), fenêtre cachée : elle est remontrée tout de suite,
+    // réduite à son point (si la page s'était arrêtée fenêtre cachée, elle repart), puis Ramsès revient dans son coin
+    const vis0 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
+    const vis1 = await app.evaluate(({ app, BrowserWindow }) => { app.chatDeBureau.retour(); return { vis: BrowserWindow.getAllWindows()[0].isVisible(), inv: app.chatDeBureau.invisible(), f: app.chatDeBureau.forme() }; });
+    ok(!vis0 && vis1.vis && !vis1.inv && vis1.f.length === 1 && vis1.f[0].width === 1, `7. « Remettre Ramsès », fenêtre ${vis0 ? 'visible' : 'cachée'} : ${vis1.vis ? 'montrée' : 'toujours cachée'} tout de suite, réduite à ${vis1.f.length === 1 && vis1.f[0].width === 1 ? 'son point' : vis1.f.length + ' rectangles'}`);
+    await pause(4000);
     const f2 = await app.evaluate(({ app }) => app.chatDeBureau.forme());
     const b2 = bande(photo(E.env, 'revenu.png'));
     ok(f2.length > 10 && b2.fond < .995 && b2.noir < .02, `7. Ramsès revenu : forme en ${f2.length} rectangles, ${pc(1 - b2.fond)} de la bande dessinée`);
@@ -592,6 +596,14 @@ async function bureau(app) {
         await pause(1500);
       } else ok(false, `10. ${nom} : Ramsès introuvable pour le lâcher loin`);
     } else ok(false, `10. ${nom} : Ramsès introuvable pour le porter`);
+    // 2.7.4 : il a pu repartir de lui-même dans l'arbre à chat (vu une fois à 150 %, endormi dans le panier) : le rappel
+    // de pause attend alors qu'il en redescende, jusqu'à 7 minutes. On le réveille d'un clic, comme pour « fin de l'arbre »
+    const libre = await attendreA(() => pg.evaluate(() => {
+      const e = [...document.querySelectorAll('img.objet')].find(e => /arbre-dort/.test(e.getAttribute('src')) && e.isConnected);
+      if (e) e.click();
+      const s = etatFenetre(); return s.ext === '' && s.action !== 'arbre';
+    }), 60000, 500);
+    if (!libre) console.log(`     (10. ${nom} : toujours dans l'arbre à chat avant le rappel de pause : « ${await pg.evaluate(() => etatFenetre().cap)} »)`);
     // le rappel de pause (délais raccourcis) : il monte au milieu de l'écran (plein écran), puis « Pas maintenant »
     await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });
     let i = 0; const bouger = async () => { i++; await pg.mouse.move(40 + (i % 2) * 20, 40); };

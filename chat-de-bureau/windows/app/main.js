@@ -359,7 +359,7 @@ function demarrer() {
     { label: `En ce moment : ${NOMS_MODES[MODE]}`, enabled: false }
   ] });
   // pour les tests (tests/test-affichage.js)
-  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, invisible: () => invisible, suivi: () => ({ perimees: suivi.perimees, vues: suivi.vues.slice(), premiere: suivi.premiere, controle: suivi.controle }), menuAffichage, recontroler, repeindre };
+  app.chatDeBureau = { texteDiagnostic, mode: MODE, choix: CHOIX, forme: () => forme, invisible: () => invisible, suivi: () => ({ perimees: suivi.perimees, vues: suivi.vues.slice(), premiere: suivi.premiere, controle: suivi.controle }), menuAffichage, recontroler, repeindre, retour: () => retour() };
 
   /* ---------- La fenêtre des réglages ---------- */
   function ouvrirReglages() {
@@ -381,6 +381,10 @@ function demarrer() {
   // « Remettre Ramsès sur le bureau » : le chat revient dans son coin, et les réglages se ferment
   function retour() {
     verifierChat();
+    // 2.7.4 : en découpé, la fenêtre cachée parce que la scène est vide est remontrée quand même : réduite à son point,
+    // elle ne montre rien, et si la page s'était arrêtée fenêtre cachée (pas vu sous Linux, pas vérifié sous Windows),
+    // elle repart et envoie la forme de Ramsès revenu
+    if (DECOUPE && invisible && vivante()) { invisible = false; montrer(win); }
     if (vivante()) win.webContents.send('chat:retour');
     if (regVivante()) reg.close();
   }
