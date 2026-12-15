@@ -31,27 +31,33 @@ Le 15 décembre 2026. Demande : après la 2.7.2, corriger les derniers points de
 - **Ramsès porté (penché)** : ses rectangles, tournés, devenaient des rectangles plus grands, aux coins gris. Le dessin tourné est maintenant relu tel qu'il est affiché.
 - **Ce qui s'efface** (poussière, « z ») sort de la forme sous 40 % d'opacité : à moitié transparent, il ferait une tache sombre sur le gris.
 - **Lâché loin de son coin, la fenêtre restait plein écran toute sa marche du retour** (6,7 s à 150 % pour 700 px, plus sur un grand écran). Cet ordre date de la 2.0, quand la fenêtre ne couvrait que le coin. Depuis la 2.2, la bande couvre toute la largeur. Elle redescend maintenant dès qu'il touche le sol (1,5 s après le lâcher), puis il rentre à pied dans la bande. Sur un PC qui peint le transparent en noir, ce sont quelques secondes d'écran noir en moins. Seule la bande de secours, réduite au coin, garde l'ancien ordre. Trouvé par un échec du test à 150 %.
+- **Filet de sécurité pour la bande.** Si la fenêtre reste plus haute que la bande alors que plus rien n'en a besoin (un placement perdu, une taille relue fausse), la page redemande sa place sans condition au bout de 2 s, puis à 4 et 8 s. Avant, elle croyait la place déjà prise et attendait deux placements des 30 s : 54 s d'écran plein mesurées à 150 %, 1,8 à 2,0 s désormais (125 % : 1,8 s). Et un appel à Electron qui ne répond pas est abandonné au bout de 3 s, au lieu de bloquer tous les placements suivants. Jamais vu hors du test, qui agrandit la fenêtre dans le dos de la page.
 - **Trop de rectangles.** Avec des bandes de 1 px, l'arbre à chat et Ramsès donnaient jusqu'à 916 rectangles à 150 % (786 désormais). `main.js` n'en prenait que 1 500, et la forme d'avant les doublait. La forme d'avant n'est plus ajoutée pour un morceau immobile, et la limite passe à 4 000 (`main.js`, `preload.js`).
 
 ### Mesures (Linux, Xvfb)
 
-Suite complète du 15 décembre 2026. Gris du découpé visible juste après chaque changement de taille, en part de ce qui est dessiné dans la fenêtre (plafond du test : 8 %) :
+Section 10 avec le code final, le 15 décembre 2026 (80 contrôles, aucun échec, avec la section 0). Gris du découpé visible juste après chaque changement de taille, en part de ce qui est dessiné dans la fenêtre (plafond du test : 8 %) :
 
 | Changement de taille | 100 % | 125 % | 150 % |
 |---|---|---|---|
-| Arbre à chat (la bande grandit) | 4,8 % | 4,4 % | 0,8 % |
-| Fin de l'arbre (elle redescend) | 0,8 % | 1,2 % | 0,8 % |
-| Ramsès porté (plein écran) | 1,8 % | 0,2 % | 1,1 % |
-| Tenu immobile après la course | 0,8 % | 1,5 % | 3,0 % |
-| Lâché | 1,4 % | 1,6 % | 1,3 à 1,4 % (relances) |
-| Rappel de pause | 2,1 % | 2,4 % | 2,2 % |
-| « Pas maintenant » | 0,8 % | 1,5 % | 1,0 % |
+| Arbre à chat (la bande grandit) | 1,1 % | 2,8 % | 4,6 % |
+| Fin de l'arbre (elle redescend) | 1,1 % | 0,8 % | 0,8 % |
+| Ramsès porté (plein écran) | 1,7 % | 2,2 % | 1,4 % |
+| Tenu immobile après la course | 1,3 % | 1,7 % | 0,6 % |
+| Lâché | 1,4 % | 1,5 % | 1,3 % |
+| Lâché loin, une fois rentré à pied | 1,3 % | 1,1 % | 0,9 % |
+| Rappel de pause | 2,1 % | 2,4 % | 2,0 % |
+| « Pas maintenant » | 0,9 % | 1,2 % | 0,7 % |
 
-- La première forme à la nouvelle taille arrive 3 à 19 ms après le changement. Aucune forme de l'ancien repère n'a été posée.
-- Ramsès porté vite : jusqu'à 340 px d'une forme à l'autre, élargissement plafonné à 16 px.
+- La première forme à la nouvelle taille arrive 3 à 17 ms après le changement. Aucune forme de l'ancien repère n'a été posée.
+- Lâché, près ou loin de son coin : la bande revient en 1,47 à 1,48 s, avant qu'il rentre à pied. Pendant la marche, l'élargissement de 16 px devant lui se voit (14 à 16 % à 100 % et 125 %, 2,8 % à 150 %) ; le test le compte à part.
+- Fenêtre agrandie dans le dos de la page : rendue à la bande en 1,8 s (100 % et 125 %) et 2,0 s (150 %). Sans le filet : 54 s.
+- Ramsès porté vite : jusqu'à 255 px d'une forme à l'autre (340 dans une suite précédente), élargissement plafonné à 16 px.
 - L'arbre à chat seul, dans Chromium (fond vert, 150 %) : 2 811 px de gris avant (6,6 %), 1 272 après (3,6 %). À 125 % : 5,2 %. À 100 % : 1,6 %.
 - Rectangles de la forme : 786 au plus à 150 % (arbre à chat et Ramsès), 773 à 100 %.
-- **Un échec en route, corrigé.** Dans une première suite complète, à 150 %, la bande n'avait pas repris sa taille 15 s après le lâcher. Relancé seul deux fois, le test passait en 1,5 s. La cause : selon l'endroit où Ramsès se trouvait, le test le lâchait hors de son coin, et la bande attendait qu'il y soit rentré à pied (voir « Trouvé en testant »). Lâché à 700 px de son coin, elle revient maintenant en 1,5 s au lieu de 6,7 s. Le test note le délai de chaque changement de taille et, en cas d'échec, ce que fait Ramsès.
+- **Deux échecs en route.**
+  - Dans une première suite complète, à 150 %, la bande n'avait pas repris sa taille 15 s après le lâcher. La cause : selon l'endroit où Ramsès se trouvait, le test le lâchait hors de son coin, et la bande attendait qu'il y soit rentré à pied. Corrigé dans la page (voir « Trouvé en testant ») : 1,5 s au lieu de 6,7 s pour 700 px.
+  - Ensuite, toujours à 150 %, la bande a semblé « bloquée » plus de 45 s après un lâcher. Le relevé ajouté au test a montré l'inverse : Ramsès avait été lâché 4 s plus tôt, et la bande s'était bien réduite. Le lâcher venait du point (533, 300), le centre de l'écran virtuel, où reste le pointeur du serveur X : la souris de Playwright ne le bouge pas. Un dessin passé sous lui, et X envoie un mouvement sans bouton. C'était un défaut du test, corrigé en écartant ce pointeur. En cherchant, le filet de sécurité de la bande a été ajouté.
 
 ### Ce qui n'a pas été vérifié
 
@@ -66,10 +72,10 @@ Suite complète du 15 décembre 2026. Gris du découpé visible juste après cha
 - a : la page et la fenêtre ont la même taille en pixels logiques ;
 - b : Alt+Maj+C : opacité 0, un seul point ; au retour, la forme d'abord, puis l'opacité 1 ;
 - c : arbre à chat, fin de l'arbre, Ramsès porté puis lâché, lâché loin de son coin (bande revenue en moins de 3 s, avant qu'il rentre à pied), rappel de pause, « Pas maintenant » : un point avant le changement de taille, la première forme en moins de 300 ms, aucune forme de l'ancien repère, et au plus 8 % de gris pour ce qui est dessiné ;
-- d : Ramsès porté vite d'un bout à l'autre de l'écran : élargissement plafonné à 16 px ;
+- d : Ramsès porté vite d'un bout à l'autre de l'écran : élargissement plafonné à 16 px ; fenêtre agrandie dans le dos de la page : rendue à la bande en moins de 5 s ;
 - e : une bulle : dans la forme, pointe comprise, ni coins ni marge autour.
 
-`GARDER=<dossier>` y copie les photos de l'écran, avec trois photos de plus après chaque changement de taille. La section 2 vérifie aussi les nouveaux libellés du menu, et que « Affichage découpé… » est gardé et relance l'application.
+`GARDER=<dossier>` y copie les photos de l'écran, avec trois photos de plus après chaque changement de taille. Au début de la section 10, le pointeur du serveur X est écarté dans le coin de l'écran : la souris de Playwright ne le bouge pas, et quand un dessin passait sous lui, X envoyait un mouvement sans bouton qui lâchait Ramsès porté (sur un vrai PC, ce pointeur est la souris qui le tient). La section 2 vérifie aussi les nouveaux libellés du menu, et que « Affichage découpé… » est gardé et relance l'application.
 
 ## Version 2.7.2 : le fond noir repris de A à Z
 

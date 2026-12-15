@@ -1,15 +1,15 @@
 # Carte du code
 
-Générée par `python3 passation/carte_du_code.py` (code au commit 434e931 du 2026-12-15). Les numéros de ligne changent à chaque modification : relancer le script.
+Générée par `python3 passation/carte_du_code.py` (code au commit ab20f60 du 2026-12-15). Les numéros de ligne changent à chaque modification : relancer le script.
 
-## page/index.html (5698 lignes)
+## page/index.html (5720 lignes)
 
 | Lignes | Contenu |
 |---|---|
 | 1 à 11 | En-tête : manifeste des permissions de l'application Claude (`overlay`, `menu-bar`, `shortcuts`), polices Google, voile de démarrage. |
 | 12 à 284 | Feuille de style (CSS). |
 | 285 à 423 | Le HTML : scène d'aperçu, réglages, album, tableau des réactions, menus. |
-| 424 à 5696 | Le script de l'application, dans un seul bloc `{ … }` (portée locale). |
+| 424 à 5718 | Le script de l'application, dans un seul bloc `{ … }` (portée locale). |
 
 Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) sont joignables depuis la console ou un test (`page.evaluate`) ; les `const`, `let` et `async function` ne le sont pas.
 
@@ -57,8 +57,8 @@ Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) 
 | 5018 | Gestes sur le chat | 4 |
 | 5130 | Menus | 4 |
 | 5184 | Vitrine : garde-robe, réactions, transitions | 7 |
-| 5339 | Mode bureau (application installée) | 21 |
-| 5605 | Démarrage | 3 |
+| 5339 | Mode bureau (application installée) | 23 |
+| 5627 | Démarrage | 3 |
 
 ### Constantes, état global et utilitaires (début du script) (ligne 424)
 
@@ -683,34 +683,36 @@ Dans le bloc du script, seules les déclarations `function nom()` (pas `async`) 
 | Ligne | Nom | Genre |
 |---|---|---|
 | 5345 | `placerFenetre()` | fonction |
-| 5358 | `presDe()` | fonction fléchée |
-| 5359 | `placer1()` | fonction async |
-| 5383 | `relireBornes()` | fonction async |
-| 5389 | `verifierPlace()` | fonction async |
-| 5406 | `echecPlace()` | fonction |
-| 5414 | `etendre()` | fonction async |
-| 5432 | `besoinFenetre()` | fonction |
-| 5439 | `surveillerFenetre()` | fonction |
-| 5445 | `taille()` | fonction async |
-| 5446 | `zone()` | fonction async |
-| 5456 | `quitterBureau()` | fonction async |
-| 5464 | `remettre()` | fonction async |
-| 5475 | `icone()` | fonction |
-| 5492 | `infobulle()` | fonction |
-| 5497 | `majTray()` | fonction |
-| 5502 | `transparenteOk()` | fonction fléchée |
-| 5503 | `entrerBureau()` | fonction async |
-| 5540 | `modeFenetre()` | fonction |
-| 5578 | `initApp()` | fonction async |
-| 5590 | `afficherInstall()` | fonction |
+| 5361 | `sousDelai()` | fonction fléchée |
+| 5362 | `presDe()` | fonction fléchée |
+| 5363 | `placer1()` | fonction async |
+| 5388 | `relireBornes()` | fonction async |
+| 5394 | `verifierPlace()` | fonction async |
+| 5411 | `echecPlace()` | fonction |
+| 5419 | `etendre()` | fonction async |
+| 5437 | `besoinFenetre()` | fonction |
+| 5445 | `etatFenetre()` | fonction |
+| 5455 | `surveillerFenetre()` | fonction |
+| 5467 | `taille()` | fonction async |
+| 5468 | `zone()` | fonction async |
+| 5478 | `quitterBureau()` | fonction async |
+| 5486 | `remettre()` | fonction async |
+| 5497 | `icone()` | fonction |
+| 5514 | `infobulle()` | fonction |
+| 5519 | `majTray()` | fonction |
+| 5524 | `transparenteOk()` | fonction fléchée |
+| 5525 | `entrerBureau()` | fonction async |
+| 5562 | `modeFenetre()` | fonction |
+| 5600 | `initApp()` | fonction async |
+| 5612 | `afficherInstall()` | fonction |
 
-### Démarrage (ligne 5605)
+### Démarrage (ligne 5627)
 
 | Ligne | Nom | Genre |
 |---|---|---|
-| 5606 | `demarrerChat()` | fonction |
-| 5636 | `reglagesRecus()` | fonction |
-| 5675 | `horloge()` | fonction fléchée |
+| 5628 | `demarrerChat()` | fonction |
+| 5658 | `reglagesRecus()` | fonction |
+| 5697 | `horloge()` | fonction fléchée |
 
 ## windows/app/main.js (567 lignes)
 
