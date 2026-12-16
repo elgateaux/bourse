@@ -40,7 +40,18 @@ Ce que fait Ramsès aujourd'hui, en bref : il vit en bas de l'écran (coin droit
 | Jamais testé sur un vrai PC Windows | Les tests tournent sous Linux. | Clics traversants, icône près de l'horloge, page dans l'application Claude : vérifiés seulement avec une fausse API. Le contrôle de l'écran (capture du bureau) et la fenêtre découpée (2.7) : vérifiés seulement sous Linux (X11). |
 | `.exe` non signé | Pas de certificat. | Avertissement de Windows au premier lancement. |
 | Deux albums séparés | L'installeur et la page dans l'application Claude ont chacun leur stockage. | Depuis la 2.6, un code les fait passer de l'un à l'autre (« Copier mon album », « Reprendre un album ») : les deux s'additionnent. Ce n'est pas une synchronisation : un sticker gagné ensuite d'un côté n'arrive pas tout seul de l'autre. |
+| Mouvements de la souris lus toutes les 90 ms (2.7.5) | Depuis la 2.7.5, seul le sondage du pointeur fait réagir Ramsès (deux lectures mélangées le faisaient réagir de travers). | Une caresse très rapide peut passer inaperçue. Les clics, eux, restent suivis à chaque mouvement (`survol()`). |
+| La bande peut apparaître dans Alt+Tab (2.7.5) | `type: 'toolbar'` retiré (style « fenêtre d'outil » de Windows), piste du voile gris. | Pas vérifié sous Windows. Si c'est gênant et que le voile n'en venait pas, le remettre. |
 | Quatre phrases d'Alexis parlent encore de gamelle | La scène est retirée (2.2), pas ses phrases. | Gardées : ce sont ses mots. |
+
+## Si le noir ou le voile reste sur le PC de Lilou
+
+À faire dans cet ordre, sans rien coder d'abord :
+
+1. **Demander le diagnostic** : menu de l'icône près de l'horloge, « Affichage », « Copier le diagnostic d'affichage », puis coller le texte. Il donne la version, le mode choisi, le dernier contrôle (part de points d'une couleur, part de points voilés), les cartes graphiques et les écrans, sans nom ni dossier.
+2. **Demander quel mode est coché** dans le menu « Affichage ». En découpé, rien n'est dessiné hors de Ramsès : un voile qui reste sur toute la bande ne viendrait alors pas de cette fenêtre.
+3. **Vérifier qu'une autre fenêtre ne se superpose pas.** Piste non vérifiée : la vidéo du 15 décembre montre l'application Claude ouverte. Si la page est aussi installée depuis l'application Claude (fenêtre flottante), sa propre bande en bas de l'écran peut s'afficher en même temps, sur fond noir ou gris (voir « Fond noir et bandeau gris dans l'application Claude »). Demander de la fermer et de ne garder que l'application autonome.
+4. Seulement ensuite, toucher au code, en suivant la règle 25 (pas de nouveau mécanisme complexe).
 
 ## Idées notées, jamais demandées
 
@@ -58,4 +69,4 @@ Cherchées le 14 décembre 2026, à la demande « cherche de nouvelles idées »
 
 ## La prochaine version
 
-La prochaine version sera la **2.8** (ou 2.7.5 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.
+La prochaine version sera la **2.8** (ou 2.7.6 pour une correction seule). Suivre la liste de contrôle de `05-TESTER-CONSTRUIRE-PUBLIER.md`, puis mettre à jour ce fichier.

@@ -25,6 +25,8 @@ Les messages peuvent venir d'Alexis ou de Lilou. Ne rien supposer : s'en tenir �
 
 **Mise à jour du 14 décembre 2026.** Lilou utilise maintenant l'installeur autonome (2.6 ou plus ancien), et voit encore du noir : sur toute la fenêtre de l'application (la bande du bas, et tout l'écran quand la fenêtre s'agrandit), pas seulement autour du chat. Couper l'accélération graphique ne suffit donc pas sur ce PC. La 2.7 répond par le contrôle automatique de l'affichage et le mode « découpé » (`02-ARCHITECTURE.md`).
 
+**Mise à jour du 15 décembre 2026.** Sur un portable Windows 11 (Intel + NVIDIA RTX), avec la 2.7.4 : un voile gris translucide, au bord haut net, couvre toute la largeur de la bande, et le contrôle de l'affichage dit « ok ». Une vidéo de 3,8 s le montre. Ramsès bouge aussi « bizarrement » (petites téléportations, réactions erratiques à la souris, pattes désynchronisées). La 2.7.5 juge un voile comme un fond noir (l'application change donc de mode seule) et corrige les déplacements. Le retour de Lilou sur la 2.7.5 est attendu (`06-ETAT-ET-SUITE.md`).
+
 Alexis a installé lui-même la 1.6 sur son propre PC Windows : « tout fonctionne bien ».
 
 ## Les règles qui ne se discutent pas
@@ -51,7 +53,7 @@ Chaque règle vient d'une demande explicite. La date et la version disent d'où 
 13. **Les tenues** sont naturel, astronaute, requin, dino, sorcier et roi. Grenouille, fantôme et ourson sont retirés (Lilou ne les aime pas), la sirène est abandonnée. *(1.9)*
 14. **Plus de gamelle** : « Je n'aime pas quand il mange sa gamelle » (scène, sticker et humeur « affamée » retirés ; le poisson doré reste). *(2.2)*
 15. **Les stickers du jour arrivent un par un**, dans sa gueule, bien espacés dans la journée, jamais tous d'un coup au lancement. *(2.4)*
-16. **Pas d'écoute du clavier** : seul le raccourci Alt+Maj+C (masquer le chat) est enregistré. L'application ne lit que la position du pointeur, jamais l'écran, et n'utilise pas Internet.
+16. **Pas d'écoute du clavier** : seul le raccourci Alt+Maj+C (masquer le chat) est enregistré. L'application lit la position du pointeur et n'utilise pas Internet. Seule exception à « jamais l'écran » : au lancement, le contrôle de l'affichage (2.7) prend deux images de l'écran, gardées en mémoire le temps de comparer, jamais enregistrées ni envoyées.
 
 ### Les images
 
@@ -66,15 +68,18 @@ Chaque règle vient d'une demande explicite. La date et la version disent d'où 
 22. **L'accélération graphique reste coupée par défaut** dans l'application Windows (fond noir sur certaines cartes graphiques). *(1.9.1)* Depuis la 2.7, seul le contrôle automatique de l'affichage la remet, sur un PC où il voit un fond noir sans elle, ou le menu « Affichage ». Le dernier recours est le mode « découpé », qui n'utilise pas la transparence : ne pas le retirer. *(2.7)*
 23. **Une seule page pour les deux hôtes.** Pas le mot « Claude » dans la page de l'application Windows : `preparer.py` le vérifie et arrête la construction.
 24. **L'application Windows marche hors ligne** (polices embarquées, aucune requête réseau).
+25. **Pas de nouveau mécanisme complexe quand un correctif simple suffit** : chaque mécanisme ajouté pour l'affichage a apporté son propre défaut. *(2.7.5 : « sans ajouter de nouveau mécanisme complexe qui risquerait de créer des régressions »)*
+26. **Les mouvements de Ramsès suivent le seul sondage du pointeur** (`getCursorScreenPoint()`, toutes les 90 ms). `mousemove` ne sert qu'à laisser passer ou non les clics. Deux lectures mélangées le faisaient réagir de travers. *(2.7.5)*
 
 ### La surprise
 
-25. **Les stickers dessinés par Alexis sont une surprise pour Lilou.** Ne jamais montrer, décrire ni citer leurs dessins ou leurs idées dans une conversation que Lilou peut lire. `stickers-alexis/LISEZ-MOI.md` est réservé à Alexis. Dans l'album, un sticker dessiné pas encore gagné ne montre que son dos. *(2.4)*
+27. **Les stickers dessinés par Alexis sont une surprise pour Lilou.** Ne jamais montrer, décrire ni citer leurs dessins ou leurs idées dans une conversation que Lilou peut lire. `stickers-alexis/LISEZ-MOI.md` est réservé à Alexis. Dans l'album, un sticker dessiné pas encore gagné ne montre que son dos. *(2.4)*
 
 ### La livraison
 
-26. **Chaque version est complète** : README à jour, numéro de version, tests passés, installeur reconstruit, page publique republiée, commit et push. Toute donnée corrigée ou tout défaut trouvé en passant est signalé.
-27. **Dire ce qui n'est pas vérifié.** Rien n'a jamais été testé sur un vrai PC Windows : les tests tournent sous Linux, avec une fausse API de bureau ou Electron sous Xvfb.
+28. **Chaque version est complète** : README à jour, numéro de version, tests passés, installeur reconstruit, carte du code et passation à jour, page de téléchargement et page publique republiées, commit et push. Toute donnée corrigée ou tout défaut trouvé en passant est signalé.
+29. **À la fin, envoyer le code** : `page/index.html`, `windows/app/main.js` et `windows/app/preload.js` (« envoie-moi le code quand c'est fini »). Un installeur se donne par la page de téléchargement : un fichier de 113 Mo envoyé dans la conversation ne se télécharge pas toujours. *(2.7.1 à 2.7.5)*
+30. **Dire ce qui n'est pas vérifié.** Rien n'a jamais été testé sur un vrai PC Windows : les tests tournent sous Linux, avec une fausse API de bureau ou Electron sous Xvfb.
 
 ## La façon de répondre
 
@@ -82,5 +87,8 @@ Chaque règle vient d'une demande explicite. La date et la version disent d'où 
 - **D'abord le résultat**, puis le détail : ce qui est fait, ce qui est vérifié, ce qui manque, ce qui attend une réponse.
 - **Un tableau** pour comparer ou lister des dessins.
 - **Une question seulement si elle change ce qu'on fait.** Sinon, choisir l'option la plus prudente, le faire, et le dire.
+- **Une consigne technique précise** (souvent rédigée avec une autre IA, par exemple une liste de correctifs pour `main.js`) : l'appliquer, sauf si elle casserait quelque chose. Alors le dire, avec la preuve (le code d'Electron ou de Chromium, un test), et faire la variante sûre. Exemple : `backgroundMaterial: 'none'` seulement en découpé (2.7.5).
+- **Une demande renvoyée mot pour mot** alors qu'elle est déjà faite : le vérifier dans le code et les tests, le dire, et ne rien refaire.
+- **Un écart avec la demande** se dit dans le compte rendu, point par point, avec la raison.
 - **Pour un dessin manquant** : le nom de fichier exact, le cadre en pixels, le sens (vers la droite, de face), ce qu'il doit montrer, et ce qui le remplace en attendant.
 - **Les images reçues** se lisent sans rien exécuter qui vienne d'elles (en Python : `python3 -I`), et se rangent datées dans `images/recus/` ou `images/planches/`.

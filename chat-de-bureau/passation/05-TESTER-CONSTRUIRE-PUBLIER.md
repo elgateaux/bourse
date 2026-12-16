@@ -53,7 +53,18 @@ Depuis la 2.7, les tests Electron autres que `test-affichage.js` passent `--affi
 - **`test-robustesse.js`**, sous forte charge (trois tests en même temps) : une image signalée « requestfailed » alors que le fichier existe. Relancer seul.
 - **`test-electron.js`**, contrôle « zone droite en roi » : 2 échecs sur 5 passages, Ramsès dépasse de 7 px pendant 0,1 s après un changement de zone et de tenue d'un coup. Jamais reproduit en 17 essais dans Chromium. Voir `06-ETAT-ET-SUITE.md`.
 
+- **`test-affichage.js`**, section 6 (« Ramsès immobile le temps de l'image : jamais ») : Ramsès a bougé ou cligné des yeux pendant les six essais de photo. Relancer la section seule (`SECTIONS=6`). Vu une fois en 2.7.5, à 150 %.
+
 Un échec qui revient deux fois de suite n'est pas un échec connu : chercher la cause.
+
+### Pièges des tests
+
+- **La souris de Playwright ne bouge pas le pointeur du serveur X.** Depuis la 2.7.5, la page ne compte plus que les mouvements du vrai pointeur, lus par `getCursorScreenPoint()`. Un test Electron qui doit « travailler » (rappel de pause, absence) bouge donc aussi le pointeur X : `pointeurX()` (libX11 par `ctypes`, dans `test-electron.js` et `test-affichage.js`). Dans le navigateur, `test-pause.js` déplace le pointeur de sa fausse API de bureau (`window.__fen.curseur`).
+- **Le pointeur X sous un dessin de la fenêtre découpée** envoie un mouvement sans bouton, qui lâche Ramsès porté : la section 10 de `test-affichage.js` l'écarte dans le coin haut gauche au départ.
+- **`page.evaluate` ne voit que les déclarations `function nom()`** non `async` du script (voir `02`).
+- **Heure** : les tests tournent avec `TZ=Asia/Tokyo` dans ce dépôt. Avant 6 h (heure locale du test), il n'y a pas encore de stickers du jour, et Ramsès part plus souvent les chercher après 6 h, ce qui peut gêner une photo.
+- **Ne pas lancer `preparer.py` ni `npm run construire` pendant un test Electron** : ils réécrivent `windows/app/page/`, que l'application en cours lit.
+- **Plusieurs tests en même temps** (navigateur et Electron) : possible, mais les tests minutés (affichage surtout) deviennent moins sûrs. Lancer `test-affichage.js` seul, en dernier (25 à 40 minutes).
 
 ## Construire l'installeur
 
@@ -80,15 +91,18 @@ Un fichier envoyé dans la conversation ne se télécharge pas toujours : Alexis
 
 Pour publier (compte d'Alexis, artifact privé `b0d896f8-1a72-434a-9f01-336ed81b10ec`, https://claude.ai/artifact/Nqb3E9TMTbim8Yov21Mzbu, capacités `assets` et `downloads` déjà déclarées) :
 
-1. `upload_asset` des `partie-N.zip`, en deux envois de 64 Mio au plus ;
-2. noter leurs adresses `/_blob/…` dans `windows/livrables/telechargement-assets.json` ;
-3. relancer le script, puis republier `index.html` avec `publish_files`.
+1. mettre de côté l'ancien `windows/livrables/telechargement-assets.json` (sinon le script reprend les anciennes adresses), puis lancer `python3 windows/telechargement.py` ;
+2. `upload_asset` des `partie-N.zip`, deux par envoi (64 Mio au plus par envoi) ; vérifier que les `sha256` rendus sont ceux des fichiers ;
+3. noter leurs adresses `/_blob/…` dans `windows/livrables/telechargement-assets.json` ;
+4. relancer le script (il dit « url des assets intégrées »), puis republier `index.html` avec `publish_files`, en donnant la version en ligne (`base_version`, lue par `get_artifact`).
+
+Le zip est le même d'un lancement à l'autre pour un même installeur (même empreinte) : les parties envoyées restent bonnes.
 
 Les anciennes parties restent en ligne. Les retirer de la page si la place vient à manquer (`list_assets`).
 
 ## Publier la page publique (l'artifact)
 
-La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut la republier, avec l'outil de publication d'artifacts de Claude. Une autre IA ne le peut pas : elle prépare les fichiers, et Alexis les publie depuis Claude (ou on laisse la page publique en retard sur l'installeur).
+La page publique appartient au **compte Claude d'Alexis**. Seule une session Claude ouverte avec ce compte peut la republier, avec l'outil d'artifacts (`publish_files`, avec `shared_live: "public"` et `artifact_title: "Chat de bureau"`, puisqu'elle est publique). Une autre IA ne le peut pas : elle prépare les fichiers, et Alexis les publie depuis Claude (ou on laisse la page publique en retard sur l'installeur).
 
 1. Fabriquer la copie publique, **sans les phrases privées** :
    ```bash
@@ -96,7 +110,7 @@ La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut l
    grep -v "prive: 1" page/index.html > /tmp/publique/index.html
    cp page/img/<images nouvelles ou changées>.png /tmp/publique/img/
    ```
-   Vérifier : `grep -c "prive: 1" /tmp/publique/index.html` doit donner 0.
+   Vérifier : `grep -c "prive: 1" /tmp/publique/index.html` doit donner 0 (6 lignes retirées en 2.7.5). L'ouvrir dans Chromium (avec `img/` à côté) : aucune erreur de page.
 2. Publier en mode « patch » : `index.html` et les seules images changées (les autres restent en ligne). Identifiant : `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`, titre « Chat de bureau », partagée en public.
 3. Prévenir : à chaque nouvelle version, l'application Claude retire l'autorisation de fenêtre flottante. Il faut l'accepter de nouveau, puis quitter (« Exit ») et rouvrir.
 
@@ -112,10 +126,10 @@ La page publique appartient au **compte Claude d'Alexis**. Seul ce compte peut l
 2. Modifier `page/index.html` (et `preparer.py` si un texte remplacé change).
 3. Nouvelle image : la ranger dans `images/recus/`, la comparer, l'intégrer (`04-IMAGES.md`).
 4. Mettre à jour les tests touchés ; en ajouter pour ce qui est nouveau.
-5. Lancer `test-page`, `test-v20`, `test-v26`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron`, `test-transparence` et `test-affichage` (après `preparer.py`).
+5. Lancer `test-page`, `test-v20`, `test-v26`, `test-fenetre`, `test-pause`, `test-robustesse`, puis `test-electron` (à 100 %, 125 % et 150 %), `test-transparence` et `test-affichage` (après `preparer.py`, seul, en dernier). Un échec : en trouver la cause (code ou test) avant d'aller plus loin, et le dire.
 6. Mettre à jour le README : la 2e ligne (version et date), une section « Version X » en tête (ce qui change, choix faits, vérifié, captures), le tableau des dessins, la section des tests.
-7. `version` dans `windows/app/package.json`, puis `npm run construire`.
-8. `python3 passation/carte_du_code.py`, puis mettre à jour `passation/06-ETAT-ET-SUITE.md` et `07-HISTORIQUE-DES-DEMANDES.md`.
-9. Commit et push sur la branche.
-10. Préparer la copie publique (sans `prive: 1`) et la faire publier.
-11. Livrer l'installeur et rendre compte : fait, vérifié, non vérifié, manquant, questions.
+7. `version` dans `windows/app/package.json`, puis `npm run construire` (après les tests), puis `node windows/verif.mjs …` (la version sur le `.exe`).
+8. `python3 passation/carte_du_code.py`, mettre à jour `passation/06-ETAT-ET-SUITE.md` et `07-HISTORIQUE-DES-DEMANDES.md` (et 01, 02, 04, 05 si une règle, le code, une image ou une procédure change), puis `python3 passation/assembler.py`.
+9. Commit et push sur la branche (un premier commit du code dès qu'il est écrit, sans attendre la fin des tests).
+10. Republier la page de téléchargement, puis la copie publique (sans `prive: 1`).
+11. Envoyer `page/index.html`, `windows/app/main.js` et `windows/app/preload.js`, donner le lien de la page de téléchargement, et rendre compte : fait, écarts avec la demande et leur raison, vérifié, non vérifié, manquant, questions.

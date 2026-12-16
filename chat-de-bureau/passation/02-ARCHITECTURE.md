@@ -4,12 +4,14 @@
 
 | Chemin | Rôle |
 |---|---|
-| `page/index.html` | **Toute l'application** : CSS, HTML, script (environ 5 000 lignes). Le même fichier sert à l'application Windows et à la page publique. |
-| `page/img/` | Les 123 images (PNG transparents) : poses de Ramsès par tenue, arbre à chat, carton, jouets, oiseau, souris. |
-| `windows/app/main.js` | Processus principal Electron : les deux fenêtres, l'icône près de l'horloge, le raccourci, les menus, le protocole `chat://`. |
+| `page/index.html` | **Toute l'application** : CSS, HTML, script (environ 5 750 lignes, dans un bloc `{ … }`). Le même fichier sert à l'application Windows et à la page publique. |
+| `page/img/` | Les 145 images (PNG transparents) : poses de Ramsès par tenue, arbre à chat, carton, jouets, oiseau, souris, et les 22 stickers dessinés par Alexis (`sticker-*.png`, surprise : ne pas les décrire). |
+| `windows/app/main.js` | Processus principal Electron (environ 650 lignes) : les deux fenêtres, les modes d'affichage et leur contrôle, l'icône près de l'horloge, le raccourci, les menus, le protocole `chat://`. |
 | `windows/app/preload.js` | Le pont : il donne à la page `window.claude.use('desktop')`, la même interface que l'application Claude. |
 | `windows/preparer.py` | Copie `page/` dans `windows/app/page/` et l'adapte : polices locales, textes sans « Claude », icônes. |
 | `windows/construire.mjs` | Paquet Electron 45 pour Windows x64 (icône posée avec resedit, sans Wine), puis l'installeur. |
+| `windows/telechargement.py` | Découpe le zip de l'installeur en quatre parties et fabrique la page « Télécharger Chat de bureau » (voir `05`). |
+| `windows/verif.mjs` | Relit le nom, la version et les icônes posés sur le `.exe`. |
 | `windows/installeur.nsi` | L'installeur NSIS : pour l'utilisateur seul, sans droits administrateur, raccourcis, lancement au démarrage. |
 | `windows/polices/` | Nunito et Pixelify Sans, pour marcher hors ligne. |
 | `images/*.py` | Les scripts d'images (voir `04-IMAGES.md`). |
@@ -17,7 +19,7 @@
 | `tests/*.js` | Les tests Playwright (navigateur et Electron). |
 | `stickers-alexis/` | **Réservé à Alexis** (surprise) : mode d'emploi des stickers dessinés et planches. |
 | `planches/`, `originaux/` | Anciennes planches ChatGPT et dessins d'origine remplacés (archives). |
-| `passation/` | Ce dossier. |
+| `passation/` | Ce dossier. `carte_du_code.py` fabrique `03-carte-du-code.md` ; `assembler.py` réunit 00 à 07 dans `PASSATION-COMPLETE.md`. |
 
 Produits par la construction ou les tests, non versionnés : `windows/node_modules/`, `windows/dist/`, `windows/livrables/` (l'installeur), `windows/app/page/`, `tests/captures/`, `tests/test-userdata*/`, `images/sortie/`.
 
@@ -184,7 +186,7 @@ Dans l'application autonome, les deux fenêtres (chat et réglages) partagent `R
 | `window.jourDurees` | Raccourcit les délais des stickers du jour (`JOUR`, en minutes). |
 | `window.arbreTout = true` | Joue toutes les étapes de l'arbre à chat (sinon tirées au hasard, `ARBRE_ETAPES`). |
 
-Seules les déclarations `function nom()` (non `async`) du script sont joignables depuis `page.evaluate` ; le reste est dans la portée du bloc. Les tests passent donc souvent par l'interface : le tableau « Ce qui le fait réagir » et ses boutons « Essayer ».
+Seules les déclarations `function nom()` (non `async`) du script sont joignables depuis `page.evaluate` ; le reste est dans la portée du bloc. C'est pourquoi `deplacer()` rend une promesse sans être déclarée `async` (2.7.5). Les tests passent donc souvent par l'interface : le tableau « Ce qui le fait réagir » et ses boutons « Essayer ».
 
 ## L'application Windows (`windows/app/`)
 

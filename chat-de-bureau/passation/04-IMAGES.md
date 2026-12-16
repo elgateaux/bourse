@@ -5,10 +5,10 @@
 ## Le style
 
 - **Ramsès dans l'application** : pixel art, trait de contour sombre, ragdoll seal point (crème, masque, oreilles et queue brun foncé, yeux bleus, pattes blanches). Hauteur assis : environ 216 px dans le dessin.
-- **Les nouveaux stickers d'Alexis** (à venir) : style différent, voulu par Lilou (kawaii, pas de pixel art, épais contour blanc). Ils ne servent qu'à l'album et aux livraisons, jamais aux poses du chat vivant.
+- **Les stickers d'Alexis** (22 rangés en 2.5, d'autres à venir) : style différent, voulu par Lilou (kawaii, pas de pixel art, épais contour blanc). Ils ne servent qu'à l'album et aux livraisons, jamais aux poses du chat vivant.
 - **Les objets** (accessoires des stickers, oiseau, souris, carton en calques de secours) : pixel art dessiné par script (`PIXELS` dans `index.html`, `images/accessoires/accessoires.py`). C'est admis : ce ne sont pas des poses du chat.
 
-## Les dessins par tenue (`page/img/`, 123 images)
+## Les dessins par tenue (`page/img/` : 145 images, dont 123 pour Ramsès et ses objets, et 22 stickers d'Alexis)
 
 Nom de fichier : `<tenue>-<pose>.png`. Toutes les tenues ont `assis`, `marche`, `pain` et `dort`, leurs variantes d'yeux (`assis-mi`, `assis-ferme`, `assis-surpris`, `pain-mi`, `pain-ferme`) et leur marche dessinée.
 

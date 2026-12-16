@@ -13,4 +13,4 @@ L'essentiel :
 - La fenêtre reste une bande sur toute la largeur du bas de l'écran. L'accélération graphique reste coupée par défaut dans l'application Windows ; seul le contrôle d'affichage (2.7) la remet, sur un PC où il voit un fond noir sans elle. Garder le mode « découpé », le dernier recours contre le fond noir.
 - Les phrases marquées `prive: 1` restent hors de la page publique.
 - `stickers-alexis/` est une surprise pour Lilou : ne jamais lui en montrer ni décrire le contenu.
-- Chaque version : tests, README, numéro de version, installeur, carte du code (`python3 passation/carte_du_code.py`), `passation/06-ETAT-ET-SUITE.md`. Répondre en français, phrases courtes, en disant ce qui n'a pas été vérifié.
+- Chaque version : tests, README, numéro de version, installeur, carte du code (`python3 passation/carte_du_code.py`), `passation/06-ETAT-ET-SUITE.md`, puis le document unique (`python3 passation/assembler.py`). Répondre en français, phrases courtes, en disant ce qui n'a pas été vérifié.
