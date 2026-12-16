@@ -42,7 +42,19 @@ Effet de bord possible : sans le style « fenêtre d'outil », la bande peut app
 - `test-affichage.js`, section 10 : Alt+Maj+C en découpé : dernier `setShape` avant `showInactive()` réduit à un point, première vraie forme juste après.
 - `test-page.js` : un déplacement garde sa dernière image pendant la mise à jour de la place, puis l'animation disparaît.
 
-RÉSULTATS_275
+Résultats du 16 décembre 2026 (Linux, Xvfb, `TZ=Asia/Tokyo`) :
+
+- page (67), 2.0 (24), 2.6 (30), fenêtre (13), pause (22), robustesse (tout OK), Electron à 100 %, 125 % et 150 % (22 chacun), transparence (3) : aucun échec ;
+- affichage, toutes sections : 138 OK, 1 échec. Section 6 à 150 % : Ramsès a bougé ou cligné des yeux pendant les six essais de photo. Relancée seule, la section 6 passe en entier. Avec compositeur, le mode normal reste « ok » (0 % de points d'une seule couleur) : la règle du voile ne s'y déclenche pas.
+
+Deux échecs des premiers passages venaient du test, pas du code :
+
+- `test-page.js` s'arrêtait sur « `deplacer` introuvable » : une fonction `async` déclarée dans le bloc du script n'est pas visible de Playwright. `deplacer()` est devenue une fonction ordinaire qui rend une promesse (même comportement) ;
+- Electron, rappel de pause, aux trois échelles : il ne partait plus. La page ne compte plus que les mouvements du vrai pointeur (sondage), et la souris de Playwright ne bouge pas le pointeur du serveur X : pour la page, personne ne travaillait. Le test bouge maintenant aussi le pointeur X (libX11 par `ctypes`, comme `test-affichage.js`). Sur un vrai PC, le sondage voit la vraie souris.
+
+Pas relancé : `test-endurance.js`.
+
+Installeur 2.7.5 : 118 973 500 octets, version relue sur le `.exe`, `main.js` et page du paquet identiques aux sources. Page de téléchargement et page publique republiées le 16 décembre 2026.
 
 ## Version 2.7.4 : `main.js` sans `setOpacity`, découpe reposée après chaque geste
 
