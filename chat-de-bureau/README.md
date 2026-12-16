@@ -3,8 +3,46 @@
 Un chat en pixel art qui vit dans le coin de l'écran Windows, au-dessus de la barre des tâches, et qui réagit à la souris. Ce dossier garde tout ce qu'il faut pour faire une nouvelle version.
 
 - **Artifact (page en ligne, publique)** : https://claude.ai/artifact/C8ydJw92hPJjUjG8v6FBKM (identifiant `5a31a0f0-d877-4abf-b1ee-63f5c75d3270`).
-- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.4 du 15 décembre 2026 (2.7.3 : 15 décembre 2026 ; 2.7.2, 2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
+- **Application Windows autonome** : `Installer Chat de bureau.exe`, version 2.7.5 du 15 décembre 2026 (2.7.3 et 2.7.4 : 15 décembre 2026 ; 2.7.2, 2.7.1, 2.7.0 et 2.6.0 : 14 décembre 2026 ; 2.5.0 : 13 décembre 2026 ; 2.3.0 et 2.4.0 : 10 décembre 2026 ; 1.0.0, 1.1.0 et 1.1.1 : 6 décembre 2026 ; 1.2.0 à 1.8.0 : 7 décembre 2026 ; 1.9.0 à 1.9.2 : 8 décembre 2026 ; 2.0.0, 2.1.0, 2.2.0 et 2.2.1 : 9 décembre 2026). Elle ne dépend ni de Claude ni d'Internet. On la reconstruit avec `windows/`.
 - **Passation** (pour reprendre le projet, IA ou personne) : `passation/00-COMMENCER-ICI.md`, et `AGENTS.md` pour les agents de code.
+
+## Version 2.7.5 : un voile gris jugé comme un fond noir, des déplacements sans sursaut
+
+Le 15 décembre 2026. Demande : deux défauts encore vus sur Windows 11 (PC portable Intel et NVIDIA RTX), à corriger dans `windows/app/main.js` et `page/index.html` sans nouveau mécanisme complexe :
+
+1. un voile gris translucide, au bord haut net, sur toute la largeur de la bande ; le contrôle de l'affichage conclut « ok » ;
+2. Ramsès qui se déplace bizarrement : petites téléportations, réactions erratiques à la souris, pattes désynchronisées.
+
+Une vidéo de 3,8 s montre la bande plus sombre que le bureau, à bord net. Elle ne dit pas d'où vient le voile.
+
+**Rien n'a été essayé sur un vrai PC Windows.** Le voile ne se reproduit pas sous Linux : sa cause reste inconnue. La 2.7.5 ferme deux chemins possibles (DirectComposition, style « fenêtre d'outil »). Surtout, le contrôle sait maintenant le voir : un voile vaut « noir », et l'application passe seule en carte, puis en découpé, où rien n'est dessiné hors de Ramsès.
+
+### Partie 1 : `main.js`
+
+| Point demandé | Ce que fait la 2.7.5 |
+|---|---|
+| 1. Plus de voile en transparent | Sans carte graphique (modes normal et découpé), Chromium ne passe plus par DirectComposition (`disable-direct-composition`). Plus de `type: 'toolbar'` : `skipTaskbar` suffit à cacher la bande de la barre des tâches. `'#00000000'` et `setBackgroundColor()` hors découpé étaient déjà retirés en 2.7.4. **Écart voulu** : `backgroundMaterial: 'none'` seulement en découpé. Dans le code d'Electron 45.6.1, ce réglage remet à zéro les marges DWM de la fenêtre (`DwmExtendFrameIntoClientArea`, marges 0) et la déclare opaque. Or Chromium pose des marges de −1 sur une fenêtre transparente, « pour qu'elle se mélange au bureau au lieu d'être noire » (commentaire de son code). En transparent, il donnerait donc la bande noire. |
+| 2. Voir le voile | `juger()` compare chaque point vide avant et après l'apparition de la bande. Un point est « voilé » si ses trois canaux bougent dans le même sens (aucun dans l'autre), de 6 niveaux au moins en moyenne. Si 60 % des points vides au moins sont voilés dans le même sens : verdict « noir », raison « voile sur toute la bande ». La règle demandée (« chaque canal d'au moins 6 ») est un peu assouplie : un canal déjà à 0, comme le rouge du bleu de Windows (0, 120, 212), ne peut pas descendre, et le point compterait pour rien. Le diagnostic copié dit la part de points voilés et le décalage moyen. |
+| 3. Découpé et redémarrage | La forme est posée **après** `showInactive()`, plus avant : cachée, la fenêtre garde son point d'un pixel, elle n'est donc jamais montrée en rectangle plein. Le reste était fait en 2.7.4 : plus de `setOpacity()`, `hide()` quand la scène est vide, `verifierChat()` qui ne remontre pas une fenêtre cachée en découpé, forme après `setBounds()`, `setResizable()` autour de `setBounds()`, verrou rendu avant `app.relaunch()`, ligne `veut` de `setOptions`. |
+
+Effet de bord possible : sans le style « fenêtre d'outil », la bande peut apparaître dans Alt+Tab. Pas vérifié sous Windows.
+
+### Partie 2 : `page/index.html`
+
+| Point demandé | Ce que fait la 2.7.5 |
+|---|---|
+| 1. Souris lue deux fois | Les mouvements de Ramsès ne suivent plus que le sondage du pointeur (`getCursorScreenPoint()`, toutes les 90 ms). **Écart voulu** : `mousemove` reste, mais ne sert plus qu'à laisser passer ou non les clics sous le pointeur (`survol()`) ; sans lui, un clic sur Ramsès arriverait jusqu'à 90 ms trop tard. Il ne fait demi-tour vers le pointeur qu'à plus de 16 px de lui (`u(16)`). |
+| 2. Téléportations d'une image | Une seule fonction déplace Ramsès : `deplacer()`. L'animation garde sa dernière image (`fill: 'forwards'`), la nouvelle place est posée, puis l'animation est annulée, dans le même tick. Elle sert au dérapage, à la roulade, à `sauter()`, aux sauts du carton (entrée et sortie, et la sortie de `cartonImages()`), à la descente de l'arbre, et au saut du rappel de pause (même défaut, pas dans la liste). Dérapage et roulade sont bornés par `clampX()` (plus par 0 et la largeur). Les petits bonds sur place, qui reviennent à 0, gardent `anim()`. |
+| 3. Marche et poses | Une marche qui commence part du premier pas (`phase = 0`) ; `tPas = 0` à chaque appel. **Écart voulu** : une marche qui continue (nouvelle cible en chemin) garde son pas, sinon les pattes sauteraient d'une image. `geo()` ne remet plus le dessin de la pose pendant la marche : il garde l'image de pas en cours. Les `poser('tete')` lancés sans attendre sont attendus : papier, souris jouet, plume, cartons, oiseau, fusée (en même temps que le geste quand les deux vont ensemble). |
+| 4. Découpé | Déjà fait en 2.7.3 : forme d'avant oubliée à un changement de taille (sans élargissement sur cette image), ombres externes retirées, élargissement plafonné à 16 px (moins que les 20 demandés). |
+
+### Tests
+
+- `test-affichage.js`, section 0 : `juger()` est lu dans `main.js` et rejoué sur un bureau fabriqué de 480 × 120 px en sept bandes de couleur (blanc, gris clair, jaune pâle, rose, bleu de Windows, bleu foncé, bleu ciel). Voile `rgba(0,0,0,0.12)` : « noir » ; écran inchangé : « ok » ; fond noir plein : « noir » ; voile `rgba(0,0,0,0.02)` : « ok » ; fenêtre sombre ouverte sur 40 % de la bande : « ok ». Aussi : les règles de `main.js` (DirectComposition, plus de `toolbar`, `backgroundMaterial` en découpé seulement, forme après `showInactive()`) et de la page (`deplacer()`, `clampX()`, `poser('tete')` attendu, premier pas, sondage seul, zone morte).
+- `test-affichage.js`, section 10 : Alt+Maj+C en découpé : dernier `setShape` avant `showInactive()` réduit à un point, première vraie forme juste après.
+- `test-page.js` : un déplacement garde sa dernière image pendant la mise à jour de la place, puis l'animation disparaît.
+
+RÉSULTATS_275
 
 ## Version 2.7.4 : `main.js` sans `setOpacity`, découpe reposée après chaque geste
 
@@ -1069,6 +1107,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - la 1.7 : le rythme calme par défaut, les scènes « réclame », stylo rouge et soleil, plus aucune gamelle ni humeur « affamée » (2.2), les cartes des exploits (43 en 2.3 : les 43 de la 1.8, moins « Gamelle pleine », plus « Pause méritée » ; avec « Obtenu le … » et « À gagner … »), et le portage (yeux ronds, puis l'air blasé) ;
   - la 1.8 : le sticker de l'Avent du jour parmi les stickers du jour (en décembre), les scènes dé, mangas, haltère et fusée, une petite phrase dans sa bulle, une partie de poisson doré jouée à la souris (au moins un poisson touché, record enregistré), les boutons « Enregistrer l'image » et les cinq nouveaux paliers ;
   - la 1.9, sur un profil où la grenouille était la tenue enregistrée : retour au naturel, garde-robe des 6 tenues, album sans les stickers des tenues retirées (« Ramsès roi » et « Ramsès roi d'or » présents), marche du naturel et du roi dans l'ordre 4t3 → 4t2 → 4t1, les 12 images du roi, et le roi qui cligne des yeux ;
+  - en 2.7.5 : un déplacement (`deplacer()`) garde sa dernière image pendant que la nouvelle place est posée, puis l'animation disparaît ;
   - aucun son : la page ne crée ni son ni lecteur audio.
 - **La 2.0, dans le navigateur.** Avec le même serveur, `node tests/test-v20.js` vérifie :
   - les stickers du jour (2.4) : aucun par terre au lancement, puis un par un, posés par terre, tous au sol et dans la scène, rien au milieu de l'écran ;
@@ -1113,6 +1152,7 @@ Le `.exe` n'est pas signé : Windows affiche « Windows a protégé votre ordina
   - en découpé forcé : la forme, le fond gris, le processeur, la bulle dans la forme, aucune erreur de page, et « Il y a un fond noir » qui passe au mode suivant ;
   - (2.7.3, section 10) en découpé à 100 %, 125 % et 150 % : la taille en pixels logiques, Alt+Maj+C (fenêtre cachée puis montrée ; aucun `setOpacity` depuis la 2.7.4), les changements de hauteur (arbre à chat, Ramsès porté et lâché, rappel de pause), Ramsès porté vite, la bulle au plus près. Compter environ 15 minutes de plus ;
   - (2.7.4, section 0) les règles de `main.js`, lues dans son code ; (section 10) le contrôle lancé après la première vraie forme, `setBounds()` encadré de `setResizable()` avec un point avant et un point après, `setOptions` en découpé ;
+  - (2.7.5, section 0) `juger()` rejoué sur un bureau fabriqué (voile `rgba(0,0,0,0.12)` → « noir », écran inchangé → « ok », fond noir, voile à peine visible, fenêtre sombre sur 40 %) ; les règles 2.7.5 de `main.js` et de la page ; (section 10) Alt+Maj+C : un point avant `showInactive()`, la forme juste après ;
   - l'ancien réglage `"acceleration": true`, repris en « carte ».
 - **Robustesse de la page.** Lancer `python3 -m http.server 8766` dans `page/`, puis `node tests/test-robustesse.js`. Aucune erreur, aucune image manquante :
   - aux dates particulières : 24 et 25 décembre, Saint-Sylvestre puis minuit passé, 14 février, été, 3 h 30 du matin ;

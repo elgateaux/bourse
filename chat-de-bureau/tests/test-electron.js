@@ -1,5 +1,16 @@
 const { _electron: electron } = require('playwright');
 const path = require('path'), fs = require('fs');
+// 2.7.5 : la page ne compte plus les mouvements de la souris que par le sondage du vrai pointeur (getCursorScreenPoint) ;
+// la souris de Playwright ne bouge pas le pointeur du serveur X : quand le test doit « travailler », il le bouge aussi
+// (libX11 par ctypes, sans outil à installer)
+const { execFileSync } = require('child_process');
+const PY_POINTEUR = `import ctypes as c, sys
+x = c.CDLL('libX11.so.6'); P = c.c_void_p; U = c.c_ulong; I = c.c_int
+x.XOpenDisplay.restype = P; x.XDefaultRootWindow.restype = U; x.XDefaultRootWindow.argtypes = [P]
+x.XWarpPointer.argtypes = [P, U, U, I, I, c.c_uint, c.c_uint, I, I]; x.XSync.argtypes = [P, I]; x.XCloseDisplay.argtypes = [P]
+d = x.XOpenDisplay(None); r = x.XDefaultRootWindow(d)
+x.XWarpPointer(d, 0, r, 0, 0, 0, 0, int(sys.argv[1]), int(sys.argv[2])); x.XSync(d, 0); x.XCloseDisplay(d)`;
+const pointeurX = (px, py) => { try { execFileSync('python3', ['-c', PY_POINTEUR, String(px), String(py)]); } catch (e) {} };
 (async () => {
   fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
   const ud = path.join(__dirname, process.env.ECHELLE ? 'test-userdata-' + process.env.ECHELLE : 'test-userdata');   // un profil par échelle : les trois peuvent tourner ensemble
@@ -165,7 +176,7 @@ const path = require('path'), fs = require('fs');
   // étape 3 : « Pause ! » ; « Pas maintenant » : il redescend et la fenêtre redevient la bande
   { const bande = (await fenetres())[0].b, ecran = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea);
     await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });
-    let i = 0; const bouger = async () => { i++; await pg.mouse.move(40 + (i % 2) * 20, 40); };
+    let i = 0; const bouger = async () => { i++; pointeurX((i % 2) * 20, 0); await pg.mouse.move(40 + (i % 2) * 20, 40); };
     const lire = () => pg.evaluate(() => { const e = etatPause(), c = [...document.querySelectorAll('#l1,#l2')].find(i => i.style.opacity === '1').getBoundingClientRect(); return { ...e, cy: Math.round(c.top + c.height / 2), bulles: [...document.querySelectorAll('.bulle')].map(b => b.textContent) }; });
     let e2 = null, pleine = null, e3 = null; const t = Date.now();
     while (Date.now() - t < 120000) {

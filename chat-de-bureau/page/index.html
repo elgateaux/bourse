@@ -606,12 +606,10 @@ const S = (a, b) => ({ transform: `scale(${a},${b})` });
 /* 2.7.5 : un déplacement de #mv (saut, glissade, roulade) garde sa position d'arrivée (fill: 'forwards') jusqu'à ce
    que apres() la reporte sur x ; l'animation est annulée dans le même tick, sans image entre les deux. Avant, une fois
    l'animation finie, #mv revenait une image à son point de départ avant que x ne bouge : une micro-téléportation. */
-async function deplacer(kf, ms, easing = 'ease-out', apres = null) {
-  if (RM) { if (apres) apres(); return; }
+function deplacer(kf, ms, easing = 'ease-out', apres = null) {
+  if (RM) { if (apres) apres(); return Promise.resolve(); }
   const a = mv.animate(kf, { duration: ms, easing, fill: 'forwards' });
-  await a.finished.catch(() => {});
-  if (apres) apres();
-  a.cancel();
+  return a.finished.catch(() => {}).then(() => { if (apres) apres(); a.cancel(); });
 }
 
 /* ---------- Scène et images ---------- */

@@ -196,7 +196,7 @@ async function bureau(app) {
     // 2.7.5 : la page, lue dans son code. Déplacements gardés jusqu'à la nouvelle place (fill forwards, annulés dans le
     // même tick), demi-tours seulement au-delà de 16 px, une seule lecture de la souris pour ses mouvements
     const n275 = re => (src.match(re) || []).length;
-    ok(/const a = mv\.animate\(kf, \{ duration: ms, easing, fill: 'forwards' \}\);\n  await a\.finished\.catch\(\(\) => \{\}\);\n  if \(apres\) apres\(\);\n  a\.cancel\(\);/.test(src)
+    ok(/const a = mv\.animate\(kf, \{ duration: ms, easing, fill: 'forwards' \}\);\n  return a\.finished\.catch\(\(\) => \{\}\)\.then\(\(\) => \{ if \(apres\) apres\(\); a\.cancel\(\); \}\);/.test(src)
       && n275(/deplacer\(\[/g) >= 7 && /deplacer\(pts, 750, 'linear'/.test(src),
       `0. page : déplacements qui changent sa place par deplacer() (fill forwards, nouvelle place posée puis animation annulée dans le même tick) : ${n275(/deplacer\(/g) - 1} appels (les petits bonds sur place gardent anim())`);
     ok(/clampX\(x \+ dir \* u\(34\)\)/.test(src) && /if \(clampX\(x \+ d\) !== x \+ d\) d = -d;/.test(src) && /\(clampX\(x \+ d\) - x\) \* sd/.test(src),
@@ -659,7 +659,9 @@ async function bureau(app) {
     if (!libre) console.log(`     (10. ${nom} : toujours dans l'arbre à chat avant le rappel de pause : « ${await pg.evaluate(() => etatFenetre().cap)} »)`);
     // le rappel de pause (délais raccourcis) : il monte au milieu de l'écran (plein écran), puis « Pas maintenant »
     await pg.evaluate(() => { window.pauseDurees = { heure: 2000, insiste: 5000, exige: 5000, immobile: 600000, report: 600000, tape: [4000, 5000] }; });
-    let i = 0; const bouger = async () => { i++; await pg.mouse.move(40 + (i % 2) * 20, 40); };
+    // 2.7.5 : la page ne compte plus que les mouvements du vrai pointeur (sondage de getCursorScreenPoint) : le pointeur X
+    // bouge aussi, dans le coin haut gauche (loin de Ramsès)
+    let i = 0; const bouger = async () => { i++; pointeurX(E.env, (i % 2) * 20, 0); await pg.mouse.move(40 + (i % 2) * 20, 40); };
     if (await transition('rappel de pause', bouger, 90000, bouger)) {
       await pause(1500);
       await transition('pause refusée', () => pg.evaluate(() => pasMaintenant()), 40000, bouger);
